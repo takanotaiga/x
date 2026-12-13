@@ -103,6 +103,13 @@ The separate [signed-cycle exact checks](../V10.md) report the
 new certificate cases and unsupported inputs; neither result
 is a timing comparison.
 
+## General-row sparse snapshot
+
+[The v11 rerun](v11.json) retains the v6–v10 adversarial counts
+of 359/391 and 360/391, including 79 checked exact rays at each
+tolerance. The [v11 stress report](../V11.md) separately covers
+planted sparse cases and comparison failures.
+
 ## Checks
 
 Python fractions represent the **actual binary64 inputs and outputs** exactly.

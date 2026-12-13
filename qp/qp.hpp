@@ -513,6 +513,274 @@ class Solver {
         return false;
     }
 
+    // Nonlocal multi-term rows: identify a face by scaled primal/dual
+    // projections. Correct its saddle equations by short-recurrence MINRES.
+    // There is no augmented Hessian or symbolic product here.
+    Vec tau, sigma, left, right;
+    struct Coupling { int i,j; double c; };
+    std::vector<Coupling> couplings;
+    void transform(const Vec& x,Vec& y) const {
+        for (int i = 0; i < n; ++i) y[i] = left[i]*x[i];
+        for (auto [i,j,c] : couplings) {
+            y[i] += c*x[j];
+            y[j] += c*x[i];
+        }
+    }
+    bool general_candidate() const {
+        if (n < 192 || m < n/2 || m > 6LL*n || p.val.size() > 12*size_t(n) ||
+            a.val.size() > 20*size_t(n) || a.val.size() < 2*size_t(m)) return false;
+        size_t span = 0;
+        for (int i = 0; i < m; ++i) {
+            int width = a.ptr[i+1]-a.ptr[i];
+            if (!width || width > 24) return false;
+            if (width >= 3) span += a.col[a.ptr[i+1]-1]-a.col[a.ptr[i]];
+        }
+        if (span < 24*size_t(n)) return false;
+        if (p.val.size() <= size_t(n)) return p.val.empty();
+        size_t hspan = 0;
+        for (int i = 0; i < n; ++i) if (p.ptr[i+1] > p.ptr[i])
+            hspan += i-p.col[p.ptr[i]];
+        return hspan > 12*size_t(n);
+    }
+
+    void prepare_general() {
+        tau.resize(n); sigma.resize(m); left.resize(n); right.resize(m);
+        for (int i = 0; i < n; ++i)
+            for (int k = p.ptr[i]; k < p.ptr[i+1]; ++k) {
+                double h = .55*std::abs(p.val[k]);
+                tau[i] += h;
+                if (p.col[k]!=i) tau[p.col[k]] += h;
+            }
+        for (int i = 0; i < m; ++i)
+            for (int k = a.ptr[i]; k < a.ptr[i+1]; ++k) {
+                double z = std::abs(a.val[k]);
+                tau[a.col[k]] += z;
+                sigma[i] += z;
+            }
+        for (int j = 0; j < n; ++j) {
+            if (!(tau[j] > 0.)) { tau.clear(); return; }
+            left[j] = 1./std::sqrt(std::max(diag[j],.25*tau[j]));
+            tau[j] = .95/tau[j];
+            if (!std::isfinite(left[j]) || !std::isfinite(tau[j])) { tau.clear(); return; }
+        }
+        // Congruence scaling for disjoint semidefinite Hessian pairs.
+        // Boost the near-null direction while retaining positive curvature.
+        Vec norms(n);
+        for (int i=0; i<n; ++i) norms[i] = left[i]*left[i];
+        if (!p.val.empty() && p.val.size() <= 2*size_t(n)) {
+            Ids degree(n,0);
+            for (int i=0; i<n; ++i)
+                for (int k=p.ptr[i]; k<p.ptr[i+1]; ++k) if (i!=p.col[k]) {
+                    ++degree[i]; ++degree[p.col[k]];
+                }
+            for (int i=0; i<n; ++i) if (degree[i]==1) {
+                int k=p.ptr[i];
+                if (k==p.ptr[i+1] || p.col[k]==i) continue;
+                int j=p.col[k];
+                if (degree[j]!=1 || !(diag[i]>0.) || !(diag[j]>0.)) continue;
+                double b=p.val[k], det=diag[i]*diag[j]-b*b;
+                if (!(std::abs(det)<1e-6*diag[i]*diag[j])) continue;
+                double total=diag[i]+diag[j], s=1./std::sqrt(total), t=16*s;
+                if (!(s>0.) || !std::isfinite(t)) continue;
+                double mix=(s-t)*b/total;
+                left[i]=(s*diag[i]+t*diag[j])/total;
+                left[j]=(s*diag[j]+t*diag[i])/total;
+                couplings.push_back({i,j,mix});
+                norms[i]=left[i]*left[i]+mix*mix;
+                norms[j]=left[j]*left[j]+mix*mix;
+            }
+        }
+        for (int i = 0; i < m; ++i) {
+            sigma[i] = .95/sigma[i];
+            double d = 0.;
+            for (int k = a.ptr[i]; k < a.ptr[i+1]; ++k) {
+                d += a.val[k]*a.val[k]*norms[a.col[k]];
+            }
+            right[i] = 1./std::sqrt(d);
+            if (!(right[i]>0.) || !std::isfinite(right[i]) || !std::isfinite(sigma[i])) {
+                tau.clear(); return;
+            }
+        }
+    }
+
+    bool minres(const Vec& q,const Vec& l,const Vec& u,Result& s) {
+        Ids work, pins;
+        work.reserve(m);
+        // Singleton active rows pin a coordinate. In a diagonal change
+        // of basis they can be eliminated before the Krylov correction.
+        if (couplings.empty()) {
+            for (int t=0; t<m; ++t) if (active[t] && a.ptr[t+1]-a.ptr[t]==1) {
+                if (pins.empty()) pins.assign(n,-1);
+                int k = a.ptr[t], j = a.col[k];
+                if (pins[j]>=0 || !a.val[k]) continue;
+                pins[j] = t;
+                s.x[j] = (active[t]==1 ? u[t] : l[t])/a.val[k];
+                s.y[t] = 0.;
+            }
+        }
+        p.symmetric_product(s.x,grad);
+        for (int i = 0; i < m; ++i) {
+            if (active[i]) {
+                if (!pins.empty() && pins[a.col[a.ptr[i]]]==i) continue;
+                a.add(i,s.y[i],grad);
+                work.push_back(i);
+            } else s.y[i] = 0.;
+        }
+        int nb = int(work.size()), r = n+nb;
+        Vec v(r), previous(r), residual(r), w0(r), w1(r), dx(r), primal(n);
+        for (int j = 0; j < n; ++j) primal[j] = -(q[j]+grad[j]);
+        transform(primal,v);
+        if (!pins.empty())
+            for (int j=0; j<n; ++j) if (pins[j]>=0) v[j] = 0.;
+        Vec dual_metric(nb);
+        for (int k=0; k<nb; ++k) {
+            int i = work[k];
+            dual_metric[k] = right[i];
+            if (!pins.empty()) {
+                double d = 0.;
+                for (int t=a.ptr[i]; t<a.ptr[i+1]; ++t) if (pins[a.col[t]]<0) {
+                    double h = a.val[t]*left[a.col[t]];
+                    d += h*h;
+                }
+                if (d>0.) dual_metric[k] = 1./std::sqrt(d);
+            }
+        }
+        double scale = 1., norm2 = 0.;
+        for (int j = 0; j < n; ++j) {
+            scale = std::min(scale,left[j]);
+            norm2 += v[j]*v[j];
+        }
+        for (int k = 0; k < nb; ++k) {
+            int i = work[k];
+            double target = active[i]==1 ? u[i] : l[i];
+            v[n+k] = dual_metric[k]*(target-a.dot(i,s.x));
+            scale = std::min(scale,dual_metric[k]);
+            norm2 += v[n+k]*v[n+k];
+        }
+        double initial = std::sqrt(norm2), eta = initial;
+        if (!std::isfinite(initial)) return false;
+        auto recover = [&]() {
+            if (pins.empty()) return;
+            p.symmetric_product(s.x,grad);
+            for (int i : work) a.add(i,s.y[i],grad);
+            for (int j=0; j<n; ++j) if (pins[j]>=0) {
+                int t = pins[j];
+                s.y[t] = -(grad[j]+q[j])/a.val[a.ptr[t]];
+            }
+        };
+        if (!initial) { recover(); return true; }
+        for (double& t : v) t /= initial;
+        double c0 = 1., s0 = 0., c1 = 1., s1 = 0., beta = 0.;
+        int ceiling = s.sweeps >= 200 ? 3072 : s.sweeps >= 80 ? 576 : 224;
+        if (!couplings.empty() && s.sweeps >= 512)
+            ceiling = s.sweeps >= 2000 ? 16384 : 8192;
+        for (int it = 0; it < std::min(6LL*r,static_cast<long long>(ceiling)); ++it) {
+            ++s.krylov;
+            transform(v,primal);
+            p.symmetric_product(primal,grad);
+            for (int k = 0; k < nb; ++k) {
+                int i = work[k];
+                a.add(i,dual_metric[k]*v[n+k],grad);
+                residual[n+k] = dual_metric[k]*a.dot(i,primal)-beta*previous[n+k];
+            }
+            transform(grad,residual);
+            if (!pins.empty())
+                for (int j=0; j<n; ++j) if (pins[j]>=0) residual[j] = 0.;
+            for (int j = 0; j < n; ++j) residual[j] -= beta*previous[j];
+            double alpha = 0.;
+            for (int j = 0; j < r; ++j) alpha += v[j]*residual[j];
+            double b2 = 0.;
+            for (int j = 0; j < r; ++j) {
+                residual[j] -= alpha*v[j];
+                b2 += residual[j]*residual[j];
+            }
+            // Apply the preceding two Givens rotations to the new column
+            // of the tridiagonal pencil, then eliminate its subdiagonal.
+            double bnext = std::sqrt(b2);
+            double off2 = s0*beta, off1 = c1*c0*beta+s1*alpha;
+            double pivot = c1*alpha-s1*c0*beta;
+            double rho = std::hypot(pivot,bnext);
+            if (!(rho>0.) || !std::isfinite(rho)) return false;
+            c0 = c1; s0 = s1;
+            c1 = pivot/rho; s1 = bnext/rho;
+            double phi = c1*eta;
+            eta *= -s1;
+            for (int j = 0; j < r; ++j) {
+                w0[j] = (v[j]-off1*w1[j]-off2*w0[j])/rho;
+                dx[j] += w0[j]*phi;
+            }
+            if (std::abs(eta) <= .1*opt.abs_tol*scale || !bnext) break;
+            w0.swap(w1);
+            previous.swap(v);
+            beta = bnext;
+            for (int j = 0; j < r; ++j) v[j] = residual[j]/beta;
+        }
+        transform(dx,primal);
+        for (int j = 0; j < n; ++j) s.x[j] += primal[j];
+        for (int k = 0; k < nb; ++k) s.y[work[k]] += dual_metric[k]*dx[n+k];
+        recover();
+        return std::isfinite(detail::norm(s.x)) && std::isfinite(detail::norm(s.y));
+    }
+
+    bool general(const Vec& q,const Vec& l,const Vec& u,Result& s) {
+        Vec x(n),y(m),bar(n);
+        for (int warmup : {24,64,160,512,1536}) {
+            if ((p.val.empty() || !couplings.empty()) && warmup<=64) continue;
+            for (int k = 0; k < warmup; ++k) {
+                ++s.sweeps;
+                p.symmetric_product(x,grad);
+                for (int t = 0; t < m; ++t) if (y[t]) a.add(t,y[t],grad);
+                for (int i = 0; i < n; ++i) {
+                    double diff = tau[i]*(grad[i]+q[i]);
+                    x[i] -= diff;
+                    bar[i] = x[i]-diff;
+                }
+                for (int t = 0; t < m; ++t) {
+                    double v = a.dot(t,bar)+y[t]/sigma[t];
+                    y[t] = sigma[t]*(v-std::clamp(v,l[t],u[t]));
+                }
+            }
+            s.x = x; s.y = y;
+            if (optimal(q,l,u,s)) { s.status = Status::solved; return true; }
+            for (int t = 0; t < m; ++t)
+                active[t] = l[t]==u[t] ? 2 : y[t]>0 ? 1 : y[t]<0 ? -1 : 0;
+            int count = p.val.empty() ? 2 : warmup==24 ? 3 : 4;
+            for (int attempt = 0; attempt < count && s.newton < opt.max_newton; ++attempt) {
+                ++s.newton;
+                if (!minres(q,l,u,s)) break;
+                if (detail::norm(s.x)>1e3*(1+detail::norm(x))) break;
+                if (optimal(q,l,u,s)) { s.status = Status::solved; return true; }
+                bool changed = false;
+                for (int t = 0; t < m; ++t) if (active[t]!=2) {
+                    int next_face = active[t];
+                    if (next_face) {
+                        if (s.y[t]*next_face < -.25*opt.abs_tol) next_face = 0;
+                    } else {
+                        next_face = ax[t]>u[t]+.25*opt.abs_tol ? 1 :
+                                    ax[t]<l[t]-.25*opt.abs_tol ? -1 : 0;
+                    }
+                    changed |= next_face != active[t];
+                    active[t] = next_face;
+                }
+                if (!changed && s.sweeps>=200 && !attempt) {
+                    // Restart on the true residual for one refinement if
+                    // the face is unchanged and the KKT mismatch is small.
+                    double error = 0.;
+                    for (int j=0;j<n;++j)
+                        error = std::max(error,std::abs(grad[j]+q[j]+aty[j]));
+                    for (int t=0;t<m;++t) {
+                        double proj = std::clamp(ax[t]+s.y[t],l[t],u[t]);
+                        error = std::max(error,std::abs(ax[t]-proj));
+                    }
+                    if (error < 1024*opt.abs_tol) continue;
+                }
+                if (!changed || !couplings.empty() || p.val.empty()) break;
+            }
+            if (s.newton >= opt.max_newton) break;
+        }
+        return false;
+    }
+
     // Difference constraints and signed boxes: an active face fixes offsets
     // along each connected component. Eliminate these equalities explicitly,
     // solve in the quotient space and recover multipliers by tree balance.
@@ -1635,10 +1903,11 @@ public:
             throw std::invalid_argument("invalid dimensions or settings");
         n = p.rows(); m = a.rows();
         p.validate(n,true); a.validate(n,false);
-        bool graph = false;
+        bool graph = false, multiface = false;
         if (!matching() && !select_sweep()) {
             graph = forest_candidate();
-            if (!graph) order();
+            if (!graph) multiface = general_candidate();
+            if (!graph && !multiface) order();
         }
         // Bound dot-product growth for both primal and stationarity checks.
         Ids degree(n,1);
@@ -1668,6 +1937,7 @@ public:
         if (blocks.empty() && box_row.empty()) {
             dense.select(n,m,p,a,opt.max_profile,diagonal);
             if (graph) prepare_forest();
+            if (multiface) prepare_general();
             if (!dense.eligible && arcs.empty()) select_iterative();
         }
         grad.resize(n); aty.resize(n); ax.resize(m);
@@ -1768,6 +2038,12 @@ private:
             for (int i = 0; i < n; ++i) s.x[i] = -q[i]/diag[i];
             if (optimal(q,l,u,s)) { s.status = Status::solved; return s; }
             std::fill(s.x.begin(),s.x.end(),0.);
+        }
+        if (!tau.empty() && opt.max_newton) {
+            if (general(q,l,u,s)) return s;
+            s.x.assign(n,0.);
+            s.y.assign(m,0.);
+            for (int i = 0; i < m; ++i) active[i] = l[i] == u[i] ? 2 : 0;
         }
         if (!arcs.empty() && opt.max_newton) {
             if (forest(q,l,u,s)) return s;

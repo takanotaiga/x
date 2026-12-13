@@ -49,6 +49,9 @@ int main() {
 - [Revision 9](V9.md) can eliminate active graph-difference constraints
   and signed boxes by component offsets, then solve a reduced sparse problem
   without factoring the entire saddle matrix.
+- [Revision 11](V11.md) tries projected face identification and a
+  matrix-free MINRES correction for nonlocal multi-term rows with coupled
+  or zero Hessian. The full original KKT check remains mandatory.
 - General QPs use simultaneous working-set updates. A proximal regularization
   on both blocks of the saddle system permits dependent constraints; the
   residual is checked against the original, unregularized problem. The LDLᵀ
@@ -120,8 +123,14 @@ from timeouts and includes all-size rational checks.
 up to 65,537 variables, retaining all inconclusive results. It is a
 correctness change, not a new speed comparison.
 
+[Revision 11](V11.md) tests nonlocal sparse quadratics and LPs against
+six solver configurations. Each constructed problem has an exact KKT
+witness and a separate feasible point. Unpaired timings are not speedups.
 
-Public results include the [96 larger Maros–Mészáros cases](holdout/RESULTS.md)
-with [v6](holdout/RESULTS-v6.md) and [v7](holdout/RESULTS-v7.md) reruns and
-the [ordered OQP benchmark](oqp/RESULTS-v8.md). No result establishes a
-general speed advantage. See the [separate QPLIB protocol](fresh/PLAN.md).
+
+Compare the independent [Maros candidate-only results](holdout/RESULTS-v7.md),
+[ordered OQP](oqp/RESULTS-v8.md) and [QPLIB](fresh/RESULTS-v9.md)
+before generalizing a speedup. The timed public comparisons retain
+timeouts, unsupported profiles and failed gates.
+
+[Offline evidence map](EVIDENCE-MAP.md) separates measured failure modes without pooling datasets.

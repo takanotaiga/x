@@ -437,7 +437,76 @@ static void signed_certificate() {
             "exact contradiction below tolerance");
 }
 
+// Mixed signed singleton and nonlocal three-term rows. Force a matrix-free
+// solve, then change the linear term, faces, equalities and both bounds.
+static void multirow() {
+    constexpr int n = 256, m = 2*n;
+    Csr a;
+    for (int i=0; i<n; ++i) {
+        std::vector<std::pair<int,double>> row{
+            {i,1.},{(i+71)%n,-.125},{(i+129)%n,.25}};
+        std::sort(row.begin(),row.end());
+        for (auto [j,v] : row) {
+            a.col.push_back(j);
+            a.val.push_back(v);
+        }
+        a.ptr.push_back(int(a.col.size()));
+    }
+    for (int i=0; i<n; ++i) {
+        a.col.push_back(i);
+        a.val.push_back(i%2 ? -2. : .5);
+        a.ptr.push_back(int(a.col.size()));
+    }
+    Options opt;
+    opt.max_profile = 8;
+    for (bool lp : {false,true}) {
+        Csr p;
+        for (int i=0; i<n; ++i) {
+            if (!lp) {
+                if (i>=n/2) {
+                    p.col.push_back(i-n/2);
+                    p.val.push_back(-.25);
+                }
+                p.col.push_back(i);
+                p.val.push_back(4.);
+            }
+            p.ptr.push_back(int(p.col.size()));
+        }
+        Solver solver(p,a,opt);
+        for (int k=0; k<3; ++k) {
+            Vec x(n),q(n),l(m),u(m),error(n);
+            for (int i=0; i<n; ++i) x[i] = ((5*i+k)%17-8)/16.;
+            p.symmetric_product(x,q);
+            for (double& v : q) v = -v;
+            for (int i=0; i<m; ++i) {
+                int t = (i%n+k)%11;
+                bool eq = i<n && t==0;
+                bool active = i<n ? (t==1 || t==2) : (t==3 || t==4);
+                double y = active || eq ? (i%3 ? -.25 : .5) : 0.;
+                double b = a.dot(i,x);
+                l[i] = b-(eq || y<0 ? 0. : 1.);
+                u[i] = b+(eq || y>0 ? 0. : 1.);
+                a.add(i,-y,q);
+            }
+            auto s = solver.solve(q,l,u);
+            require(s.status==Status::solved && s.sweeps>0 &&
+                    (lp || s.krylov>0) && !s.factorizations,"multiface solve");
+            if (!lp) near(s.x,x);
+            p.symmetric_product(s.x,error);
+            for (int i=0; i<n; ++i) error[i]+=q[i];
+            for (int i=0; i<m; ++i) {
+                a.add(i,s.y[i],error);
+                double z = a.dot(i,s.x);
+                require(std::abs(z-std::clamp(z+s.y[i],l[i],u[i]))<1e-6,
+                        "multiface normal cone");
+            }
+            near(error,Vec(n),1e-6);
+        }
+    }
+}
+
 int main() {
+    multirow();
     signed_certificate();
     constrained_graph();
     dense_sequence();
