@@ -43,7 +43,7 @@ def read_report(path):
     exact = cfg.get("lossless", False)
     mode = cfg.get("x_mode")
     near = mode in ("encode-near", "encode-near-mix")
-    expected_version = {None: None, "encode-best": None, **EXPLICIT_VERSIONS}
+    expected_version = {None: None, "encode-best": None, "refine": 12, **EXPLICIT_VERSIONS}
     if mode not in expected_version or (mode is not None and (mode in ("encode-mix", "encode-compact", "encode-best")) != exact):
         raise ValueError("unknown or contradictory X mode")
     version = expected_version[mode]
@@ -61,6 +61,14 @@ def read_report(path):
             raise ValueError("quantizer outside selected profile")
         if c == "x":
             check_hash(doc["codec_sha256"])
+            if mode == "refine":
+                check_hash(doc.get("base_codec_sha256"))
+                check_hash(p.get("base_encoded_sha256"))
+                times = [p.get(k) for k in ("base_encode_s", "refine_s", "encode_s")]
+                if (type(p.get("base_bytes")) is not int or p["base_bytes"] <= 0
+                        or not all(isinstance(t, (float, int)) and math.isfinite(t) and t >= 0 for t in times)
+                        or abs(times[0] + times[1] - times[2]) > 1e-5):
+                    raise ValueError("invalid two-stage refinement provenance or total time")
             actual = version
             if mode == "encode-best":
                 actual = p.get("selected_version")
@@ -112,6 +120,10 @@ def combine(paths):
             if p["encoder"] == "x":
                 if result.setdefault("codec_sha256", doc["codec_sha256"]) != doc["codec_sha256"]:
                     raise ValueError("different X executables")
+                if doc["config"].get("x_mode") == "refine":
+                    digest = doc["base_codec_sha256"]
+                    if result.setdefault("base_codec_sha256", digest) != digest:
+                        raise ValueError("different base executables")
             result["points"].append(p)
     result["comparison"] = compare(result["points"])
     return result

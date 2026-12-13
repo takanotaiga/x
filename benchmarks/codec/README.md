@@ -329,3 +329,26 @@ python3 benchmarks/codec/target.py /tmp/gal11-probe
 
 This tests one measured GAL11 point against the **fast** control ladders,
 not a shared quality interval or a slower reference profile.
+
+## Two-stage GAL12 refinement
+
+For a binary supporting `refine`, use a verified GAL11 run as the base. A
+GAL11 base encoder and a compatible GAL12 refiner can be different binaries.
+The new output directory must be on the same filesystem as the base. Both
+directories share an immutable `ref.yuv` hard link; do not edit it.
+
+```sh
+python3 benchmarks/codec/refine.py /tmp/gal11-probe /tmp/gal12-probe \
+  --xcodec ./xcodec-gal12 --vmaf-bin "$vmaf"
+python3 benchmarks/codec/combine.py /tmp/gal12-probe
+```
+
+The tool verifies the base report, input interval, raw digest, encoded bytes,
+GAL11 header and metric settings. Only the refinement encoder gets access to
+the original raw input. Each decoder receives a standalone GAL12 stream; all
+of its bytes, including the embedded base packets, are counted once. Results
+record the two executable hashes and base bitstream digest, as well as base,
+refinement and total encoding time. The output report contains X points
+only. To compare them to the same control ladder, give `target.py` the
+GAL12 run and a matching **control-only** run. Do not include a second X
+version in the same comparison.

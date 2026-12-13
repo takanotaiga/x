@@ -148,7 +148,8 @@
         "x_version": 11,
         "codec_sha256": "5f1146a66943c7c99218fbba34d667d2c80a5d6b112206ed03ba5ef9c126140e",
         "cpp_sha256": "d51761525ccfe3caa0d3dfe3800371be6b012eff253b7f3595efbf1fd9a515d0",
-        "global_motion_sha256": "c9adb885194a6e01ea89edae27f2df3b5ae33be1e45707bfba8792403987f1b3"
+        "global_motion_sha256": "c9adb885194a6e01ea89edae27f2df3b5ae33be1e45707bfba8792403987f1b3",
+        "candidate_source_commit": "6be8a4347b35400fec369e656cbb3ebe8522336f"
       },
       "points": [
         {

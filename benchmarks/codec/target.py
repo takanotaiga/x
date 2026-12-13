@@ -47,7 +47,8 @@ def compare_reports(paths):
             settings = {k: v for k, v in cfg.items() if k not in common}
             if c == "x":
                 settings["codec_sha256"] = report["codec_sha256"]
-                for key in ("cpp_sha256", "global_motion_sha256", "candidate_source_commit"):
+                for key in ("cpp_sha256", "global_motion_sha256", "candidate_source_commit",
+                            "base_codec_sha256", "base_cpp_sha256", "base_source_commit"):
                     if key in report:
                         settings[key] = report[key]
             group = groups.setdefault(c, {"config": settings, "points": []})
