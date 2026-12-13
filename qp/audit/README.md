@@ -1,0 +1,77 @@
+# Adversarial correctness audit
+
+This is a correctness check on deliberately difficult tiny problems, **not** a
+speed benchmark or a comparison with other solvers. Every case stays in the
+denominator, including iteration limits and numerical failures.
+
+## Reproduce from the repository root
+
+Use Python 3.12, NumPy and a C++20 compiler. No reference solver is required.
+
+```sh
+python3 -m pip install numpy==2.5.5
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 -B qp/audit/run.py \
+  --header qp/qp.hpp --cxx g++ --output summary.json --details rows.jsonl
+```
+
+The script builds `driver.cpp` against a temporary copy of the supplied header
+and sends only the problems and tolerances to the solver. The executable
+returns round-trip decimal representations of its binary64 outputs.
+`v4.json` records the header digest, compiler flags, input digests and all
+status counts for the audited snapshot. The run used Linux x86-64, one CPU
+core, GCC 14.2.0, Python 3.12.16 and NumPy 2.5.5. Compare the header digest
+before attributing a result to a later revision. No external data is needed.
+
+## Coverage
+
+Each tolerance uses the same 391 cases: 68 independent small QPs including
+12 planted ones (seed 972126), 83 cancellation and certificate tests, and
+two 120-solve sequences with changing costs and bounds (seed 7213507).
+Each sequence reuses its solver with fixed matrices: one positive definite
+Hessian and one singular PSD Hessian. Dimensions range from 1 to 7 variables.
+The suite includes nearly dependent constraints, one-sided and box constraints,
+singular objectives, tiny coefficients and cancellation up to 10^125.
+
+| Result | 1e-7 | 1e-4 |
+|---|---:|---:|
+| Solved, passed numerical KKT checks | 261 | 272 |
+| Primal infeasible, exact certificate | 46 | 45 |
+| Dual infeasible, exact certificate | 17 | 17 |
+| Iteration limit | 66 | 56 |
+| Numerical failure | 1 | 1 |
+| Profile limit | 0 | 0 |
+| **Cases** | **391** | **391** |
+| Correct status and residuals or certificate | 321 | 330 |
+| **Also within objective tolerance** | **320** | **323** |
+
+The last two rows are cumulative gates, not extra cases. Three and four
+respectively of the reported solutions satisfy the residual tolerance but
+have exactly contradictory duplicate equalities. The status gate rejects
+them. The objective gate then rejects one and seven more. For example, at
+1e-4, `core/near_eq_13` meets the residual checks with objective 0.00129
+even though its two equalities force x = (−1, 1) and the optimum is 1.
+Small constraint errors need not imply small objective errors.
+
+## Checks
+
+Python fractions represent the **actual binary64 inputs and outputs** exactly.
+Analytical witnesses are verified before scoring: zero KKT residuals for
+optima, or a strict separating/descent ray. No particular minimizer is
+required when the solution is nonunique.
+
+* Let z = Ax and w = clip(z + y, l, u). Each bound violation and each
+  |z − w| must be at most t (1 + max(|z|, |w|)) in that row. For each
+  stationarity component the analogous scale uses the largest magnitude of
+  the corresponding entries of Px, q and Aᵀy. Both solver tolerances equal t.
+* A primal infeasibility ray v must satisfy Aᵀv = 0 and have strictly negative
+  support over [l, u]. A dual ray d requires Pd = 0, qᵀd < 0 and Ad in the
+  recession cone of [l, u]. These tests have no rounding allowance. The
+  unbounded fixtures also have the feasible base point x = 0.
+* For an optimum, the extra gate is |f − f*| / (1 + |f*|) ≤ t. Valid
+  certificates need no objective test. Limits never pass either gate.
+
+The script exits nonzero for an invalid witness, numerical KKT failure or
+invalid returned certificate. Read the coverage counts even on exit zero:
+incomplete solves, tolerance-level status mismatches and objective misses
+are reported separately. The optional details file has one record per case
+and tolerance. It reports normalized residuals, not timings.

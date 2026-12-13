@@ -80,3 +80,6 @@ of a speed advantage over established solvers.
 
 See the [first synthetic benchmark](BENCHMARK.md) for native timings,
 independent quality gates, raw-run reproduction commands and observed losses.
+
+The [public Maros–Mészáros comparison](PUBLIC.md) includes all unsuccessful
+cases as well as a separate OSQP termination-interval sweep.

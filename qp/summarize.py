@@ -26,16 +26,22 @@ def main():
             raise ValueError(f"duplicate key {key}")
         pairs[key][row["solver"]] = row
     for phase in ("cold","warm"):
-        for solver in ("osqp","piqp","piqp_dense"):
+        for solver in ("osqp","piqp","piqp_dense","osqp_1","osqp_5","osqp_10","osqp_25","osqp_best"):
             ratios = []
             groups = 0
             for key,items in pairs.items():
-                if key[0] != phase or solver not in items:
+                if key[0] != phase:
+                    continue
+                refs = [r for tag,r in items.items() if tag == solver or
+                        (solver == "osqp_best" and tag.startswith("osqp_"))]
+                if not refs:
                     continue
                 groups += 1
-                x,ref = items["xqp"],items[solver]
-                if x["passed"] == x["total"] == ref["passed"] == ref["total"]:
-                    ratios.append(ref["native_us"]/x["native_us"])
+                x = items["xqp"]
+                verified = [r["native_us"] for r in refs
+                            if x["passed"] == x["total"] == r["passed"] == r["total"]]
+                if verified:
+                    ratios.append(min(verified)/x["native_us"])
             if ratios:
                 print(phase,solver,"eligible",len(ratios),"/",groups,
                       "faster",sum(v>1 for v in ratios),

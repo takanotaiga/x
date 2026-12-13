@@ -92,13 +92,13 @@ def run_xqp(p,a,samples,tol,lib):
         lib.xqp_destroy(handle)
 
 
-def run_osqp(p,a,samples,tol,lib):
+def run_osqp(p,a,samples,tol,lib,interval=25):
     p,a = sp.triu(p,format="csc"),a.tocsc()
     q,l,u,*_ = samples[0]
     s = osqp.OSQP(algebra="builtin")
     tick = time.perf_counter()
     s.setup(P=p,q=q,A=a,l=l,u=u,eps_abs=tol,eps_rel=tol,verbose=False,
-            max_iter=4000,polishing=False,warm_starting=True,check_termination=25)
+            max_iter=4000,polishing=False,warm_starting=True,check_termination=interval)
     assert s.solver_type == "direct"
     for k,(q,l,u,_,_) in enumerate(samples):
         if k:
@@ -157,6 +157,37 @@ def run_piqp(p,a,samples,tol,lib,dense=False):
         yield status,result.x,y,i.setup_time if not k else 0.,i.solve_time+(i.update_time if k else 0.),wall,[i.iter]
 
 
+def run_proxqp(p,a,samples,tol,lib):
+    import proxsuite as prox
+    _,l,u,*_ = samples[0]
+    eq = l==u
+    h,ae,ai = p.tocsc(),a[eq].tocsc(),a[~eq].tocsc()
+    solver = prox.proxqp.sparse.QP(p.shape[0],ae.shape[0],ai.shape[0])
+    st = solver.settings
+    st.compute_timings = True
+    st.eps_abs = st.eps_rel = tol
+    st.verbose = False
+    for k,(q,l,u,_,_) in enumerate(samples):
+        b,lo,hi = l[eq],l[~eq],u[~eq]
+        tick = time.perf_counter()
+        if k == 0:
+            solver.init(h,q,ae,b,ai,lo,hi)
+        else:
+            st.initial_guess = prox.proxqp.InitialGuess.WARM_START_WITH_PREVIOUS_RESULT
+            solver.update(g=q,b=b,l=lo,u=hi)
+        solver.solve()
+        wall = time.perf_counter()-tick
+        result = solver.results
+        info = result.info
+        y = np.empty(len(l))
+        y[eq],y[~eq] = result.y,result.z
+        status = "solved" if info.status == prox.proxqp.QPSolverOutput.PROXQP_SOLVED else str(info.status)
+        # ProxQP timers are in microseconds. Native setup_time includes
+        # vector updates on subsequent calls, not constructor allocation.
+        setup = info.setup_time * 1e-6
+        yield status,result.x,y,0 if k else setup,info.solve_time*1e-6+(setup if k else 0),wall,[info.iter]
+
+
 def run_case(name,n,seed,args,lib):
     p,a,samples = generate(name,n,seed,1+args.updates)
     for sample in samples:
@@ -164,6 +195,10 @@ def run_case(name,n,seed,args,lib):
     runners = dict(xqp=run_xqp,osqp=run_osqp,piqp=run_piqp)
     if name in ("dense","equalities"):
         runners["piqp_dense"] = lambda *x: run_piqp(*x,dense=True)
+    if args.sweep:
+        from functools import partial
+        runners = {"xqp":run_xqp}
+        runners.update({f"osqp_{i}":partial(run_osqp,interval=i) for i in (1,5,10,25)})
     rows = defaultdict(list)
     # Discard a full warmup sequence for all solvers; each measured repeat
     # still constructs a fresh native instance. Rotate order across repeats.
@@ -203,6 +238,7 @@ def main():
     ap.add_argument("--gate",type=float,default=1e-6)
     ap.add_argument("--raw",action="store_true")
     ap.add_argument("--small",action="store_true")
+    ap.add_argument("--sweep",action="store_true",help="OSQP termination intervals instead of PIQP")
     args = ap.parse_args()
     assert args.repeats > 0 and args.updates > 0
     versions = {m.__name__:m.__version__ for m in (np,scipy,osqp,piqp)}
