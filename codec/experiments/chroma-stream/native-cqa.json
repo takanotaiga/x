@@ -1,0 +1,235 @@
+{
+  "protocol_sha256": "465604b96f710f9a9be3f4009686ded5447219d3a37fd3f4ee01a78dc1bb95a8",
+  "objective": {
+    "mode": "CQA1 bounded-memory, GAL14 Q24 unchanged",
+    "source_sha256": "467d93f5dee7835995e4cb187fa08aa4eef907665f3f4aad1f5aa94cdcd4d4d1",
+    "reference_bytes": 9047925,
+    "reference_stream_sha256": "63632a9e376460728f2a7919d65f8f91efc6224d41c0d71c25c6274bb9ef5bef",
+    "reference_decoded_sha256": "8c0739a708496b615f4d004e7fd0cce25ac2cef56a5e48054163f2fc4f9f2f6e",
+    "sha256_cpp": "3f9212501745b4296a034a3258f699266f181a2b58e3a21e3109f32b0d781b42",
+    "sha256_binary": "d48a0291c4cb7d6c35179dede98ea35411a8a0194f958435d0ce31f848fcd8ce",
+    "sha256_codec_cpp": "6c777a5a6f3b9c1c51b2b1c71cde59cb41df928fdaa3975b82c294ee71e4e0f4",
+    "sha256_frozen_lab": "2de5fc0bdae7615c01317fcabbde37b78d16df060dd762def44cf80163faff09",
+    "sha256_frozen_results": "5bc376fa39d7b5082af2d9e383fca7b93166735e13bf83a419e22df2288f1e3c",
+    "sha256_trial_script": "7f9f823afa192afdb0368e65538561e994bf2447a9e9f36782074cc2c203f61f",
+    "small_equivalence_sha256": "05c9cedc0dd368b91abe803f2bf240d89654aabb87b04d0765eb8242423d40a5",
+    "controls_sha256": "904596a950f51e76a7a633d69843e70f892da10ba626576152a67332ad3df5ec",
+    "protocol": "Use all 104 frames in display order. One fixed 38-feature model selection from the frozen CQA1 protocol, preserving its four banks, strength trials, SSIM proxy, chroma-SSE veto, 1% rate ceiling and zero-model fallback. No trial-specific changes to GAL14. Count all file bytes. Independently verify nested GAL14 recovery, all luma planes, aggregate PSNR, SSIM and VMAF 4K. Report all results including losses; no additional native candidate.",
+    "cpu": 3,
+    "nice": 12,
+    "max_virtual_MiB": 768,
+    "min_available_GiB": 6,
+    "standalone_inputs": "capsule only",
+    "model": "vmaf_4k_v0.6.1",
+    "vmaf_sha256": "55e2eeff3ecefe8585467afc215d25ab27dcba109bc03f65e71a77ea4e634cdd"
+  },
+  "source": {
+    "source_sha256": "2f2dadc34dd92d66dfad60d207edbb9f2924fa2002c5cd400fa7e644d9bcb2fd",
+    "stream": {
+      "codec_name": "h264",
+      "width": 3840,
+      "height": 2160,
+      "pix_fmt": "yuv420p",
+      "color_range": "tv",
+      "color_space": "bt709",
+      "r_frame_rate": "30/1",
+      "avg_frame_rate": "30/1",
+      "time_base": "1/90000",
+      "nb_frames": "104"
+    },
+    "width": 3840,
+    "height": 2160,
+    "frames": 104,
+    "fps": "30/1",
+    "filter": "format=yuv420p",
+    "native_full_clip": true,
+    "first_timestamp": 0,
+    "pts_step": 3000,
+    "ffmpeg": "ffmpeg version 7.1.6-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers",
+    "raw_sha256": "467d93f5dee7835995e4cb187fa08aa4eef907665f3f4aad1f5aa94cdcd4d4d1"
+  },
+  "base": {
+    "encoder": "x",
+    "q": 24,
+    "psnr_y": 38.50127,
+    "psnr": 39.837878,
+    "ssim_y": 0.969087,
+    "ssim": 0.972343,
+    "vmaf": 99.279896,
+    "bytes": 9047925,
+    "encoded_sha256": "63632a9e376460728f2a7919d65f8f91efc6224d41c0d71c25c6274bb9ef5bef",
+    "decoded_sha256": "8c0739a708496b615f4d004e7fd0cce25ac2cef56a5e48054163f2fc4f9f2f6e",
+    "encode_s": 1262.943,
+    "decode_s": 446.896,
+    "base_encoded_sha256": "a7ad57aaea1c7491898969ac9974928febad2e74a6768b594546e444d3adff9c",
+    "base_decoded_sha256": "8c0739a708496b615f4d004e7fd0cce25ac2cef56a5e48054163f2fc4f9f2f6e",
+    "base_bytes": 9823365,
+    "base_encode_s": 1186.689,
+    "repack_s": 76.254,
+    "recovered_sha256": "a7ad57aaea1c7491898969ac9974928febad2e74a6768b594546e444d3adff9c",
+    "inverse_s": 157.154
+  },
+  "candidate": {
+    "bytes": 9048064,
+    "overhead": 139,
+    "header_bytes": 12,
+    "framed_weights_bytes": 127,
+    "encoded_sha256": "18aee765b9291dd36b6a47a6f7433e2800858f0b8dc96faaa7aee360b1b58b01",
+    "recovered_sha256": "63632a9e376460728f2a7919d65f8f91efc6224d41c0d71c25c6274bb9ef5bef",
+    "decoded_sha256": "2e98eedbaaf165c1bf349a3fbdc11d3a25a33227ae2be87dd95399217c2c6070",
+    "identical_y_frames": 104,
+    "luma_sha256": "0cf6b642bd533e5e74b006774f92d59d389b0e8257eb467d28c20f47102c8413",
+    "fit": {
+      "wall_s": 264.269,
+      "peak_rss_KiB": 67276
+    },
+    "extract": {
+      "wall_s": 0.139,
+      "peak_rss_KiB": 27680
+    },
+    "standalone": {
+      "wall_s": 298.444,
+      "peak_rss_KiB": 274512
+    },
+    "psnr_y": 38.50127,
+    "psnr": 39.939096,
+    "ssim_y": 0.969087,
+    "ssim": 0.974389,
+    "vmaf": 99.279896
+  },
+  "comparators": {
+    "hevc": [
+      {
+        "encoder": "hevc",
+        "q": 28,
+        "bytes": 9536936,
+        "encoded_sha256": "72cd49ec24957c2474132c188949c56e1b901878529a1f7e38ea7a873129a959",
+        "decoded_sha256": "7cb5d2019d953c50c0aaf0ba5449941f6729164e5bfdb49157543f3bc6ef7a89",
+        "encode_s": 184.939939,
+        "decode_s": 10.24282,
+        "psnr_y": 38.51224,
+        "psnr": 39.900797,
+        "ssim_y": 0.971499,
+        "ssim": 0.975442,
+        "vmaf": 99.302645
+      },
+      {
+        "encoder": "hevc",
+        "q": 30,
+        "bytes": 7524101,
+        "encoded_sha256": "cf5446919a3abe90cb04f6bc6499de9dd631e9b84d2c9632277ba68057e40b82",
+        "decoded_sha256": "b001614e856c1eca813086ea440eb91a0f7a9778897744540366ece1c2024be0",
+        "encode_s": 178.266265,
+        "decode_s": 5.492668,
+        "psnr_y": 37.290976,
+        "psnr": 38.702755,
+        "ssim_y": 0.963333,
+        "ssim": 0.96904,
+        "vmaf": 98.489425
+      }
+    ],
+    "aom": [
+      {
+        "encoder": "aom",
+        "q": 34,
+        "bytes": 11980988,
+        "encoded_sha256": "d0ede55d09adf5b0d399357916378840cef08b1c504210fd42c01f5d258ec0cc",
+        "decoded_sha256": "82fad8b9f1ac6658cac5ec4aa8606ea535cfc8b4dc9312024e83de653cdd7d69",
+        "encode_s": 2183.627821,
+        "decode_s": 7.561153,
+        "psnr_y": 40.000292,
+        "psnr": 41.399491,
+        "ssim_y": 0.977422,
+        "ssim": 0.980993,
+        "vmaf": 99.764009
+      },
+      {
+        "encoder": "aom",
+        "q": 44,
+        "bytes": 6419854,
+        "encoded_sha256": "450c7b74a163d4cd09890f7d090de27d4ac80bbf125b782e7a9e1a7399cccaec",
+        "decoded_sha256": "861adc38bb05a49409365f5467422248a021bb34f3fbc8b08b126c4e64e24a9b",
+        "encode_s": 1875.74461,
+        "decode_s": 13.816424,
+        "psnr_y": 37.027645,
+        "psnr": 38.48115,
+        "ssim_y": 0.959218,
+        "ssim": 0.967235,
+        "vmaf": 97.677199
+      }
+    ]
+  },
+  "matched_estimates": {
+    "hevc": {
+      "by_metric": {
+        "psnr": {
+          "target": 39.939096,
+          "measured_range": [
+            38.702755,
+            39.900797
+          ],
+          "status": "unbracketed"
+        },
+        "ssim": {
+          "target": 0.974389,
+          "measured_range": [
+            0.96904,
+            0.975442
+          ],
+          "status": "interpolated",
+          "control_bytes": 9172230.674191274,
+          "x_rate_delta_pct": -1.3537238497572046
+        },
+        "vmaf": {
+          "target": 99.279896,
+          "measured_range": [
+            98.489425,
+            99.302645
+          ],
+          "status": "interpolated",
+          "control_bytes": 9473900.692178342,
+          "x_rate_delta_pct": -4.494840151004675
+        }
+      },
+      "control_dominates": [],
+      "candidate_dominates": []
+    },
+    "aom": {
+      "by_metric": {
+        "psnr": {
+          "target": 39.939096,
+          "measured_range": [
+            38.48115,
+            41.399491
+          ],
+          "status": "interpolated",
+          "control_bytes": 8767892.121733205,
+          "x_rate_delta_pct": 3.195430262791721
+        },
+        "ssim": {
+          "target": 0.974389,
+          "measured_range": [
+            0.967235,
+            0.980993
+          ],
+          "status": "interpolated",
+          "control_bytes": 8880247.92163681,
+          "x_rate_delta_pct": 1.8897679416618907
+        },
+        "vmaf": {
+          "target": 99.279896,
+          "measured_range": [
+            97.677199,
+            99.764009
+          ],
+          "status": "interpolated",
+          "control_bytes": 10366488.564080281,
+          "x_rate_delta_pct": -12.718140341644723
+        }
+      },
+      "control_dominates": [],
+      "candidate_dominates": []
+    }
+  },
+  "method": "Separate measured single Q24 target. Compare log file size at each aggregate metric independently, using only bracketing control points. Not BD-rate or an estimate at joint equality. Include every measured byte, including unchanged GAL14. The recovered base file was checked byte-for-byte. The additional fit uses an archived standalone base reconstruction and source; it excludes the earlier base encode/decode. Standalone candidate decode takes only the capsule."
+}

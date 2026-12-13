@@ -1,0 +1,23 @@
+{
+  "mode": "CQA1 bounded-memory, GAL14 Q24 unchanged",
+  "source_sha256": "467d93f5dee7835995e4cb187fa08aa4eef907665f3f4aad1f5aa94cdcd4d4d1",
+  "reference_bytes": 9047925,
+  "reference_stream_sha256": "63632a9e376460728f2a7919d65f8f91efc6224d41c0d71c25c6274bb9ef5bef",
+  "reference_decoded_sha256": "8c0739a708496b615f4d004e7fd0cce25ac2cef56a5e48054163f2fc4f9f2f6e",
+  "sha256_cpp": "3f9212501745b4296a034a3258f699266f181a2b58e3a21e3109f32b0d781b42",
+  "sha256_binary": "d48a0291c4cb7d6c35179dede98ea35411a8a0194f958435d0ce31f848fcd8ce",
+  "sha256_codec_cpp": "6c777a5a6f3b9c1c51b2b1c71cde59cb41df928fdaa3975b82c294ee71e4e0f4",
+  "sha256_frozen_lab": "2de5fc0bdae7615c01317fcabbde37b78d16df060dd762def44cf80163faff09",
+  "sha256_frozen_results": "5bc376fa39d7b5082af2d9e383fca7b93166735e13bf83a419e22df2288f1e3c",
+  "sha256_trial_script": "7f9f823afa192afdb0368e65538561e994bf2447a9e9f36782074cc2c203f61f",
+  "small_equivalence_sha256": "05c9cedc0dd368b91abe803f2bf240d89654aabb87b04d0765eb8242423d40a5",
+  "controls_sha256": "904596a950f51e76a7a633d69843e70f892da10ba626576152a67332ad3df5ec",
+  "protocol": "Use all 104 frames in display order. One fixed 38-feature model selection from the frozen CQA1 protocol, preserving its four banks, strength trials, SSIM proxy, chroma-SSE veto, 1% rate ceiling and zero-model fallback. No trial-specific changes to GAL14. Count all file bytes. Independently verify nested GAL14 recovery, all luma planes, aggregate PSNR, SSIM and VMAF 4K. Report all results including losses; no additional native candidate.",
+  "cpu": 3,
+  "nice": 12,
+  "max_virtual_MiB": 768,
+  "min_available_GiB": 6,
+  "standalone_inputs": "capsule only",
+  "model": "vmaf_4k_v0.6.1",
+  "vmaf_sha256": "55e2eeff3ecefe8585467afc215d25ab27dcba109bc03f65e71a77ea4e634cdd"
+}
