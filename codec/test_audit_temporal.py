@@ -20,9 +20,9 @@ def test():
         h = b"GAL"+bytes([version, 16, 0, 16, 0, n, 0, 0, 24])
         return h+struct.pack("<I", zlib.crc32(h))
 
-    def expect_error():
+    def expect_error(repack=False):
         try:
-            audit.audit(a, b)
+            audit.audit(a, b, repack=repack)
         except ValueError:
             return
         raise AssertionError("invalid packet layout accepted")
@@ -44,6 +44,18 @@ def test():
                             header(n+1, 12)+data[16:]]:
                 b.write_bytes(invalid)
                 expect_error()
+            a.write_bytes(data)
+            packed = header(n, 14) + b"".join(packet(i+30 if i < 10 else i) for i in sequence)
+            b.write_bytes(packed)
+            result = audit.audit(a, b, repack=True)
+            assert result["identical_filter_packets"] == n
+            assert result["identical_framed_filter_bytes"] == 13*n
+            assert result["packed_framed_picture_bytes"] == 13*n
+            for invalid in [packed[:-1], packed+b"x", packed[:-13]+packet(255),
+                            header(n+1, 14)+packed[16:], header(n, 13)+packed[16:]]:
+                b.write_bytes(invalid)
+                expect_error(repack=True)
+            a.write_bytes(header(n, 11)+b"".join(map(packet, range(n))))
         # Valid checksums alone are insufficient: reordering one filter
         # before the expected picture must also fail.
         b.write_bytes(header(5, 12)+b"".join(map(packet, [0, 1, 2, 3, 4, 10, 11, 12, 13, 14])))

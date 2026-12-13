@@ -1,0 +1,125 @@
+{
+  "codec_sha256": "83ba502c26a5cfcc5d6be5d15dcb2e2309cf4368823bbd01ca9f5312e7aff807",
+  "cpp_sha256": "6c777a5a6f3b9c1c51b2b1c71cde59cb41df928fdaa3975b82c294ee71e4e0f4",
+  "global_motion_sha256": "0ac7629ed3e2fd1435f8abf8f8cd91d11b7817bbd96ffc64e6d93b0c34fb13f1",
+  "candidate_source_commit": "a831568528d468ca7ddc7b3b06fdf4c38bfbe7a9",
+  "base_codec_sha256": "e2b787e495e4166c80b22ca4044a30db00679eea9bed50295619bdde43aa5d3a",
+  "base_cpp_sha256": "22887cb8e4735e1205942df297a80a25bfe301d9945f11bb7477e1070a96d5d1",
+  "base_source_commit": "9068095881c5c5e4c9d6747f5ba2124b9e85440a",
+  "original_header_sha256": "c9adb885194a6e01ea89edae27f2df3b5ae33be1e45707bfba8792403987f1b3",
+  "binary_reproduction": "Built as gal14.cpp alongside global_motion.h. The working header differs from the published one only by a comment. The benchmark maintainer independently rebuilt the published source with its own header and confirmed identical executable SHA-256. GCC 14.2.0, Intel Xeon Platinum 8573C, g++ -std=c++20 -O3 -march=native -ffp-contract=off -Wall -Wextra -Wpedantic gal14.cpp -o gal14",
+  "config": {
+    "source": {
+      "source_sha256": "2f2dadc34dd92d66dfad60d207edbb9f2924fa2002c5cd400fa7e644d9bcb2fd",
+      "stream": {
+        "codec_name": "h264",
+        "width": 3840,
+        "height": 2160,
+        "pix_fmt": "yuv420p",
+        "color_range": "tv",
+        "color_space": "bt709",
+        "r_frame_rate": "30/1",
+        "avg_frame_rate": "30/1",
+        "time_base": "1/90000",
+        "nb_frames": "104"
+      },
+      "width": 3840,
+      "height": 2160,
+      "frames": 104,
+      "fps": "30/1",
+      "filter": "format=yuv420p",
+      "native_full_clip": true,
+      "first_timestamp": 0,
+      "pts_step": 3000,
+      "ffmpeg": "ffmpeg version 7.1.6-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers",
+      "raw_sha256": "467d93f5dee7835995e4cb187fa08aa4eef907665f3f4aad1f5aa94cdcd4d4d1"
+    },
+    "profile": "slow",
+    "presets": [
+      "slow",
+      3
+    ],
+    "vmaf_model": "vmaf_4k_v0.6.1",
+    "vmaf_sha256": "55e2eeff3ecefe8585467afc215d25ab27dcba109bc03f65e71a77ea4e634cdd",
+    "x_mode": "repack",
+    "x_version": 14,
+    "single_thread": true,
+    "base_version": 12
+  },
+  "points": [
+    {
+      "encoder": "x",
+      "q": 24,
+      "psnr_y": 38.50127,
+      "psnr": 39.837878,
+      "ssim_y": 0.969087,
+      "ssim": 0.972343,
+      "vmaf": 99.279896,
+      "bytes": 9047925,
+      "encoded_sha256": "63632a9e376460728f2a7919d65f8f91efc6224d41c0d71c25c6274bb9ef5bef",
+      "decoded_sha256": "8c0739a708496b615f4d004e7fd0cce25ac2cef56a5e48054163f2fc4f9f2f6e",
+      "encode_s": 1262.943,
+      "decode_s": 446.896,
+      "base_encoded_sha256": "a7ad57aaea1c7491898969ac9974928febad2e74a6768b594546e444d3adff9c",
+      "base_decoded_sha256": "8c0739a708496b615f4d004e7fd0cce25ac2cef56a5e48054163f2fc4f9f2f6e",
+      "base_bytes": 9823365,
+      "base_encode_s": 1186.689,
+      "repack_s": 76.254,
+      "recovered_sha256": "a7ad57aaea1c7491898969ac9974928febad2e74a6768b594546e444d3adff9c",
+      "inverse_s": 157.154
+    }
+  ],
+  "repack": {
+    "source_commit": "a831568528d468ca7ddc7b3b06fdf4c38bfbe7a9",
+    "exe_sha256": "83ba502c26a5cfcc5d6be5d15dcb2e2309cf4368823bbd01ca9f5312e7aff807",
+    "cpp_sha256": "6c777a5a6f3b9c1c51b2b1c71cde59cb41df928fdaa3975b82c294ee71e4e0f4",
+    "original_encoded_sha256": "a7ad57aaea1c7491898969ac9974928febad2e74a6768b594546e444d3adff9c",
+    "recovered_sha256": "a7ad57aaea1c7491898969ac9974928febad2e74a6768b594546e444d3adff9c",
+    "encoded_sha256": "63632a9e376460728f2a7919d65f8f91efc6224d41c0d71c25c6274bb9ef5bef",
+    "decoded_sha256": "8c0739a708496b615f4d004e7fd0cce25ac2cef56a5e48054163f2fc4f9f2f6e",
+    "bytes": 9047925,
+    "standalone_decode_s": 446.896,
+    "inverse_s": 157.154,
+    "repack_s": 76.254,
+    "byte_for_byte_inverse": true,
+    "standalone_decoded_bytes": 1293926400,
+    "packet_audit": {
+      "header_bytes": 16,
+      "picture_packets": 104,
+      "original_framed_picture_bytes": 9801938,
+      "packed_framed_picture_bytes": 9026498,
+      "identical_framed_filter_bytes": 21411,
+      "identical_filter_packets": 104,
+      "filter_packets_sha256": "1bac9be0e6b72b638c441bb8b2f9a18e2bbe398a31c55d5f2d32684df896641e"
+    },
+    "timing": {
+      "repack": {
+        "wall_s": 76.254,
+        "cpu_user_s": 74.081,
+        "cpu_system_s": 1.271,
+        "children_peak_rss_kib": 81576
+      },
+      "unpack": {
+        "wall_s": 157.154,
+        "cpu_user_s": 151.797,
+        "cpu_system_s": 3.801,
+        "children_peak_rss_kib": 81764
+      },
+      "standalone_decode": {
+        "wall_s": 446.896,
+        "cpu_user_s": 425.421,
+        "cpu_system_s": 15.615,
+        "children_peak_rss_kib": 175028
+      },
+      "protocol": "One pinned logical CPU, nice 10, 768 MiB virtual-address limit. Clocks exclude guard sleep, cmp and SHA-256 checks. Child peak RSS is cumulative high water for the two conversion runs; standalone decode was a separate launch."
+    }
+  },
+  "comparison": {
+    "status": "incomplete",
+    "missing": [
+      "hevc",
+      "aom"
+    ]
+  },
+  "note": "Single native Q24 point. Input is the measured 104-frame GAL12; the GAL11 encode and GAL12 refinement were not rerun here. encode_s sums their earlier timings and the incremental repack, not one fresh wall measurement. unpack exactly restored the source stream (cmp and SHA-256). Standalone decode used only GAL14. Its full I420 digest matches the separately scored GAL12, so the recorded quality scores are carried over, not measured a second time. Control interpolation is reported separately."
+}
