@@ -71,6 +71,19 @@ jobs:
           if [[ "$ISA" != portable ]]; then flags+=(-march=native); fi
           c++ -std=c++20 -O2 "${flags[@]}" -Inearest_neighbor nearest_neighbor/oneshot/check.cpp -o "$RUNNER_TEMP/onecheck"
           "$RUNNER_TEMP/onecheck"
+          c++ -std=c++20 -O2 "${flags[@]}" -Inearest_neighbor nearest_neighbor/oneshot/progressive_check.cpp -o "$RUNNER_TEMP/progressive-check"
+          "$RUNNER_TEMP/progressive-check"
+      - name: Verify cross-ISA opt-in kernels when supported
+        if: ${{ matrix.isa == 'native' }}
+        working-directory: nearest_neighbor/oneshot
+        run: |
+          for flag in avx2 avx512f avx512vl; do
+            if ! grep -qw "$flag" /proc/cpuinfo; then
+              echo "Skipping opt-in cross-ISA checks: CPU lacks $flag"
+              exit 0
+            fi
+          done
+          sh cross.sh --stream8
 
   qp:
     runs-on: ubuntu-24.04
