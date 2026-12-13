@@ -1,0 +1,209 @@
+{
+  "config": {
+    "source": {
+      "source_sha256": "2f2dadc34dd92d66dfad60d207edbb9f2924fa2002c5cd400fa7e644d9bcb2fd",
+      "stream": {
+        "codec_name": "h264",
+        "width": 3840,
+        "height": 2160,
+        "pix_fmt": "yuv420p",
+        "color_range": "tv",
+        "color_space": "bt709",
+        "r_frame_rate": "30/1",
+        "avg_frame_rate": "30/1",
+        "time_base": "1/90000",
+        "nb_frames": "104"
+      },
+      "width": 3840,
+      "height": 2160,
+      "frames": 8,
+      "fps": "30/1",
+      "filter": "format=yuv420p",
+      "native_full_clip": false,
+      "first_timestamp": 0,
+      "pts_step": 3000,
+      "ffmpeg": "ffmpeg version 7.1.6-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers",
+      "raw_sha256": "c413ab4e3d130baabc2edc39754e82560691c8df7f716b76215242042cb3e501"
+    },
+    "profile": "slow",
+    "single_thread": true,
+    "presets": [
+      "slow",
+      3
+    ],
+    "x_mode": "encode-near",
+    "vmaf_model": "vmaf_4k_v0.6.1",
+    "vmaf_sha256": "55e2eeff3ecefe8585467afc215d25ab27dcba109bc03f65e71a77ea4e634cdd"
+  },
+  "points": [
+    {
+      "encoder": "x",
+      "q": 1,
+      "bytes": 13150614,
+      "encoded_sha256": "7ad6722ceb399f5ca7cc663810cddaeb0f7d16ed13c5bacfaad74dbea57e8f73",
+      "decoded_sha256": "2206db9b6afd7ad03e12aef2a16055bac1a68237882906e38e353c352c21ac98",
+      "encode_s": 120.407376,
+      "decode_s": 36.431439,
+      "psnr_y": 56.365762,
+      "psnr": 57.368255,
+      "ssim_y": 0.99927,
+      "ssim": 0.99926,
+      "vmaf": 100.0,
+      "peak_absolute_sample_error": 1,
+      "frame_audit": [
+        {
+          "frame": 0,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 1,
+          "sse": 3105834,
+          "peak": 1,
+          "PSNR": 54.157783555146025
+        },
+        {
+          "frame": 2,
+          "sse": 3351308,
+          "peak": 1,
+          "PSNR": 53.82742252192414
+        },
+        {
+          "frame": 3,
+          "sse": 3139365,
+          "peak": 1,
+          "PSNR": 54.11114783319432
+        },
+        {
+          "frame": 4,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 5,
+          "sse": 2267217,
+          "peak": 1,
+          "PSNR": 55.524635061084844
+        },
+        {
+          "frame": 6,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 7,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        }
+      ]
+    },
+    {
+      "encoder": "x",
+      "q": 2,
+      "bytes": 12075620,
+      "encoded_sha256": "b508ba00b9fdab9800e1684f6839a0f488074f43ffc4b0052cec042fd6068946",
+      "decoded_sha256": "743e1ac40682e5ef041442588aa85da2613f1363d6f6f241598bde49ca0eb3d9",
+      "encode_s": 118.266791,
+      "decode_s": 43.725314,
+      "psnr_y": 52.703641,
+      "psnr": 53.788396,
+      "ssim_y": 0.99849,
+      "ssim": 0.998535,
+      "vmaf": 100.0,
+      "peak_absolute_sample_error": 2,
+      "frame_audit": [
+        {
+          "frame": 0,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 1,
+          "sse": 6916256,
+          "peak": 2,
+          "PSNR": 50.680855354599295
+        },
+        {
+          "frame": 2,
+          "sse": 8458191,
+          "peak": 2,
+          "PSNR": 49.80679107429769
+        },
+        {
+          "frame": 3,
+          "sse": 6870103,
+          "peak": 2,
+          "PSNR": 50.70993347174888
+        },
+        {
+          "frame": 4,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 5,
+          "sse": 4807923,
+          "peak": 2,
+          "PSNR": 52.25999091718353
+        },
+        {
+          "frame": 6,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 7,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        }
+      ]
+    },
+    {
+      "encoder": "hevc",
+      "q": 2,
+      "bytes": 14367082,
+      "encoded_sha256": "f8136d2c583572a6b715c1b27444c93cb1b1ffdde08ff51d1f5e9cc3cebbf703",
+      "decoded_sha256": "aa75285888bef1212be37ff396498284ec57aef0eaab63693f638d6f25d55dce",
+      "encode_s": 389.940979,
+      "decode_s": 17.154779,
+      "psnr_y": 53.860081,
+      "psnr": 54.864811,
+      "ssim_y": 0.998665,
+      "ssim": 0.998626,
+      "vmaf": 100.0
+    },
+    {
+      "encoder": "hevc",
+      "q": 0,
+      "bytes": 17579902,
+      "encoded_sha256": "68d4d1fd852f679fe6e26ecd08e9a488393ae2b1e773a4b1eee3413d4d16a258",
+      "decoded_sha256": "f495794ea6e95b349f772c46f1999e6329ccaba93fee3bff5ce53a97a4ff62de",
+      "encode_s": 106.873966,
+      "decode_s": 4.693634,
+      "psnr_y": 55.934486,
+      "psnr": 56.809393,
+      "ssim_y": 0.999169,
+      "ssim": 0.999085,
+      "vmaf": 100.0
+    }
+  ],
+  "comparison": {
+    "status": "incomplete",
+    "missing": [
+      "aom"
+    ]
+  },
+  "codec_sha256": "44acd0b2980489575970a18928846adcb20bc1acbf5ed92e04856efe103f6b98",
+  "cpp_sha256": "fe8f1d036b567415a59ac2a14d8bddd2a9bb2594f496e283e20de180b2154b12",
+  "global_motion_sha256": "c9adb885194a6e01ea89edae27f2df3b5ae33be1e45707bfba8792403987f1b3",
+  "note": "Bounded-error GAL6 only. The q value denotes B for X and CRF for controls. Each candidate was decoded twice, including a separate per-sample audit. x265: pools=none:frame-threads=1:log-level=error:info=0; libaom: -threads 1 -row-mt 1 -lag-in-frames 35 -b:v 0. VMAF near 100 is saturated. Timings reflect concurrent load and should not be compared. A measured point above a control's quality range is not an interpolated equal-quality result.",
+  "candidate_source_commit": "8aa2999064838fe07f86a27fabeb9cbe5a938e9f"
+}

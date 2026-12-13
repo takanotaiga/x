@@ -84,6 +84,19 @@
           "candidate_source_commit": "68ccb8e2a82d50ec6f84ccb8e5a3e71f4a971321",
           "delta_vs_hevc_pct": -14.962058167353941,
           "delta_vs_av1_pct": -9.227686394915136
+        },
+        "GAL4 default": {
+          "encoder": "x",
+          "q": 0,
+          "bytes": 8835190,
+          "encoded_sha256": "35e7d13b4260a51de52dd18d67f39d8ba3b0ec0bd6d758f8f7272d329cd6b480",
+          "decoded_sha256": "4730e95233db8be382b77cf280a5022db3e0a10bd880f60383bd8e4a19023a24",
+          "encode_s": 596.178113,
+          "decode_s": 170.430426,
+          "lossless": true,
+          "candidate_source_commit": "42d3b4ef8521680fb5f5ccc460e4b2a31c002589",
+          "delta_vs_hevc_pct": -13.448322951600478,
+          "delta_vs_av1_pct": -7.611875325665062
         }
       }
     },
