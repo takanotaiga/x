@@ -13,6 +13,8 @@ python3 codec/test_codec.py ./xcodec
 ./xcodec encode clip.yuv lossless.x 3840 2160 104 0
 ./xcodec decode lossless.x restored.yuv
 cmp clip.yuv restored.yuv
+# Optional exhaustive comparison of three exact profiles:
+./xcodec encode-best clip.yuv smallest.x 3840 2160 104 0
 ./xcodec encode clip.yuv lossy.x 3840 2160 104 20
 ./xcodec decode lossy.x preview.yuv
 ```
@@ -34,9 +36,19 @@ information.
 ## Q = 0: motion-conditioned reversible prediction
 
 The codec does not assume a reference codec, a particular resolution,
-camera or clip. A four-frame anchor interval is recursively bisected. The
-encoder estimates a global translation from a pyramid of reconstructed
-references, then chooses per-tile spatially predicted motion. In version 2
+camera or clip. Version 4 searches over all paths of one- to four-frame
+anchor intervals using dynamic programming. For each possible interval,
+it prices the endpoint and recursively bisected interior frames using
+a sparse grid of native-resolution block matches, with a cap derived from
+spatial prediction costs. Only the selected interval lengths enter the
+stream, as entropy-coded bits in the checksummed anchor payload. The
+search uses a ring of five pictures and reads the source a second time to
+perform the actual encoding; tiny pictures skip the search. The cost is
+an estimate, so it need not minimize actual bytes.
+
+At encoding time, the encoder estimates a global translation from a
+pyramid of reconstructed references, then chooses per-tile spatially
+predicted motion. In version 2 and later,
 a separable six-tap half-pixel grid and quarter-pixel averaging provide
 both single-reference and bidirectional luminance predictors. Chroma uses
 the corresponding fractional positions on its own grid.
@@ -58,7 +70,14 @@ the exact integer filter, decodes a signed correction and reconstructs
 the original sample before the next prediction. Reversibility is not a
 claim based on high PSNR: verify with `cmp` or SHA-256 after a separate
 decode. Floating point is used to fit the filters, not to reconstruct
-samples. The format also accepts the original version 1 half-pixel streams.
+samples. The decoder accepts previous versions too.
+
+With Q=0, plain `encode` uses version 4. The slower `encode-best` instead
+counts the complete encoded bytes of three alternatives: version 4, fixed
+interval quarter-pixel version 2, and fixed interval bilinear half-pixel
+version 1. It repeats the smallest encoding to write the result without
+caching whole streams. Use an unchanged input file for all four passes.
+The decoder reads the chosen format directly from the header.
 
 ## Q = 1..255: transform coding
 
@@ -71,12 +90,10 @@ searches a sparse trellis of candidate nonzero coefficient positions and
 levels, including an all-zero alternative, and prices motion/prediction
 proposals using its estimate of the evolving binary contexts. One state
 survives per candidate position; this is an approximate rate-distortion
-optimization, not a globally optimal search.
-
-Version 3 adds encoder-only multi-scale motion proposal search and in-loop
-luma restoration whose parameters are carried in the bitstream. Older
-streams remain decodable. This is a lossy research checkpoint, not a
-verified equal-quality win over AV1 or HEVC.
+optimization, not a globally optimal search. From version 3, a multiscale
+motion proposal and a small per-picture filter improve luma prediction.
+The decoder adds a correction formed from clipped neighboring differences
+using transmitted integer weights, before the picture becomes a reference.
 
 ## Framing and validity
 
@@ -85,8 +102,8 @@ width and height, a 24-bit frame count, one Q byte and a 32-bit CRC.
 Each coded picture carries a 32-bit range-payload length, a 32-bit CRC
 and its coded payload. Dimensions, lengths, filter coefficients, motion,
 residuals, termination bytes and checksums are all billed in the file
-size. Model states carry across pictures. Picture order is implicit in
-the bisection schedule; random access within a stream is not supported.
+size. Model states carry across pictures. Picture order follows the anchor intervals
+and recursive bisections; random access within a stream is not supported.
 A decoder checks lengths, CRCs, major syntax limits and trailing bytes.
 This is experimental research software, not a hardened decoder for
 untrusted media. Discard output if decoding fails.
@@ -95,4 +112,5 @@ The lossless and lossy comparisons are distinct. A win at the identical
 sample endpoint does **not** imply a win at lower bit rates, nor a finding
 on other content. Do not compare lossless output size with a lossy source
 or omit model/header costs from rate.
+
 

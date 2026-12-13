@@ -50,7 +50,34 @@ def test(executable, folder):
         run("decode", stream, decoded, ok=False)
     for invalid in ((63, 48, 1, 0), (64, 48, 0, 1), (64, 48, 1, 256), (64, 48, 11, 0)):
         run("encode", src, stream, *invalid, ok=False)
-    print("Gale smoke tests passed: lossless, repeatability, edge padding, bad streams.")
+    # Large enough to exercise the adaptive interval search, not its
+    # small-picture fallback. Include motion and a scene change.
+    w, h, n = 158, 110, 8
+    count = w*h*3//2
+    clip = b"".join(bytes((x + 3*y + (t if t < 5 else 97)) & 255
+                          for y in range(h) for x in range(w))
+                    + bytes([128+t])*(count-w*h) for t in range(n))
+    src.write_bytes(clip)
+    run("encode", src, stream, w, h, n, 0)
+    base = stream.read_bytes()
+    if base[:4] != b"GAL\x04":
+        raise AssertionError("missing adaptive profile")
+    run("decode", stream, decoded)
+    if decoded.read_bytes() != clip:
+        raise AssertionError("adaptive exact reconstruction")
+    run("encode-best", src, stream, w, h, n, 0)
+    if stream.stat().st_size > len(base):
+        raise AssertionError("best search regressed size")
+    run("decode", stream, decoded)
+    if decoded.read_bytes() != clip:
+        raise AssertionError("best exact reconstruction")
+    run("encode-best", src, stream, w, h, n, 1, ok=False)
+    alias = folder / "alias.yuv"
+    alias.hardlink_to(src)
+    run("encode", src, alias, w, h, n, 0, ok=False)
+    if src.read_bytes() != clip:
+        raise AssertionError("input truncated")
+    print("Gale tests passed: lossless, best search, repeatability, padding, bad streams.")
 
 
 if __name__ == "__main__":
@@ -58,4 +85,5 @@ if __name__ == "__main__":
         raise SystemExit("usage: python3 test_codec.py ./xcodec")
     with tempfile.TemporaryDirectory() as tmp:
         test(Path(sys.argv[1]).resolve(), Path(tmp))
+
 

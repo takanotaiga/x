@@ -8,7 +8,9 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
 #include <fstream>
+#include <streambuf>
 #include <iostream>
 #include <limits>
 #include <stdexcept>
@@ -1155,7 +1157,8 @@ template<class IO> void picture(IO& io, Picture& cur, const Picture* src,
                 }
                 Motion mv;
                 if constexpr (IO::encoding) {
-                    mv=pair.choose(src->p[0],x,r,pred,global,da,db);
+                    mv = quarter ? pair.choose(src->p[0],x,r,pred,global,da,db)
+                                 : select_motion(src->p[0],cur.p[0],prev,next,x,r,pred,global,3,da,db);
                     if (mv.mode<5) mv={5,{},{}};
                 }
                 mv=motion_code(io,pred,mv,true,next!=nullptr,da,db,0);
@@ -1176,11 +1179,82 @@ template<class IO> void picture(IO& io, Picture& cur, const Picture* src,
     for (int p=0;p<3;++p)
         plane_code(io,cur.p[p],src?&src->p[p]:nullptr,mc.p[p],prev!=nullptr,p!=0);
 }
+
+// A shortest path through possible display-time anchor positions. Score a
+// candidate edge by sampling motion-compensated errors of the endpoint
+// and each of its recursive interior pictures. Source pictures can be
+// used as reconstructed references here only because Q=0 is reversible.
+// The decoder gets the chosen intervals, not these estimates.
+std::vector<Byte> anchors(std::istream& in, int w, int h, int n) {
+    std::vector<Byte> path(n);
+    if (n < 3 || w*h < 16384) {
+        for(int i=0; i<n-1; i+=4) path[i]=Byte(min(4,n-1-i));
+        return path;
+    }
+    std::vector<Picture> frames;
+    array<HalfGrid,5> grids;
+    for(int i=0; i<5; ++i) frames.emplace_back(w,h);
+    auto pic = [&](int t) -> Picture& { return frames[t%5]; };
+    auto score = [&](int t, int l, int r) -> std::int64_t {
+        const auto& src=pic(t).p[0];
+        QuarterPair pair(&pic(l),r<0?nullptr:&pic(r),false);
+        // Borrow the cached subpixel grids for this trial.
+        std::swap(pair.a,grids[l%5]);
+        if (r>=0) std::swap(pair.b,grids[r%5]);
+        auto shift = [&](int t0) {
+            auto v=global_motion(src,pic(t0).p[0]);
+            return Vec{v[0],v[1]};
+        };
+        Motion global{5,shift(l),r<0?Vec{}:shift(r)};
+        Motion pred{5,global.a+global.a,global.b+global.b};
+        std::int64_t total=0;
+        int nx=min(16,w/16), ny=min(12,h/16);
+        for(int j=0;j<ny;++j) for(int i=0;i<nx;++i) {
+            int x=((2*i+1)*(w/16)/(2*nx))*16;
+            int y=((2*j+1)*(h/16)/(2*ny))*16;
+            auto mv=pair.choose(src,x,y,pred,global,t-l,r<0?1:r-t);
+            Block mc;
+            pair.project(mc,x,y,0,mv);
+            int spatial=0, temporal=0;
+            for(int v=1;v<16;++v) for(int u=1;u<16;++u) {
+                auto px=src.row(y+v)+x+u;
+                spatial+=log2p(std::abs(px[0]-px[-1]-px[-src.stride]+px[-src.stride-1]));
+                temporal+=log2p(std::abs(px[0]-mc[16*v+u]));
+            }
+            total += min(temporal,spatial+56);
+        }
+        std::swap(pair.a,grids[l%5]);
+        if (r>=0) std::swap(pair.b,grids[r%5]);
+        return total;
+    };
+    std::vector<std::int64_t> best(n), middle(n);
+    std::vector<int> parent(n);
+    in.seekg(0);
+    for(int t=0;t<n;++t) {
+        pic(t).read(in);
+        grids[t%5].make(pic(t).p[0]);
+        if(!t) continue;
+        if(t>=2) middle[t]=score(t-1,t-2,t);
+        best[t]=std::numeric_limits<std::int64_t>::max();
+        for(int d=min(t,4);d>=1;--d) {
+            auto bits=best[t-d]+score(t,t-d,-1);
+            if(d>=2) bits+=middle[t];
+            if(d>=3) bits+=score(t-2,t-d,t);
+            if(d==4) bits+=middle[t-2];
+            if(bits<best[t]) {
+                best[t]=bits;
+                parent[t]=t-d;
+            }
+        }
+    }
+    for(int t=n-1;t>0;t=parent[t]) path[parent[t]]=Byte(t-parent[t]);
+    return path;
+}
 } // namespace exact
 
 struct Format {
     int w, h, frames, q;
-    int version = 2; // v2 changes only the lossless prediction grid.
+    int version = 2; // v3: lossy restoration. v4: lossless anchor search.
     void check() const {
         require(w>0 && h>0 && !(w&1) && !(h&1) && w<=8192 && h<=8192 && U64(w)*h<=36000000,
                 "dimensions must be even, at most 8192 per side and 36 MP");
@@ -1198,7 +1272,7 @@ struct Format {
         Byte b[12];
         read_bytes(in,b,sizeof(b));
         require(get32(in) == checksum(b,sizeof(b)), "header CRC mismatch");
-        require(b[0]=='G' && b[1]=='A' && b[2]=='L' && (b[3]>=1 && b[3]<=3), "unsupported bitstream");
+        require(b[0]=='G' && b[1]=='A' && b[2]=='L' && (b[3]>=1 && b[3]<=4), "unsupported bitstream");
         Format f{b[4]+256*b[5],b[6]+256*b[7],b[8]+256*b[9]+65536*b[10],b[11],b[3]};
         f.check();
         return f;
@@ -1212,7 +1286,19 @@ template<bool encode> class Sequence {
     std::istream& in;
     std::ostream& out;
     Models contexts;
-    Picture code(int t, const Picture* prev, const Picture* next, int da, int db, int scale) {
+    // In a variable-duration GOP the anchor interval itself is part
+    // of the range-coded, checksummed payload. No out-of-band metadata.
+    template<class IO> void interval(IO& io, int& da, int* end) {
+        if (!end) return;
+        const int high=io.bit(165,(da-1)&2);
+        const int low=io.bit(166+high,(da-1)&1);
+        const int span=1+2*high+low;
+        require(span<=da,"invalid anchor interval");
+        *end+=span-da;
+        da=span;
+    }
+    Picture code(int t, const Picture* prev, const Picture* next, int da, int db, int scale,
+                 int* end=nullptr) {
         Picture cur(f.w,f.h);
         const int step = max(12, f.q*scale);
         if constexpr (encode) {
@@ -1220,11 +1306,13 @@ template<bool encode> class Sequence {
             Picture src(f.w,f.h);
             src.read(in);
             Writer coder(contexts);
+            interval(coder,da,end);
             if (f.q) picture_code(coder,cur,&src,prev,next,da,db,step,true);
-            else exact::picture(coder,cur,&src,prev,next,da,db,true);
+            else exact::picture(coder,cur,&src,prev,next,da,db,f.version>=2);
             coder.finish(out);
         } else {
             Reader coder(contexts,in,f.frame_bytes()*8+32768);
+            interval(coder,da,end);
             if (f.q) picture_code(coder,cur,nullptr,prev,next,da,db,step,f.version>=3);
             else exact::picture(coder,cur,nullptr,prev,next,da,db,f.version>=2);
             coder.finish();
@@ -1249,11 +1337,15 @@ public:
             require(in.tellg() >= std::streamoff(f.frame_bytes()*f.frames),"source shorter than requested");
             f.write(out);
         }
+        std::vector<Byte> steps;
+        const bool variable=!f.q && f.version>=4;
+        if constexpr (encode) if (variable) steps=exact::anchors(in,f.w,f.h,f.frames);
         auto frame = code(0,nullptr,nullptr,1,1,11);
         if constexpr (!encode) frame.write(out);
         for (int t = 0; t < f.frames-1; ) {
             int last = min(t+(f.q ? 8 : 4),f.frames-1);
-            auto anchor = code(last,&frame,nullptr,last-t,1,11);
+            if constexpr (encode) if (variable) last=t+steps[t];
+            auto anchor = code(last,&frame,nullptr,last-t,1,11,variable?&last:nullptr);
             interpolate(t,last,frame,anchor);
             if constexpr (!encode) anchor.write(out);
             frame = std::move(anchor);
@@ -1264,6 +1356,33 @@ public:
         require(bool(out),"failed to flush output");
     }
 };
+// Optional whole-stream search compares actual bytes for each lossless
+// profile. Count in constant memory, then repeat just the winning pass.
+class Counter final : public std::streambuf {
+public:
+    U64 bytes=0;
+    std::streamsize xsputn(const char*,std::streamsize n) override {
+        bytes+=n;
+        return n;
+    }
+    int_type overflow(int_type c) override {
+        if(!traits_type::eq_int_type(c,traits_type::eof())) ++bytes;
+        return traits_type::not_eof(c);
+    }
+};
+int best_lossless(Format f, std::istream& in) {
+    require(f.q==0,"encode-best is for Q=0");
+    U64 best=std::numeric_limits<U64>::max();
+    int selected=4;
+    for(int version : {4,2,1}) {
+        f.version=version;
+        Counter counter;
+        std::ostream discard(&counter);
+        Sequence<true>(f,in,discard).run();
+        if(counter.bytes<best) { best=counter.bytes; selected=version; }
+    }
+    return selected;
+}
 int number(std::string_view v) {
     int n = 0;
     auto r = std::from_chars(v.data(),v.data()+v.size(),n);
@@ -1275,10 +1394,12 @@ int number(std::string_view v) {
 int main(int argc, char** argv) {
     using namespace gale;
     try {
-        bool enc = argc==8 && std::string_view(argv[1])=="encode";
+        bool best = argc==8 && std::string_view(argv[1])=="encode-best";
+        bool enc = best || (argc==8 && std::string_view(argv[1])=="encode");
         bool dec = argc==4 && std::string_view(argv[1])=="decode";
         if (!enc && !dec) {
             std::cerr << "xcodec encode INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES Q\n"
+                         "xcodec encode-best INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES 0\n"
                          "xcodec decode INPUT.x OUTPUT.yuv\n";
             return 2;
         }
@@ -1288,9 +1409,11 @@ int main(int argc, char** argv) {
         auto f = enc ? Format{number(argv[4]),number(argv[5]),number(argv[6]),number(argv[7])}
                      : Format::read(in);
         f.check();
+        require(!std::filesystem::exists(argv[3]) || !std::filesystem::equivalent(argv[2],argv[3]),
+                "input and output must differ");
+        if (enc) f.version=best?best_lossless(f,in):(f.q?3:4);
         std::ofstream out(argv[3],std::ios::binary);
         require(bool(out),"cannot open output");
-        if (enc && f.q) f.version=3;
         if (enc) Sequence<true>(f,in,out).run();
         else Sequence<false>(f,in,out).run();
         return 0;
@@ -1299,4 +1422,5 @@ int main(int argc, char** argv) {
         return 1;
     }
 }
+
 
