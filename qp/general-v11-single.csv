@@ -1,0 +1,15 @@
+case,n,solver,phase,m,status,passed,total,native_us,setup_us,solve_update_us,binding_us,primal,dual,complementarity,objective
+expander3,4096,osqp_10,cold,4096,solved,1,1,6709188,3457888,3251299,6715061,9.700329e-09,5.008907e-08,1.56465e-08,8.410698e-11
+expander3,4096,osqp_25,cold,4096,solved,1,1,5479566,2708011,2771555,5481881,1.025621e-10,3.51397e-09,2.651344e-10,8.032431e-13
+expander3,4096,piqp,cold,,timeout,0,1,,,,,,,,
+expander3,4096,proxqp,cold,4096,solved,1,1,2734721,28232.82,2706488,2736908,2.002409e-09,5.892463e-08,7.650352e-09,1.807781e-10
+expander3,4096,xqp,cold,4096,solved,1,1,28500.6,816.043,27684.56,32839.6,3.888886e-10,8.811261e-11,2.656929e-10,4.751697e-13
+expander3,4096,osqp_1,cold,4096,solved,1,1,4834717,2497942,2336776,4837078,2.026775e-08,9.190442e-08,3.822787e-08,2.162571e-10
+expander3,4096,osqp_5,cold,4096,solved,1,1,3770172,1769630,2000542,3774427,9.700329e-09,5.008907e-08,1.56465e-08,8.410698e-11
+singular,4096,osqp_5,cold,,timeout,0,1,,,,,,,,
+singular,4096,osqp_10,cold,,timeout,0,1,,,,,,,,
+singular,4096,osqp_25,cold,,timeout,0,1,,,,,,,,
+singular,4096,piqp,cold,,timeout,0,1,,,,,,,,
+singular,4096,proxqp,cold,,timeout,0,1,,,,,,,,
+singular,4096,xqp,cold,4096,solved,1,1,368336.5,657.967,367678.5,368733,2.156809e-10,2.269658e-12,1.449653e-10,3.339106e-12
+singular,4096,osqp_1,cold,,timeout,0,1,,,,,,,,
