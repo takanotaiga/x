@@ -1,0 +1,449 @@
+--- gal14.cpp
++++ price.cpp
+@@ -11,6 +11,8 @@
+ #include <filesystem>
+ #include <fstream>
+ #include <streambuf>
++#include <sstream>
++#include <optional>
+ #include <iostream>
+ #include <limits>
+ #include <stdexcept>
+@@ -141,7 +143,10 @@
+         zero[index] = bit ? p - ((p + 15) >> 5) : p + ((4096 - p + 15) >> 5);
+     }
+ };
++struct Shadow;
++void price(Shadow&,int,bool);
+ struct Writer {
++    Shadow* shadow=nullptr;
+     static constexpr bool encoding = true;
+     Models& model;
+     Bytes data;
+@@ -163,6 +168,7 @@
+         low = a << 8;
+     }
+     bool bit(int ctx, bool v) {
++        if(shadow) price(*shadow,ctx,v);
+         bool b=fixed(model.zero[ctx],v);
+         model.update(ctx,b);
+         return b;
+@@ -633,6 +639,12 @@
+ // Only symbols decoded so far may affect this model. Its 8 MiB table
+ // starts at zero for every stream; the decoder needs no side weights.
+ struct BoundaryModel {
++    using Undo = std::vector<std::pair<int,int>>;
++    Undo* undo=nullptr;
++    void learn(int k,int err) {
++        if(undo) undo->emplace_back(k,w[k]);
++        w[k]=clamp(w[k]+err,-4194304,4194304);
++    }
+     std::vector<int> w;
+     Models initial;
+     U32 bits=0,prev=0;
+@@ -658,8 +670,8 @@
+         kind=mode+8;shape=partition;
+     }
+     int near=0,band=0,age=0,parents=0,mass=0,dc=0,density=0,polarity=0,direction=0,fn=0;
+-    std::int64_t above[32],left[32];
+-    int border[32],tilex=0,tiley=0,tile_n=0,origin=0,mask=0,sx=0,sy=0,coherence=0,category=0;
++    std::int64_t above[32]{},left[32]{};
++    int border[32]{},tilex=0,tiley=0,tile_n=0,origin=0,mask=0,sx=0,sy=0,coherence=0,category=0;
+     // An already reconstructed top/left edge is a proxy for the
+     // adjacent unknown samples. Transform its difference from the
+     // predictor along each axis. Subtract each decoded coefficient's
+@@ -739,7 +751,7 @@
+         a=(a^(a>>15))*0x846ca68bU;
+         return a^(a>>16);
+     }
+-    bool process(Reader& input,Writer* output,Writer* check,int c,bool packed) {
++    template<class Input> bool process(Input& input,Writer* output,Writer* check,int c,bool packed) {
+         // Share equivalent subband syntax across transform sizes.
+         // Context slots 1..29 are disjoint 64 Ki-entry hash tables;
+         // their collisions are part of the stream definition.
+@@ -828,11 +840,11 @@
+             else {output->fixed(prob,b);check->bit(c,b);}
+         }
+         int err=int(prob)-(b?0:4096);
+-        for(auto k:ids) w[k]=clamp(w[k]+err,-4194304,4194304);
+-        if(spectral) for(auto k:extra) w[k]=clamp(w[k]+err,-4194304,4194304);
+-        for(auto k:geom) w[k]=clamp(w[k]+err,-4194304,4194304);
+-        if(signed_symbol) for(auto k:boundary) w[k]=clamp(w[k]+err,-4194304,4194304);
+-        if(freq>=0 && !signed_symbol) for(auto k:bias) w[k]=clamp(w[k]+err,-4194304,4194304);
++        for(auto k:ids) learn(k,err);
++        if(spectral) for(auto k:extra) learn(k,err);
++        for(auto k:geom) learn(k,err);
++        if(signed_symbol) for(auto k:boundary) learn(k,err);
++        if(freq>=0 && !signed_symbol) for(auto k:bias) learn(k,err);
+         initial.update(c,b);
+         bits=(bits<<1)|b;prev=tag;
+         return b;
+@@ -848,6 +860,68 @@
+     bool bit(int ctx,bool) {return model.process(input,output,check,ctx,packed);}
+ };
+ 
++// Encoder-only mirror. The writer still emits legal GAL11 packets;
++// the side writer prices their eventual GAL14 syntax at the current prefix.
++struct Shadow {
++    BoundaryModel model;
++    BoundaryModel::Undo log;
++    Models unused;
++    Writer coded{unused};
++    explicit Shadow(const BoundaryModel& prior) : model(prior) {model.layer=0;}
++    struct Step {
++        Shadow* owner;
++        std::optional<BoundaryModel> saved;
++        size_t start=0,bytes=0,run=0;
++        U64 low=0;
++        U32 range=0;
++        Byte pending=0;
++        Step(Writer& target,Shadow* s) : owner(s) {
++            target.shadow=s;
++            if(!s) return;
++            // Keep the 8 MiB vector in place and undo only touched weights.
++            auto contents=std::move(s->model.w);
++            saved.emplace(s->model);
++            s->model.w=std::move(contents);
++            start=s->log.size();
++            s->model.undo=&s->log;
++            Writer& c=s->coded;
++            bytes=c.data.size();run=c.run;low=c.low;range=c.range;pending=c.pending;
++        }
++        double bits() const {
++            const Writer& c=owner->coded;
++            auto n=std::int64_t(c.data.size()+c.run)-std::int64_t(bytes+run);
++            return 8.*n+std::log2(double(range)/c.range);
++        }
++        ~Step() {
++            if(!owner) return;
++            auto& s=*owner;
++            while(s.log.size()>start) {
++                auto [k,v]=s.log.back();
++                s.model.w[k]=v;
++                s.log.pop_back();
++            }
++            saved->w=std::move(s.model.w);
++            s.model=std::move(*saved);
++            Writer& c=s.coded;
++            c.data.resize(bytes);c.run=run;c.low=low;c.range=range;c.pending=pending;
++        }
++    };
++};
++void price(Shadow& s,int ctx,bool bit) {
++    struct Direct {
++        bool value;
++        Writer& coded;
++        bool fixed(U32 p,bool) { return coded.fixed(p,value); }
++        bool bit(int,bool) {fail("shadow requires packed entropy");}
++    } input{bit,s.coded};
++    s.model.process(input,nullptr,nullptr,ctx,true);
++}
++template<class IO> BoundaryModel* boundary(IO& io) {
++    if constexpr(std::is_same_v<IO,Replay>) return &io.model;
++    if constexpr(std::is_same_v<IO,Writer>) return io.shadow?&io.shadow->model:nullptr;
++    return nullptr;
++}
++
+ double rd_lambda(int q16) { return 0.105 * double(q16) * q16; }
+ 
+ // Shortest path through the zigzag nonzeros, including the whole-block
+@@ -1056,40 +1130,40 @@
+     int last=-1;
+     if constexpr(IO::encoding) last=quantize_rd(io.model,c,base,near,q16,dcstep);
+     int count = 0;
+-    if constexpr(std::is_same_v<IO,Replay>) io.model.prefix(0,dcstep);
++    if(auto* context=boundary(io)) context->prefix(0,dcstep);
+     if (io.bit(base + near, last >= 0)) {
+         int dc = c[0];
+         if (io.bit(base + 12 + near, dc != 0)) {
+             int mag = magnitude(io,base+24,std::abs(dc));
+             require(mag*dcstep <= limit, "DC coefficient out of range");
+-            if constexpr(std::is_same_v<IO,Replay>) io.model.prefix(0,dcstep*mag);
++            if(auto* context=boundary(io)) context->prefix(0,dcstep*mag);
+             c[0] = sign(io,base+35,mag,dc)*dcstep;
+-            if constexpr(std::is_same_v<IO,Replay>) io.model.absorb(c[0]);
++            if(auto* context=boundary(io)) context->absorb(c[0]);
+             count = 1;
+         }
+         int start = 1, activity = 0, ac_count = 0;
+         while (start <= 63) {
+             int group = min(5, int(std::bit_width(unsigned(start)))-1);
+             const int stop_ctx = base + 40 + group * 6 + min(ac_count,2)*2 + (near>2);
+-            if constexpr(std::is_same_v<IO,Replay>) {io.model.grid(c,start,q16,ac_count,start,near);io.model.prefix(scan[start],q16);}
++            if(auto* context=boundary(io)) {context->grid(c,start,q16,ac_count,start,near);context->prefix(scan[start],q16);}
+             if ((count != 0) && !io.bit(stop_ctx,last >= start)) break;
+             int pos = start;
+             while (pos < 63) {
+                 int band = int(std::bit_width(unsigned(pos)))-1;
+                 int gap = min(3, pos - start);
+                 int sig_ctx = base + 100 + 48*band + 12*gap + min(ac_count,2)*4 + min(near/2,3);
+-                if constexpr(std::is_same_v<IO,Replay>) {io.model.grid(c,pos,q16,ac_count,start,near);io.model.prefix(scan[pos],q16);}
++                if(auto* context=boundary(io)) {context->grid(c,pos,q16,ac_count,start,near);context->prefix(scan[pos],q16);}
+                 if (io.bit(sig_ctx,c[scan[pos]] != 0)) break;
+                 ++pos;
+             }
+-            if constexpr(std::is_same_v<IO,Replay>) {io.model.grid(c,pos,q16,ac_count,start,near);io.model.prefix(scan[pos],q16);}
++            if(auto* context=boundary(io)) {context->grid(c,pos,q16,ac_count,start,near);context->prefix(scan[pos],q16);}
+             int& v = c[scan[pos]];
+             int mag_ctx = base + 400 + (group*4 + min(activity,3))*12;
+             int mag = magnitude(io,mag_ctx,std::abs(v));
+             require(mag*q16 <= limit, "AC coefficient out of range");
+-            if constexpr(std::is_same_v<IO,Replay>) io.model.prefix(scan[pos],q16*mag);
++            if(auto* context=boundary(io)) context->prefix(scan[pos],q16*mag);
+             v = sign(io,base+700,mag,v)*q16;
+-            if constexpr(std::is_same_v<IO,Replay>) io.model.absorb(v);
++            if(auto* context=boundary(io)) context->absorb(v);
+             activity = (activity + min(mag,8)) >> 1;
+             start = pos + 1;
+             ++count;
+@@ -1105,7 +1179,7 @@
+     Coeff c{};
+     const int base = 200 + 800 * ((p != 0)*2 + int(spatial));
+     if constexpr (IO::encoding) forward(*src,x,y,pred,c);
+-    if constexpr(std::is_same_v<IO,Replay>) io.model.prepare(dst,x,y,pred,8,16,basis);
++    if(auto* context=boundary(io)) context->prepare(dst,x,y,pred,8,16,basis);
+     int count=frequency(io,c,base,q16,near,40000);
+     if(count) reconstruct(dst,x,y,pred,c,count>int(c[0]!=0));
+     else for(int r=0;r<8;++r) std::memcpy(dst.row(y+r)+x,pred+r*16,8);
+@@ -1148,7 +1222,7 @@
+ template<class IO>
+ int large(IO& io,Plane& dst,const Plane* src,int x,int y,const Block& pred,
+           bool spatial,int q16,int& near) {
+-    if constexpr(std::is_same_v<IO,Replay>) io.model.prepare(dst,x,y,pred.data(),16,16,cosine);
++    if(auto* context=boundary(io)) context->prepare(dst,x,y,pred.data(),16,16,cosine);
+     Tile tile{},tmp;
+     if constexpr(IO::encoding) {
+         for(int j=0;j<16;++j) for(int i=0;i<16;++i)
+@@ -1163,7 +1237,7 @@
+         for(int j=0;j<8;++j) for(int i=0;i<8;++i)
+             part[j*8+i]=tile[offset+j*16+i];
+         const int base=6200+800*(k+4*int(spatial));
+-        if constexpr(std::is_same_v<IO,Replay>) {io.model.tilex=(k&1)*8;io.model.tiley=(k>>1)*8;}
++        if(auto* context=boundary(io)) {context->tilex=(k&1)*8;context->tiley=(k>>1)*8;}
+         int count=frequency(io,part,base,q16,near,71000);
+         near=(near+min(7,int(std::bit_width(unsigned(count))))+1)/2;
+         total+=count;
+@@ -1211,7 +1285,7 @@
+         }
+         selected=direction(io,parent,selected);
+         intra<8>(p,dst,x+i,y+j,selected);
+-        if constexpr(std::is_same_v<IO,Replay>) io.model.projection(p.data(),8,16,selected,4);
++        if(auto* context=boundary(io)) context->projection(p.data(),8,16,selected,4);
+         int n=residual_code(io,dst,src,x+i,y+j,p.data(),true,0,q16,near);
+         near=(near+min(7,int(std::bit_width(unsigned(n))))+1)/2;
+         count+=n;
+@@ -1290,7 +1364,7 @@
+         }
+         selected=child_vector(io,parent,selected,near,next!=nullptr,da,db);
+         predict_child(p,selected);
+-        if constexpr(std::is_same_v<IO,Replay>) io.model.projection(p.data(),8,16,selected.mode,4);
++        if(auto* context=boundary(io)) context->projection(p.data(),8,16,selected.mode,4);
+         int n=residual_code(io,dst,src,bx,by,p.data(),selected.mode<5,0,q16,near);
+         near=(near+min(7,int(std::bit_width(unsigned(n))))+1)/2;
+         total+=n;
+@@ -1380,7 +1454,7 @@
+                 else fine_proj<16>(b,dst,bx,by,prev,next,p,m);
+             } else if(p) projection<8>(b,dst,bx,by,prev,next,p,m);
+             else projection<16>(b,dst,bx,by,prev,next,p,m);
+-            if constexpr(std::is_same_v<IO,Replay>) io.model.projection(b.data(),n,16,m.mode,mode);
++            if(auto* context=boundary(io)) context->projection(b.data(),n,16,m.mode,mode);
+             if(mode<2) {
+                 for(int j=0;j<n;++j) std::memcpy(dst.row(by+j)+bx,b.data()+16*j,n);
+             } else if(mode==4 && !p) {
+@@ -1428,6 +1502,7 @@
+                 if(m==4 && candidate.mode>=5 && selected<2 && near==0) continue;
+                 Models models=io.model;
+                 Writer trial(models);
++                Shadow::Step step(trial,io.shadow);
+                 trial.range=io.range;
+                 trial.low=io.low;
+                 trial.run=io.run;
+@@ -1435,6 +1510,7 @@
+                 write(trial,candidate,m);
+                 auto pending=std::int64_t(trial.data.size()+trial.run)-std::int64_t(io.run);
+                 double bits=8.0*pending+std::log2(double(io.range)/trial.range);
++                if(io.shadow) bits=step.bits();
+                 double cost=squared_error()+bits*rd_lambda(q16)/256;
+                 if(cost<best) {best=cost; selected=m;}
+             }
+@@ -1571,7 +1647,7 @@
+ }
+ template<class IO> int huge(IO& io,Plane& dst,const Plane* src,const Pixels& pred,
+                              int x,int y,bool intra,int q,int& a) {
+-    if constexpr(std::is_same_v<IO,Replay>) io.model.prepare(dst,x,y,pred.data(),32,32,matrix);
++    if(auto* context=boundary(io)) context->prepare(dst,x,y,pred.data(),32,32,matrix);
+     Wide tile{},tmp;
+     if constexpr(IO::encoding) {
+         for(int j=0;j<32;++j) for(int i=0;i<32;++i)
+@@ -1587,7 +1663,7 @@
+         Coeff z;
+         for(int j=0;j<8;++j) for(int i=0;i<8;++i)
+             z[8*j+i]=tile[offset+32*j+i];
+-        if constexpr(std::is_same_v<IO,Replay>) {io.model.tilex=v*8;io.model.tiley=h*8;}
++        if(auto* context=boundary(io)) {context->tilex=v*8;context->tiley=h*8;}
+         int n=frequency(io,z,base,q,a,135000);
+         a=(a+min(7,int(std::bit_width(unsigned(n))))+1)/2;
+         count+=n;
+@@ -1651,7 +1727,7 @@
+             if constexpr(IO::encoding) m=select_motion_rd(io.model,*src,cur,prev,next,16*i,16*j,
+                 st.pred,global,{0,forward.get(i*16,j*16),backward.get(i*16,j*16)},
+                 q16,da,db,st.type,st.near,st.prior,&neighbors);
+-            if constexpr(std::is_same_v<IO,Replay>) io.model.start(neighbors,st.near,st.merge.size,false);
++            if(auto* context=boundary(io)) context->start(neighbors,st.near,st.merge.size,false);
+             at(i,j)=st.select(io,m);
+         }
+     }
+@@ -1691,7 +1767,7 @@
+     template<class IO> void write(IO& io,int i,int j,int mode,Motion m) {
+         array<Motion,3> neighbors;
+         auto st=local(i,j,neighbors);
+-        if constexpr(std::is_same_v<IO,Replay>) io.model.start(neighbors,st.near,st.merge.size,true);
++        if(auto* context=boundary(io)) context->start(neighbors,st.near,st.merge.size,true);
+         int ctx=14000+st.type+3*int(st.near!=0)+6*int(next!=nullptr)+12*int(prev!=nullptr);
+         if(!io.bit(ctx,mode>0)) return separate(io,i,j);
+         int k=st.merge.find(m);
+@@ -1705,7 +1781,7 @@
+             auto& dst=cur.p[p];
+             Pixels b;
+             predict(b,i,j,p,m);
+-            if constexpr(std::is_same_v<IO,Replay>) io.model.projection(b.data(),n,32,m.mode,5);
++            if(auto* context=boundary(io)) context->projection(b.data(),n,32,m.mode,5);
+             if(skip) {
+                 for(int r=0;r<n;++r) std::memcpy(dst.row(y+r)+x,b.data()+r*32,n);
+             } else if(!p) total+=huge(io,dst,src?&src->p[p]:nullptr,b,x,y,m.mode<5,q16,a);
+@@ -1742,16 +1818,19 @@
+             array<Pixels,3> pixels;
+             array<multiscale::TileInfo,4> info;
+             double best=std::numeric_limits<double>::infinity();
++            int selected=0; Motion selected_mv{};
+             auto trial=[&](int mode,Motion m) {
+                 Models copy=io.model;
+                 Writer w(copy);
++                Shadow::Step step(w,io.shadow);
+                 w.range=io.range;w.low=io.low;w.run=io.run;w.pending=io.pending;
+                 write(w,i,j,mode,m);
+                 auto n=std::int64_t(w.data.size()+w.run)-std::int64_t(io.run);
+                 double bits=8.*n+std::log2(double(io.range)/w.range);
++                if(io.shadow) bits=step.bits();
+                 double rd=error(i,j)+rd_lambda(q16)/256*bits;
+                 if(rd>=best) return;
+-                best=rd;
++                best=rd; selected=mode; selected_mv=m;
+                 kept.range=w.range;kept.run=w.run;kept.low=w.low;kept.pending=w.pending;
+                 kept.data=std::move(w.data);winning=std::move(copy);
+                 for(int y=0;y<2;++y) for(int x=0;x<2;++x)
+@@ -1785,6 +1864,22 @@
+                 for(int k=0;k<5;++k) consider({k,{},{}});
+                 trial(2,intra);
+             }
++            if(io.shadow) {
++                // Re-emit the winning subtree on a pristine region. An
++                // angular child may tap above-right samples inside a
++                // not-yet-coded sibling. Decoder sees zero there.
++                if(selected==0) {
++                    for(int p=0;p<3;++p) {
++                        int n=p?16:32;
++                        for(int r=0;r<n;++r)
++                            std::fill_n(cur.p[p].row(j*n/2+r)+i*n/2,n,Byte{});
++                    }
++                    for(int y=0;y<2;++y) for(int x=0;x<2;++x)
++                        at(i+x,j+y)={Motion{},0};
++                }
++                write(io,i,j,selected,selected_mv);
++                return;
++            }
+             io.range=kept.range;io.low=kept.low;io.run=kept.run;io.pending=kept.pending;
+             io.data.insert(io.data.end(),kept.data.begin(),kept.data.end());
+             io.model=std::move(winning);
+@@ -2908,6 +3003,7 @@
+     std::istream* training;
+     bool transcode;
+     std::unique_ptr<EntropyPass> entropy;
++    std::unique_ptr<Models> reread;
+     void show(const Picture& p) {
+         if(transcode) {
+             if((f.version==12 || f.version==14) && entropy->offered++>=2)
+@@ -2935,11 +3031,35 @@
+             Picture src(f.w,f.h);
+             src.read(in);
+             Writer coder(contexts);
++            std::unique_ptr<Shadow> shadow;
++            if(reread && !next) {
++                shadow=std::make_unique<Shadow>(entropy->adaptive);
++                coder.shadow=shadow.get();
++            }
+             interval(coder,da,end);
+             if (f.transform()) picture_code(coder,cur,&src,prev,next,da,db,step,f.version);
+             else exact::picture(coder,cur,&src,prev,next,da,db,f.version>=2,f.q,f.version>=7,
+                                 f.version==10?&memory:nullptr,gradients);
+             coder.finish(out);
++            if(reread) {
++                // Drive the canonical GAL14 predictor through all pictures,
++                // including B pictures. Check every mirrored anchor packet.
++                std::ostringstream packet;
++                put32(packet,U32(coder.data.size()));
++                put32(packet,checksum(coder.data.data(),coder.data.size()));
++                write_bytes(packet,coder.data.data(),coder.data.size());
++                std::istringstream bytes(packet.str());
++                Reader in11(*reread,bytes,f.frame_bytes()*8+32768);
++                Picture check(f.w,f.h);
++                std::ostringstream encoded;
++                entropy->picture(in11,check,prev,next,da,db,step,scale,false,&encoded);
++                if(shadow) {
++                    require(shadow->log.empty(),"unfinished shadow transaction");
++                    std::ostringstream predicted;
++                    shadow->coded.finish(predicted);
++                    require(predicted.str()==encoded.str(),"anchor price diverged");
++                }
++            }
+         } else {
+             Reader coder(contexts,in,f.frame_bytes()*8+32768);
+             if(entropy) {
+@@ -2972,13 +3092,16 @@
+              std::istream* raw=nullptr, bool rewrite=false)
+         : f(format), in(input), out(output), gradients(use_gradients), training(raw),
+           transcode(rewrite) {}
+-    void run() {
++    void run(bool use_shadow=false) {
+         if constexpr (encode) {
+             in.seekg(0,std::ios::end);
+             require(in.tellg() >= std::streamoff(f.frame_bytes()*f.frames),"source shorter than requested");
+             f.write(out);
+         }
+-        if(transcode || f.version>=13) entropy=std::make_unique<EntropyPass>();
++        if constexpr(encode) {
++            if(f.version==11 && use_shadow) reread=std::make_unique<Models>();
++        }
++        if(reread || transcode || f.version>=13) entropy=std::make_unique<EntropyPass>();
+         if(transcode) {
+             auto output_format=f;
+             output_format.version+=f.version>=13?-2:2;
+@@ -3052,7 +3175,8 @@
+         bool repack = argc==4 && std::string_view(argv[1])=="repack";
+         bool unpack = argc==4 && std::string_view(argv[1])=="unpack";
+         bool refine = argc==5 && std::string_view(argv[1])=="refine";
+-        bool wide = argc==8 && std::string_view(argv[1])=="encode-super";
++        bool priced=argc==8 && std::string_view(argv[1])=="encode-priced";
++        bool wide=priced || (argc==8 && std::string_view(argv[1])=="encode-super");
+         bool compact = argc==8 && std::string_view(argv[1])=="encode-compact";
+         bool rd = argc==8 && std::string_view(argv[1])=="encode-rd";
+         bool mix = argc==8 && std::string_view(argv[1])=="encode-mix";
+@@ -3062,7 +3186,8 @@
+         bool enc = wide || compact || rd || mix || near || best || (argc==8 && std::string_view(argv[1])=="encode");
+         bool dec = argc==4 && std::string_view(argv[1])=="decode";
+         if (!enc && !dec && !refine && !repack && !unpack) {
+-            std::cerr << "xcodec encode INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES Q\n"
++            std::cerr << "xcodec encode-priced INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES Q\n"
++                         "xcodec encode INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES Q\n"
+                          "xcodec encode-rd INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES Q\n"
+                          "xcodec encode-super INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES Q\n"
+                          "xcodec encode-mix INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES 0\n"
+@@ -3111,7 +3236,7 @@
+         } else if (enc && !near && !mix && !rd && !compact && !wide) f.version=f.q?5:4;
+         std::ofstream out(argv[3],std::ios::binary);
+         require(bool(out),"cannot open output");
+-        if (enc) Sequence<true>(f,in,out,gradients).run();
++        if (enc) Sequence<true>(f,in,out,gradients).run(priced);
+         else if(repack || unpack) Sequence<false>(f,in,out,false,nullptr,true).run();
+         else if(refine) {
+             f.write(out);

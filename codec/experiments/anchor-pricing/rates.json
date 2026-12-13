@@ -1,0 +1,103 @@
+{
+  "internal": {
+    "strip": {
+      "psnr": {
+        "status": "ok",
+        "support": [
+          39.775888,
+          41.554083
+        ],
+        "priced_vs_original_pct": -0.435431
+      },
+      "ssim": {
+        "status": "ok",
+        "support": [
+          0.968595,
+          0.978186
+        ],
+        "priced_vs_original_pct": -0.456972
+      },
+      "vmaf": {
+        "status": "ok",
+        "support": [
+          92.628363,
+          97.395608
+        ],
+        "priced_vs_original_pct": -0.623594
+      }
+    },
+    "FourPeople": {
+      "psnr": {
+        "status": "ok",
+        "support": [
+          40.187041,
+          41.580522
+        ],
+        "priced_vs_original_pct": -0.699353
+      },
+      "ssim": {
+        "status": "ok",
+        "support": [
+          0.964755,
+          0.971039
+        ],
+        "priced_vs_original_pct": -1.214861
+      },
+      "vmaf": {
+        "status": "ok",
+        "support": [
+          91.225273,
+          93.660183
+        ],
+        "priced_vs_original_pct": -1.598984
+      }
+    }
+  },
+  "common": {
+    "strip": {
+      "psnr": {
+        "status": "ok",
+        "support": [
+          39.775888,
+          41.554083
+        ],
+        "priced_vs_original_pct": -0.435431,
+        "priced_vs_x265_pct": -2.929607,
+        "original_vs_x265_pct": -2.505083
+      },
+      "ssim": {
+        "status": "ok",
+        "support": [
+          0.969672,
+          0.978186
+        ],
+        "priced_vs_original_pct": -0.449066,
+        "priced_vs_x265_pct": 9.443187,
+        "original_vs_x265_pct": 9.936876
+      }
+    },
+    "FourPeople": {
+      "psnr": {
+        "status": "ok",
+        "support": [
+          40.187041,
+          41.142947
+        ],
+        "priced_vs_original_pct": -0.65624,
+        "priced_vs_x265_pct": 19.413136,
+        "original_vs_x265_pct": 20.201949
+      },
+      "ssim": {
+        "status": "ok",
+        "support": [
+          0.964755,
+          0.969668
+        ],
+        "priced_vs_original_pct": -1.186184,
+        "priced_vs_x265_pct": 22.667058,
+        "original_vs_x265_pct": 24.139582
+      }
+    }
+  },
+  "passed": false
+}
