@@ -13,7 +13,7 @@ def summarize(src):
     def native(x):
         return float(x["native_us"])
     for phase in ("cold","warm"):
-        for solver in ("osqp_best","piqp","proxqp","best_control","prior"):
+        for solver in ("osqp_best","piqp","proxqp","piqp_dense","proxqp_dense","best_control","prior"):
             total = 0
             eligible = []
             for key,rows in by_case.items():
@@ -21,7 +21,7 @@ def summarize(src):
                     continue
                 refs = [v for k,v in rows.items() if k == solver or
                         (solver=="osqp_best" and k.startswith("osqp_")) or
-                        (solver=="best_control" and (k.startswith("osqp_") or k in ("piqp","proxqp")))]
+                        (solver=="best_control" and (k.startswith("osqp_") or k in ("piqp","proxqp","piqp_dense","proxqp_dense")))]
                 if not refs:
                     continue
                 total += 1

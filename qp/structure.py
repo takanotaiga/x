@@ -117,7 +117,7 @@ def fixture(kind,n,seed,steps):
     return p,a,samples
 
 
-def worker(conn,kind,n,tag,args):
+def worker(conn,kind,n,tag,args,make,extra):
     try:
         ceiling = args.memory_mib*1024*1024
         resource.setrlimit(resource.RLIMIT_AS,(ceiling,ceiling))
@@ -127,8 +127,8 @@ def worker(conn,kind,n,tag,args):
         if tag.startswith("osqp_"):
             run = functools.partial(run_osqp,interval=int(tag[5:]))
         else:
-            run = {"xqp":run_xqp,"prior":run_xqp,"piqp":run_piqp,"proxqp":run_proxqp}[tag]
-        p,a,samples = fixture(kind,n,args.seed,args.updates+1)
+            run = {"xqp":run_xqp,"prior":run_xqp,"piqp":run_piqp,"proxqp":run_proxqp,**extra}[tag]
+        p,a,samples = make(kind,n,args.seed,args.updates+1)
         records = [[],[]]
         for r in range(-1,args.repeats):
             for k,(status,x,y,setup,solve,wall,stats) in enumerate(run(p,a,samples,args.tol,lib)):
@@ -152,12 +152,13 @@ def worker(conn,kind,n,tag,args):
         conn.close()
 
 
-def main():
+def main(presets=PRESETS,make=fixture,extra=None):
+    extra = extra or {}
     ap = argparse.ArgumentParser()
     ap.add_argument("--lib",required=True)
     ap.add_argument("--prior-lib",help="optional second xqp shared library; add prior to --solvers")
-    ap.add_argument("--cases",nargs="+",choices=PRESETS,default=list(PRESETS))
-    ap.add_argument("--solvers",nargs="+",default=["xqp","osqp_1","osqp_5","osqp_10","osqp_25","piqp","proxqp"])
+    ap.add_argument("--cases",nargs="+",choices=presets,default=list(presets))
+    ap.add_argument("--solvers",nargs="+",default=["xqp","osqp_1","osqp_5","osqp_10","osqp_25","piqp","proxqp",*extra])
     ap.add_argument("--seed",type=int,default=18403)
     ap.add_argument("--updates",type=int,default=3)
     ap.add_argument("--repeats",type=int,default=3)
@@ -173,14 +174,14 @@ def main():
                   "primal","dual","complementarity","objective"])
     ctx = mp.get_context("fork")
     for kind in args.cases:
-        for n in PRESETS[kind]:
+        for n in presets[kind]:
             if n > args.limit:
                 continue
             tags = args.solvers
             first = (n+len(kind))%len(tags)
             for tag in tags[first:]+tags[:first]:
                 receiver,sender = ctx.Pipe(duplex=False)
-                proc = ctx.Process(target=worker,args=(sender,kind,n,tag,args))
+                proc = ctx.Process(target=worker,args=(sender,kind,n,tag,args,make,extra))
                 proc.start()
                 sender.close()
                 proc.join(args.timeout)

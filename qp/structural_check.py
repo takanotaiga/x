@@ -46,13 +46,17 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--lib",required=True)
     ap.add_argument("--seed",type=int,default=913371)
+    ap.add_argument("--breadth",action="store_true")
     args = ap.parse_args()
+    presets, make = PRESETS, fixture
+    if args.breadth:
+        from breadth import PRESETS as presets, fixture as make
     lib = bridge(args.lib)
     failures = 0
     print("case,n,checks,failed,normal_inf,stationarity_inf,relative_objective")
-    for kind,sizes in PRESETS.items():
+    for kind,sizes in presets.items():
         n = sizes[0]
-        p,a,samples = fixture(kind,n,args.seed,4)
+        p,a,samples = make(kind,n,args.seed,4)
         pe,ae = rows(p),rows(a)
         worst = [F(0)]*3
         failed = 0
