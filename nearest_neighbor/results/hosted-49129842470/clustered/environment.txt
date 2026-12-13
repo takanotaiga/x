@@ -1,0 +1,5 @@
+Architecture:                            x86_64
+CPU(s):                                  4
+Model name:                              Intel(R) Xeon(R) 6973P-C
+c++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+c497f3064f46afa2458f1723cd740f555f822add

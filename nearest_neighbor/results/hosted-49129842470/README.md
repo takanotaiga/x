@@ -1,0 +1,5 @@
+# Hosted cross-check: 262,144 points
+
+Source: [GitHub Actions 49129842470](https://github.com/takanotaiga/x/actions/runs/49129842470), commit c497f3064f46afa2458f1723cd740f555f822add. Each group uses the same CPU for its methods, 32,768 queries, three seeds, five interleaved passes per seed, and six tuned SIMD k-d leaf sizes. The three distributions were assigned different CPU models; do not compare their absolute latencies against each other.
+
+Warm median speedups of the **batch** certificate API over the **single-query** SIMD k-d baseline were 9.08× uniform (AMD EPYC 9V45, AVX-512), 4.23× clustered (Intel Xeon 6973P-C, AVX-512), and 4.01× skew (AMD EPYC 7763, AVX2). This verifies an independent throughput result, **not** the advance over a pipelined k-d tree or any latency guarantee. Construction used about 65–86 MiB versus about 4 MiB retained by the baseline; measured warm break-even varied from 6.45 to 7.64 million queries. See the per-seed raw CSVs for timings, work counters and exact result hashes.
