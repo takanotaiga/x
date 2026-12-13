@@ -26,34 +26,36 @@ mean rate change in percent at matched **PSNR / SSIM**, estimated separately.
 An empty overlap is marked “–”, not counted as a win, loss or tie.
 The primary range uses only B1 and B2. The separate sensitivity range
 also includes B4; it must not replace the primary result. VVC is supplementary.
-See [all points and intervals](evidence/heldout-near-results.json) for
+See [all points and intervals](evidence/heldout-near-results.json) and [VVC supplement](evidence/heldout-near-vvc.json) for
 per-frame error audits, measured bytes, quality, digests, saturation and
 all metric-specific ranges, including secondary VMAF.
 
 ### Primary, B1–B2
 
-| Case | AVC | HEVC | AV1 |
-|---|---:|---:|---:|
-| FourPeople 0–11 | +0.92 / +13.63 | +13.31 / +18.13 | +3.71 / +9.12 |
-| FourPeople 12–23 | +7.24 / +15.78 | +12.72 / +13.99 | +7.69 / +11.57 |
-| blue_sky 0–11 | – / – | – / +15.80 | +22.72 / +47.09 |
-| blue_sky 12–23 | – / – | +15.83 / +15.86 | +25.98 / +42.95 |
-| Synthetic stress | +1.37 / +4.50 | -1.36 / -0.21 | +1.28 / +2.03 |
+| Case | AVC | HEVC | AV1 | VVC |
+|---|---:|---:|---:|---:|
+| FourPeople 0–11 | +0.92 / +13.63 | +13.31 / +18.13 | +3.71 / +9.12 | +19.23 / +19.24 |
+| FourPeople 12–23 | +7.24 / +15.78 | +12.72 / +13.99 | +7.69 / +11.57 | +26.36 / +25.52 |
+| blue_sky 0–11 | – / – | – / +15.80 | +22.72 / +47.09 | +14.56 / – |
+| blue_sky 12–23 | – / – | +15.83 / +15.86 | +25.98 / +42.95 | +13.20 / – |
+| Synthetic stress | +1.37 / +4.50 | -1.36 / -0.21 | +1.28 / +2.03 | +5.97 / +5.18 |
 
 ### Sensitivity, B1–B4
 
-| Case | AVC | HEVC | AV1 |
-|---|---:|---:|---:|
-| FourPeople 0–11 | +14.24 / +23.93 | +20.74 / +26.10 | +32.97 / +50.13 |
-| FourPeople 12–23 | +30.81 / +38.06 | +25.69 / +29.74 | +50.16 / +50.38 |
-| blue_sky 0–11 | – / – | – / +15.80 | +74.85 / +80.99 |
-| blue_sky 12–23 | – / – | +15.83 / +15.86 | +65.22 / +76.44 |
-| Synthetic stress | +6.22 / +9.14 | -0.01 / +1.12 | +3.69 / +5.44 |
+| Case | AVC | HEVC | AV1 | VVC |
+|---|---:|---:|---:|---:|
+| FourPeople 0–11 | +14.24 / +23.93 | +20.74 / +26.10 | +32.97 / +50.13 | +19.23 / +19.24 |
+| FourPeople 12–23 | +30.81 / +38.06 | +25.69 / +29.74 | +50.16 / +50.38 | +27.31 / +27.74 |
+| blue_sky 0–11 | – / – | – / +15.80 | +74.85 / +80.99 | +14.56 / – |
+| blue_sky 12–23 | – / – | +15.83 / +15.86 | +65.22 / +76.44 | +13.20 / – |
+| Synthetic stress | +6.22 / +9.14 | -0.01 / +1.12 | +3.69 / +5.44 | +13.35 / +9.00 |
 
 Take particular care with blue_sky versus HEVC. Frames 0–11 have
 no shared PSNR interval and only 0.000005 of SSIM overlap. Frames
 12–23 have only 0.184 dB of PSNR overlap. These intervals are too
-narrow to support a general ranking.
+narrow to support a general ranking. The VVC comparison is similarly
+fragile on blue_sky 0–11: just 0.0303 dB of PSNR overlap. Neither
+blue_sky window has a shared VVC SSIM interval.
 
 The mean is the integral of piecewise-linear log-byte differences on the
 positive-width intersection of the two empirical Pareto frontiers, divided
@@ -72,7 +74,7 @@ reported interpolations. It does not independently decode a JSON record.
 
 ```sh
 python3 -m unittest -v test_heldout_near.py
-python3 heldout_near.py --verify evidence/heldout-near-results.json
+python3 heldout_near.py --verify evidence/heldout-near-results.json evidence/heldout-near-vvc.json
 ```
 
 For a full rerun, put the two Y4M files linked in the manifest under
@@ -97,7 +99,6 @@ paths. Do not run multiple writers in one work directory. On Linux,
 The core report requires all 60 GAL8, AVC, HEVC and AV1 points.
 The separate VVC supplement requires all 15 remaining points and pins
 the core report by SHA-256. To verify both, pass both JSON paths as
-shown above. Existing
-points are checked against the source, plan, binary and stream hashes and
+shown above. Existing points are checked against the source, plan, binary and stream hashes and
 command arguments before reuse. A fresh rerun is required to independently
 reproduce the decoding and the quality measurements.
