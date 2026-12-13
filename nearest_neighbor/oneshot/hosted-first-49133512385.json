@@ -1,0 +1,36 @@
+{
+  "ci_run": "https://github.com/takanotaiga/x/actions/runs/49133512385",
+  "notes": "Raw data to first exact answer, methods checked against oracle, 128 MiB cache conditioning. Absolute times are not comparable across different hosted machine models. See public workflow artifacts for trial CSVs. Ratios are median of seed-level ratios and not the ratio of the two reported medians.",
+  "groups": {
+    "uniform": {
+      "environment": [
+        "Architecture:                            x86_64",
+        "CPU(s):                                  4",
+        "Model name:                              AMD EPYC 9V45 96-Core Processor",
+        "c++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "334155cfba211636520daebb23477b9248b9a2d8"
+      ],
+      "summary": "total_ns: microseconds per answer; medians across seed medians\nN law ISA seeds trials window raw raw/window [min,max] wins_vs_all_raw best_kd best_bvh best_grid exact\n262144 uniform AVX512F+VL 3 21 107.412 104.227 0.970 [0.905,0.996] 6 21913.211 8103.239 7580.352 616\n1000003 uniform AVX512F+VL 3 21 373.082 384.760 1.033 [1.018,1.043] 10 98660.697 25966.529 24102.495 751\n"
+    },
+    "clustered": {
+      "environment": [
+        "Architecture:                            x86_64",
+        "CPU(s):                                  4",
+        "Model name:                              AMD EPYC 9V74 80-Core Processor",
+        "c++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "334155cfba211636520daebb23477b9248b9a2d8"
+      ],
+      "summary": "total_ns: microseconds per answer; medians across seed medians\nN law ISA seeds trials window raw raw/window [min,max] wins_vs_all_raw best_kd best_bvh best_grid exact\n262144 clustered AVX512F+VL 3 21 117.494 110.364 0.947 [0.939,0.972] 1 20020.005 17744.030 4282.209 156\n1000003 clustered AVX512F+VL 3 21 443.503 423.316 0.947 [0.904,0.999] 2 90888.963 74037.757 25051.394 171\n"
+    },
+    "skew": {
+      "environment": [
+        "Architecture:                            x86_64",
+        "CPU(s):                                  4",
+        "Model name:                              AMD EPYC 9V74 80-Core Processor",
+        "c++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "334155cfba211636520daebb23477b9248b9a2d8"
+      ],
+      "summary": "total_ns: microseconds per answer; medians across seed medians\nN law ISA seeds trials window raw raw/window [min,max] wins_vs_all_raw best_kd best_bvh best_grid exact\n262144 skew AVX2 3 21 115.562 241.244 2.086 [2.051,2.141] 21 25933.527 15872.579 10116.864 360\n1000003 skew AVX2 3 21 443.934 936.438 2.121 [2.035,2.151] 21 119775.655 55443.520 32819.910 563\n"
+    }
+  }
+}
