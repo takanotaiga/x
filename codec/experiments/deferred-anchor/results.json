@@ -1,0 +1,104 @@
+{
+  "tier": 0,
+  "complete_bits": 2494480,
+  "total": {
+    "tiles": 4509,
+    "groups": 24348,
+    "nonempty": 5155,
+    "dc_only": 913,
+    "retained_bins": 39621,
+    "retained_bits": 14665.278983675486,
+    "ac_bins": 167881,
+    "ac_bits": 122866.06916537687,
+    "share_percent": 4.925518311045864
+  },
+  "by_frame": {
+    "8": {
+      "tiles": 982,
+      "groups": 3940,
+      "nonempty": 1146,
+      "dc_only": 105,
+      "retained_bins": 6830,
+      "retained_bits": 3358.2705879881664,
+      "ac_bins": 25020,
+      "ac_bits": 19275.766144372603,
+      "share_percent": 0.7727368487369152
+    },
+    "16": {
+      "tiles": 1397,
+      "groups": 5744,
+      "nonempty": 1433,
+      "dc_only": 492,
+      "retained_bins": 10327,
+      "retained_bits": 3326.616372139547,
+      "ac_bins": 24112,
+      "ac_bits": 18400.58152276823,
+      "share_percent": 0.7376519965190432
+    },
+    "24": {
+      "tiles": 1126,
+      "groups": 6112,
+      "nonempty": 1168,
+      "dc_only": 181,
+      "retained_bins": 9780,
+      "retained_bits": 3434.9347421855623,
+      "ac_bins": 36039,
+      "ac_bits": 26802.125118000098,
+      "share_percent": 1.0744574066739399
+    },
+    "32": {
+      "tiles": 1004,
+      "groups": 8552,
+      "nonempty": 1408,
+      "dc_only": 135,
+      "retained_bins": 12684,
+      "retained_bits": 4545.45728136221,
+      "ac_bins": 82710,
+      "ac_bits": 58387.59638023595,
+      "share_percent": 2.340672059115966
+    }
+  },
+  "by_dct": {
+    "8": {
+      "tiles": 152,
+      "groups": 608,
+      "nonempty": 390,
+      "dc_only": 67,
+      "retained_bins": 1840,
+      "retained_bits": 1593.9905747840135,
+      "ac_bins": 6160,
+      "ac_bits": 4759.765311193235,
+      "share_percent": 0.19081192517852358
+    },
+    "16": {
+      "tiles": 3831,
+      "groups": 15324,
+      "nonempty": 3800,
+      "dc_only": 792,
+      "retained_bins": 26646,
+      "retained_bits": 9593.741870351649,
+      "ac_bins": 103425,
+      "ac_bits": 76988.72539168669,
+      "share_percent": 3.0863637067319316
+    },
+    "32": {
+      "tiles": 526,
+      "groups": 8416,
+      "nonempty": 965,
+      "dc_only": 54,
+      "retained_bins": 11135,
+      "retained_bits": 3477.546538539824,
+      "ac_bins": 58296,
+      "ac_bits": 41117.57846249695,
+      "share_percent": 1.6483426791354092
+    }
+  },
+  "charges": {
+    "selector_bits": 5155,
+    "packet_bits": 416,
+    "profile_bits": 128
+  },
+  "optimistic_credit_bits": 117167.06916537687,
+  "optimistic_credit_percent": 4.697053861541359,
+  "gate_pass": false
+}

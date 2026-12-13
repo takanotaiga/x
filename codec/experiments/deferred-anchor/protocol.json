@@ -1,0 +1,15 @@
+{
+  "study": "A3, one frozen decode-only exposure screen for delayed P texture",
+  "reference_commit": "a831568528d468ca7ddc7b3b06fdf4c38bfbe7a9",
+  "cpp_sha256": "6c777a5a6f3b9c1c51b2b1c71cde59cb41df928fdaa3975b82c294ee71e4e0f4",
+  "input": "3840x304x33, first 33 pictures, native center rows [928,1232), I420 8 bit. Existing GAL14 Q24, no display chroma extension or affine trial.",
+  "coded_sha256": "c42e8b377351dfad07fc758b1b6de831978871bd7301d08e96dc6fa1b8fdc100",
+  "decoded_sha256": "7c0ff8d6fce593f91b451dbb1ba4e621ae9ce3dcb52c86870d62aed91cf6c5d7",
+  "bytes": 311810,
+  "scope": "One existing GAL14 development-strip decode, CPU 3, nice 12, one worker, >60% CPU3 idle and >6 GiB available at launch, 768 MiB address-space cap. No source access, second decode, encoder, changed prediction, shadow trajectory or video comparator. Keep the original decoder output SHA. Publish aggregate counters only.",
+  "eligible": "Layer-zero forward P only: display indices 8,16,24,32, prev!=null and next==null. Luma only, fully visible temporal (m.mode>=5) single-predictor 16x16 tiles in mode 2 (four 8x8 calls) or mode 3 (16x16), and non-skipped unsplit temporal 32x32 regions. Count all 8x8 spectral groups inside, including upper subbands. Exclude I, B, intra on P, chroma, child-predicted mode 4, any skips and partial regions. Report each frame and transform class separately.",
+  "retain": "Every current group-presence and DC-related bin, including the local DC of every subband, remains fully charged. Retain all old syntax outside the eligible AC tails including motion, partition, flags, restoration, display, packet headers, flush and original stream header. Empty groups keep their original presence cost and have no AC tail or selector.",
+  "free": "For each eligible nonempty group only, expose exactly the original bins from immediately after DC flag and optional level/sign until the end of frequency(): AC stop, position, level and sign; include original stop after DC-only group. Measure 8*(byte cursor advance)+log2(old range/new range) for that span and independently sum the contained bin costs. Original model and all symbols unchanged. Free oracle supposes every deferred AC is exactly recovered with zero correction bits, no impact on intervening or subsequent pictures and no added syntax.",
+  "charged": "From free exposure subtract one uncompressed selector bit per eligible nonempty spectral group (including DC-only), 13 bytes for each of the four P packets (8-byte length+CRC and 5-byte termination on each extra refinement packet), and one extra 16-byte profile allowance. No hypothetical feedback or coding gains. Denominator 8*311810 complete original bits.",
+  "gate": "If (eligible AC bits - all fixed charges)/(8*311810) < 0.15, stop. At or above 0.15 ask for review only of a separate causal shadow test. This is a conditional opportunity estimate under perfect reconstruction, not a rate measurement, theorem, or authorization for further media work. Never use original intervening B pictures decoded from full-detail P as legal predictors."
+}

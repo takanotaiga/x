@@ -1,0 +1,273 @@
+--- gal14.cpp
++++ meter.cpp
+@@ -13,6 +13,7 @@
+ #include <streambuf>
+ #include <iostream>
+ #include <limits>
++#include <iomanip>
+ #include <stdexcept>
+ #include <string>
+ #include <string_view>
+@@ -838,6 +839,91 @@
+         return b;
+     }
+ };
++// A3: conditional AC exposure only. No altered coding path or predictor.
++namespace a3 {
++struct Costs {
++    U64 tiles=0,groups=0,nonempty=0,dc_only=0;
++    U64 retained_bins=0,ac_bins=0,advance=0;
++    double retained_bits=0,ac_bits=0,range_bits=0;
++};
++struct Meter {
++    array<array<Costs,3>,4> by_role{};
++    array<bool,4> seen{};
++    int frame=-1,role=-1,base=-1;
++    bool tail=false;
++    size_t first=0;
++    U32 range=0;
++    double sum=0;
++    Costs& current(){return by_role[frame][role];}
++
++    void picture(int t,bool forward) {
++        require(role<0 && base<0 && !tail,"leaked span");
++        frame=-1;
++        if(!forward) return;
++        require(t>0 && t<=32 && t%8==0,"unexpected P");
++        frame=t/8-1;
++        require(!seen[frame],"duplicate P");
++        seen[frame]=true;
++    }
++    void open(int r,int tier) {
++        require(frame>=0 && role<0 && tier==0 && r>=0 && r<3,"bad tile");
++        role=r;
++        ++current().tiles;
++    }
++    void close() {
++        require(base<0 && !tail,"unfinished spectral group");
++        role=-1;
++    }
++    void group(int ctx) {
++        if(role<0) return;
++        const int start=role==0?200:role==1?6200:15000;
++        require(base<0 && ctx>=start && ctx<=start+(role?2400:0)
++                && (ctx-start)%800==0,"wrong luma subband");
++        base=ctx;
++        ++current().groups;
++    }
++    void begin_ac(const Reader& in) {
++        if(role<0) return;
++        require(base>=0 && !tail,"bad AC start");
++        ++current().nonempty;
++        tail=true;
++        first=in.cursor;range=in.range;sum=0;
++    }
++    void bin(int ctx,double bits) {
++        require(base>=0 && ctx>=base && ctx<=base+700,"out-of-group bin");
++        require(tail==(ctx>=base+40),"misclassified DC, presence or AC bin");
++        Costs& r=current();
++        if(tail) {++r.ac_bins;r.ac_bits+=bits;sum+=bits;}
++        else {++r.retained_bins;r.retained_bits+=bits;}
++    }
++    void end(const Reader& in,int count,bool dc) {
++        if(role<0) return;
++        require(base>=0 && tail==(count>0),"unexpected group state");
++        if(tail) {
++            auto& r=current();
++            if(count==1 && dc) ++r.dc_only;
++            const double part=std::log2(double(range)/in.range);
++            const size_t step=in.cursor-first;
++            require(std::abs(sum-(8.*step+part))<1e-7,"bin/span cost mismatch");
++            r.advance+=step;r.range_bits+=part;
++        }
++        tail=false;base=-1;
++    }
++    void report() const {
++        require(role<0 && base<0 && !tail,"incomplete decode");
++        std::cout<<std::setprecision(17);
++        for(int t=0;t<4;++t) for(int k=0;k<3;++k) {
++            auto& r=by_role[t][k];
++            require(seen[t] && r.groups==(k==2?16u:4u)*r.tiles,"group count mismatch");
++            std::cout<<8*(t+1)<<" 0 "<<(k==0?8:k==1?16:32)<<' '
++                     <<r.tiles<<' '<<r.groups<<' '<<r.nonempty<<' '<<r.dc_only<<' '
++                     <<r.retained_bins<<' '<<r.retained_bits<<' '<<r.ac_bins<<' '
++                     <<r.ac_bits<<' '<<r.advance<<' '<<r.range_bits<<'\n';
++        }
++    }
++} meter;
++} // namespace a3
++
+ struct Replay {
+     static constexpr bool encoding=false;
+     Reader& input;
+@@ -845,7 +931,14 @@
+     bool packed;
+     Writer* output;
+     Writer* check;
+-    bool bit(int ctx,bool) {return model.process(input,output,check,ctx,packed);}
++    bool bit(int ctx,bool) {
++        U32 range=input.range;
++        size_t cursor=input.cursor;
++        bool b=model.process(input,output,check,ctx,packed);
++        if(a3::meter.role>=0)
++            a3::meter.bin(ctx,8.*(input.cursor-cursor)+std::log2(double(range)/input.range));
++        return b;
++    }
+ };
+ 
+ double rd_lambda(int q16) { return 0.105 * double(q16) * q16; }
+@@ -1056,7 +1149,10 @@
+     int last=-1;
+     if constexpr(IO::encoding) last=quantize_rd(io.model,c,base,near,q16,dcstep);
+     int count = 0;
+-    if constexpr(std::is_same_v<IO,Replay>) io.model.prefix(0,dcstep);
++    if constexpr(std::is_same_v<IO,Replay>) {
++        a3::meter.group(base);
++        io.model.prefix(0,dcstep);
++    }
+     if (io.bit(base + near, last >= 0)) {
+         int dc = c[0];
+         if (io.bit(base + 12 + near, dc != 0)) {
+@@ -1067,6 +1163,7 @@
+             if constexpr(std::is_same_v<IO,Replay>) io.model.absorb(c[0]);
+             count = 1;
+         }
++        if constexpr(std::is_same_v<IO,Replay>) a3::meter.begin_ac(io.input);
+         int start = 1, activity = 0, ac_count = 0;
+         while (start <= 63) {
+             int group = min(5, int(std::bit_width(unsigned(start)))-1);
+@@ -1096,6 +1193,7 @@
+             ++ac_count;
+         }
+     }
++    if constexpr(std::is_same_v<IO,Replay>) a3::meter.end(io.input,count,c[0]!=0);
+     return count;
+ }
+ 
+@@ -1381,6 +1479,10 @@
+             } else if(p) projection<8>(b,dst,bx,by,prev,next,p,m);
+             else projection<16>(b,dst,bx,by,prev,next,p,m);
+             if constexpr(std::is_same_v<IO,Replay>) io.model.projection(b.data(),n,16,m.mode,mode);
++            if constexpr(std::is_same_v<IO,Replay>)
++                if(io.packed && prev && !next && !p && (mode==2 || mode==3)
++                   && m.mode>=5 && x+16<=dst.w && y+16<=dst.h)
++                    a3::meter.open(mode-2,io.model.layer);
+             if(mode<2) {
+                 for(int j=0;j<n;++j) std::memcpy(dst.row(by+j)+bx,b.data()+16*j,n);
+             } else if(mode==4 && !p) {
+@@ -1397,6 +1499,7 @@
+                     activity=(activity+min(7,int(std::bit_width(unsigned(count))))+1)/2;
+                 }
+             }
++            if constexpr(std::is_same_v<IO,Replay>) if(a3::meter.role>=0) a3::meter.close();
+         }
+         return {m,int(std::bit_width(unsigned(total/3)))};
+     }
+@@ -1708,7 +1811,13 @@
+             if constexpr(std::is_same_v<IO,Replay>) io.model.projection(b.data(),n,32,m.mode,5);
+             if(skip) {
+                 for(int r=0;r<n;++r) std::memcpy(dst.row(y+r)+x,b.data()+r*32,n);
+-            } else if(!p) total+=huge(io,dst,src?&src->p[p]:nullptr,b,x,y,m.mode<5,q16,a);
++            } else if(!p) {
++                if constexpr(std::is_same_v<IO,Replay>)
++                    if(io.packed && prev && !next && m.mode>=5 && x+32<=dst.w && y+32<=dst.h)
++                        a3::meter.open(2,io.model.layer);
++                total+=huge(io,dst,src?&src->p[p]:nullptr,b,x,y,m.mode<5,q16,a);
++                if constexpr(std::is_same_v<IO,Replay>) if(a3::meter.role>=0) a3::meter.close();
++            }
+             else {
+                 Block c;
+                 for(int r=0;r<16;++r) std::memcpy(c.data()+r*16,b.data()+r*32,16);
+@@ -2943,6 +3052,7 @@
+         } else {
+             Reader coder(contexts,in,f.frame_bytes()*8+32768);
+             if(entropy) {
++                a3::meter.picture(t,prev && !next);
+                 entropy->picture(coder,cur,prev,next,da,db,step,scale,f.version>=13,
+                                  transcode?&out:nullptr);
+                 return cur;
+@@ -3049,74 +3159,18 @@
+ int main(int argc, char** argv) {
+     using namespace gale;
+     try {
+-        bool repack = argc==4 && std::string_view(argv[1])=="repack";
+-        bool unpack = argc==4 && std::string_view(argv[1])=="unpack";
+-        bool refine = argc==5 && std::string_view(argv[1])=="refine";
+-        bool wide = argc==8 && std::string_view(argv[1])=="encode-super";
+-        bool compact = argc==8 && std::string_view(argv[1])=="encode-compact";
+-        bool rd = argc==8 && std::string_view(argv[1])=="encode-rd";
+-        bool mix = argc==8 && std::string_view(argv[1])=="encode-mix";
+-        bool best = argc==8 && std::string_view(argv[1])=="encode-best";
+-        bool bounded_mix = argc==8 && std::string_view(argv[1])=="encode-near-mix";
+-        bool near = bounded_mix || (argc==8 && std::string_view(argv[1])=="encode-near");
+-        bool enc = wide || compact || rd || mix || near || best || (argc==8 && std::string_view(argv[1])=="encode");
+-        bool dec = argc==4 && std::string_view(argv[1])=="decode";
+-        if (!enc && !dec && !refine && !repack && !unpack) {
+-            std::cerr << "xcodec encode INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES Q\n"
+-                         "xcodec encode-rd INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES Q\n"
+-                         "xcodec encode-super INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES Q\n"
+-                         "xcodec encode-mix INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES 0\n"
+-                         "xcodec encode-compact INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES 0\n"
+-                         "xcodec encode-best INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES 0\n"
+-                         "xcodec encode-near INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES BOUND\n"
+-                         "xcodec encode-near-mix INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES BOUND\n"
+-                         "xcodec refine BASE.x OUTPUT.x ORIGINAL.yuv\n"
+-                         "xcodec repack BASE.x PACKED.x\n"
+-                         "xcodec unpack PACKED.x BASE.x\n"
+-                         "xcodec decode INPUT.x OUTPUT.yuv\n";
+-            return 2;
+-        }
+-        require(std::string_view(argv[2])!=argv[3],"input and output must differ");
++        require(argc==4 && std::string_view(argv[1])=="decode",
++                "meter decode STRIP.x OUTPUT.yuv");
+         std::ifstream in(argv[2],std::ios::binary);
+-        require(bool(in),"cannot open input");
+-        auto f = enc ? Format{number(argv[4]),number(argv[5]),number(argv[6]),number(argv[7])}
+-                     : Format::read(in);
+-        if(repack) require(f.version==11 || f.version==12,"repack requires GAL11 or GAL12");
+-        if(unpack) require(f.version==13 || f.version==14,"unpack requires GAL13 or GAL14");
+-        if (wide) f.version=11;
+-        if (compact) f.version=10;
+-        if (rd) f.version=9;
+-        if (mix) f.version=7;
+-        if (near) f.version=bounded_mix?8:6;
+-        f.check();
+-        require(!std::filesystem::exists(argv[3]) || !std::filesystem::equivalent(argv[2],argv[3]),
+-                "input and output must differ");
+-        std::ifstream raw;
+-        if(refine) {
+-            require(f.version==11,"refine requires a GAL11 base");
+-            raw.open(argv[4],std::ios::binary|std::ios::ate);
+-            require(bool(raw),"cannot open original source");
+-            require(!std::filesystem::equivalent(argv[2],argv[4]),"base and original must differ");
+-            require(raw.tellg()>=std::streamoff(f.frame_bytes()*f.frames),"source shorter than requested");
+-            raw.seekg(0);
+-            require(!std::filesystem::exists(argv[3]) || !std::filesystem::equivalent(argv[4],argv[3]),
+-                    "original and output must differ");
+-            f.version=12;
+-        }
+-        bool gradients=false;
+-        if (best) {
+-            auto plan=best_lossless(f,in);
+-            f.version=plan.version;
+-            gradients=plan.gradients;
+-        } else if (enc && !near && !mix && !rd && !compact && !wide) f.version=f.q?5:4;
++        require(bool(in),"cannot open strip");
++        auto f=Format::read(in);
++        require(f.w==3840 && f.h==304 && f.frames==33 && f.version==14 && f.q==24,
++                "unexpected sample");
++        require(!std::filesystem::exists(argv[3]),"display exists");
+         std::ofstream out(argv[3],std::ios::binary);
+-        require(bool(out),"cannot open output");
+-        if (enc) Sequence<true>(f,in,out,gradients).run();
+-        else if(repack || unpack) Sequence<false>(f,in,out,false,nullptr,true).run();
+-        else if(refine) {
+-            f.write(out);
+-            Sequence<false>(f,in,out,false,&raw).run();
+-        } else Sequence<false>(f,in,out).run();
++        require(bool(out),"cannot open display");
++        Sequence<false>(f,in,out).run();
++        a3::meter.report();
+         return 0;
+     } catch (const std::exception& e) {
+         std::cerr << "xcodec: " << e.what() << '\n';
