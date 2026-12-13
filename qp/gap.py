@@ -26,7 +26,16 @@ def bounds(p,a,sample,x,y):
     primal = norm(violation)/(1+norm(ax))
     dual = norm(residual)/(1+max(norm(px),norm(q),norm(aty)))
     edge = np.where(y>=0,u,l)
-    comp = norm(y*(ax-edge))/(1+norm(y)*max(1,norm(ax)))
+    # A multiplier pointing to an absent endpoint cannot provide a
+    # finite dual bound. Keep its original residual and charge its
+    # magnitude as in compare.py; set that component to zero ONLY for
+    # constructing a lower bound with finite support.
+    finite = np.isfinite(edge)
+    comp = norm(y*np.where(finite,ax-edge,1.))/(1+norm(y)*max(1,norm(ax)))
+    if not finite.all():
+        y=np.where(finite,y,0.)
+        edge=np.where(finite,edge,ax)
+        residual=px+q+a.T@y
     # P >= mu I. Minimize the strong convexity minorant of the
     # Lagrangian, and move x toward an independently known interior
     # point just far enough for all intervals to admit it.

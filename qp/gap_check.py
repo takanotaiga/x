@@ -32,7 +32,8 @@ def check_curvature(p,g,mu):
 def gap(p,a,sample,x,y):
     q,l,u,c,mu = sample
     mu = F(float(mu))
-    q,l,u,c,x,y = map(vec,(q,l,u,c,x,y))
+    q,c,x,y = map(vec,(q,c,x,y))
+    l,u=([F(float(v)) if np.isfinite(v) else float(v) for v in side] for side in (l,u))
     px,ax = product(p,x),product(a,x)
     ac = product(a,c)
     dx = [xi+qi for xi,qi in zip(px,q,strict=True)]
@@ -45,7 +46,10 @@ def gap(p,a,sample,x,y):
         if ax[i]<l[i]:
             alpha=max(alpha,(l[i]-ax[i])/(ac[i]-ax[i]))
         normal=max(normal,abs(ax[i]-min(u[i],max(l[i],ax[i]+y[i]))))
-        slack+=y[i]*(ax[i]-(u[i] if y[i]>=0 else l[i]))
+        edge=u[i] if y[i]>=0 else l[i]
+        if not isinstance(edge,F):
+            continue
+        slack+=y[i]*(ax[i]-edge)
         for j,v in row:
             dx[j]+=v*y[i]
     def value(x,hx):
@@ -64,34 +68,46 @@ def gap(p,a,sample,x,y):
 def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("--lib",required=True)
+    ap.add_argument("--pins",action="store_true")
+    ap.add_argument("--routes",action="store_true")
     ap.add_argument("--seed",type=int,default=9824)
     ap.add_argument("--limit",type=int,default=2048)
     ap.add_argument("--steps",type=int,default=2)
     args=ap.parse_args()
     lib=bridge(args.lib)
     out=csv.writer(sys.stdout,lineterminator="\n")
-    out.writerow(["case","n","calls","passed","status","normal_inf","stationarity_inf","relative_gap"])
+    fields = ["case","n","calls","passed","status","normal_inf","stationarity_inf","relative_gap"]
+    out.writerow(fields + (["bypass","fallback","pin_solved"] if args.routes else []))
     failures=0
-    for name,sizes in PRESETS.items():
+    presets,make=PRESETS,generate
+    if args.pins:
+        from pins import PRESETS as presets, generate as make
+    for name,sizes in presets.items():
         for n in sizes:
             if n>args.limit:
                 continue
-            p,a,data,g=generate(name,n,args.seed,args.steps)
+            p,a,data,g=make(name,n,args.seed,args.steps)
             check_curvature(p,g,data[0][-1])
             pe,ae=rows(p),rows(a)
             worst=[F(0)]*3
             passed=0
             statuses=set()
+            counts=[0,0,0]
             for sample,r in zip(data,run_xqp(p,a,data,1e-7,lib),strict=True):
                 status,x,y,*_=r
                 statuses.add(status)
+                if args.routes:
+                    route=lib.xqp_pin_route()
+                    if not 0<=route<=2:
+                        raise ValueError("adapter does not expose pin diagnostics")
+                    counts[route]+=1
                 if status!="solved":
                     continue
                 errors=gap(pe,ae,sample,x,y)
                 worst=list(map(max,zip(worst,errors,strict=True)))
                 passed+=int(max(errors)<=F(1,1000000))
             out.writerow([name,n,len(data),passed,"|".join(sorted(statuses)),
-                          *(format(float(v),".8g") for v in worst)])
+                          *(format(float(v),".8g") for v in worst)] + (counts if args.routes else []))
             sys.stdout.flush()
             failures+=len(data)-passed
     if failures:
