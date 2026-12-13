@@ -95,6 +95,17 @@ motion proposal and a small per-picture filter improve luma prediction.
 The decoder adds a correction formed from clipped neighboring differences
 using transmitted integer weights, before the picture becomes a reference.
 
+Lossy encoding now writes version 5. It uses neighboring motion agreement
+and residual activity to choose probability models for motion flags and
+vector differences. A low-cost search shortlists three of eight additional
+directional and planar predictors for joint rate-distortion scoring.
+The trellis caches repeated magnitude costs by frequency band and activity;
+this does not alter the bitstream syntax.
+
+Run `python3 codec/test_legacy.py ./xcodec` to check decoded samples from
+six fixed synthetic streams spanning versions 1–5. These tests do not
+require any external media.
+
 ## Framing and validity
 
 The 16-byte header contains `GAL`, a version byte, little-endian 16-bit

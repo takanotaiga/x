@@ -16,6 +16,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 #if defined(__SSE2__) && !defined(XCODEC_PORTABLE)
 #include <emmintrin.h>
@@ -251,6 +252,36 @@ template<int N> void intra(Block& b, const Plane& plane, int x, int y, int mode)
     }
     dc = (dc + N) / (2 * N);
     const int corner = x && y ? plane.row(y - 1)[x - 1] : 128;
+    if (mode<0) {
+        // Eight optional directional / planar predictions from causal
+        // reference samples. A negative angle crosses the top-left corner.
+        constexpr int slopes[7]={-4,-2,-1,1,2,4,-2};
+        const int id=-1-mode;
+        auto get=[&](int z,bool vertical) {
+            if (z==-1) return corner;
+            if (z<0) {z=-2-z; vertical=!vertical;}
+            if (vertical) {
+                if (z<N) return above[z];
+                return y ? int(plane.row(y-1)[min(x+z,plane.w-1)]) : 128;
+            }
+            return left[min(z,N-1)];
+        };
+        for(int r=0;r<N;++r) for (int k=0;k<N;++k) {
+            int value;
+            if (id==7) {
+                const int ua=(N-r-1)*above[k]+(r+1)*left[N-1];
+                const int ub=(N-k-1)*left[r]+(k+1)*above[N-1];
+                value=(ua+ub+N)/(2*N);
+            } else {
+                const bool vertical=id<6;
+                int t=vertical?k*4+(r+1)*slopes[id]:r*4+(k+1)*slopes[id];
+                int u=t>>2, v=t&3;
+                value=((4-v)*get(u,vertical)+v*get(u+1,vertical)+2)>>2;
+            }
+            b[r*16+k]=Byte(value);
+        }
+        return;
+    }
     for (int r = 0; r < N; ++r) for (int k = 0; k < N; ++k) {
         int v = dc;
         if (mode == 1) v = above[k];
@@ -262,7 +293,7 @@ template<int N> void intra(Block& b, const Plane& plane, int x, int y, int mode)
 }
 
 struct Motion {
-    int mode = 0; // 0..4 spatial, 5 earlier, 6 later, 7 mixed
+    int mode = 0; // negative angular, 0..4 spatial, 5 earlier, 6 later, 7 mixed
     Vec a, b;
 };
 template<int N> void projection(Block& dst, const Plane& cur, int x, int y,
@@ -413,23 +444,46 @@ template<class IO> Vec vector_code(IO& io, int ctx, Vec pred, Vec v) {
             "motion vector out of range");
     return pred + Vec{dx,dy};
 }
+// GAL5: condition both the mode and vector entropy models on decoded
+// neighbours. Flat fields and boundaries have different residual priors.
+struct MotionPrior {
+    int intra=0, mix=0, later=0, mirror=0, first=0, second=0;
+    static MotionPrior derive(Motion l,Motion u,Motion r,int type,int near,bool pair) {
+        auto spread=[](Vec a,Vec b,Vec c) {
+            auto dist=[](Vec x,Vec y){return std::abs(x.x-y.x)+std::abs(x.y-y.y);};
+            const int d=dist(a,b)+dist(a,c)+dist(b,c);
+            return !d ? 0 : (d<=4 ? 1 : (d<=16 ? 2 : 3));
+        };
+        const int f=spread(l.a,u.a,r.a), b=spread(l.b,u.b,r.b);
+        const int busy=(near>0);
+        int m=(l.mode==7)+(u.mode==7), n=(l.mode==6)+(u.mode==6);
+        return {4096+type+3*busy+6*pair, 4112+m+3*busy+6*(f+b>0),
+                4128+n+3*busy, 4136+(b>0)+2*(f>b),
+                4160+32*(f+4*busy+8*pair), 4672+32*(b+4*busy)};
+    }
+};
 template<class IO> Motion motion_code(IO& io, Motion pred, Motion m, bool a, bool b,
-                                     int da, int db, int type) {
-    if (!a || io.bit(1 + type, m.mode < 5)) {
+                                     int da, int db, int type, MotionPrior p={}) {
+    if (!a || io.bit(p.intra?p.intra:1 + type, m.mode < 5)) {
         int mode = 0;
-        while (mode < 4 && io.bit(8 + mode + 4 * int(a), m.mode > mode)) ++mode;
+        while (mode < 4 && io.bit(8 + mode + 4 * int(a), m.mode < 0 || m.mode > mode)) ++mode;
+        if (mode==4 && p.intra && io.bit(5300+int(a),m.mode<0)) {
+            int n=1;
+            for (int k=2;k>=0;--k) n=n*2+io.bit(5310+n,((-1-m.mode)>>k)&1);
+            mode=7-n;
+        }
         return {mode,{},{}};
     }
     if (!b) m.mode = 5;
-    else if (io.bit(24 + type,m.mode == 7)) m.mode = 7;
-    else m.mode = 5 + io.bit(33 + type,m.mode == 6);
-    if (m.mode != 6) m.a = vector_code(io, b ? 70 : 40, pred.a, m.a);
+    else if (io.bit(p.mix?p.mix:24 + type,m.mode == 7)) m.mode = 7;
+    else m.mode = 5 + io.bit(p.later?p.later:33 + type,m.mode == 6);
+    if (m.mode != 6) m.a = vector_code(io, p.first?p.first:(b ? 70 : 40), pred.a, m.a);
     if (m.mode == 7) {
         Vec mirror = temporal(m.a,-db,da);
-        if (mirror != pred.b && io.bit(18, mv_penalty(m.b-mirror) <= mv_penalty(m.b-pred.b)))
+        if (mirror != pred.b && io.bit(p.mirror?p.mirror:18, mv_penalty(m.b-mirror) <= mv_penalty(m.b-pred.b)))
             pred.b = mirror;
     }
-    if (b && m.mode != 5) m.b = vector_code(io, m.mode == 7 ? 100 : 130, pred.b, m.b);
+    if (b && m.mode != 5) m.b = vector_code(io, p.second?p.second+256*(m.mode==7):(m.mode == 7 ? 100 : 130), pred.b, m.b);
     if (m.mode == 5 && b) m.b = temporal(m.a,-db,da);
     if (m.mode == 6) m.a = temporal(m.b,-da,db);
     return m;
@@ -547,6 +601,13 @@ int quantize_rd(const Models& model, Coeff& c, int base, int near, int q16, int 
     auto stop_ctx=[&](int group,int count) {
         return base+40+group*6+min(count,2)*2+(near>2);
     };
+    // A candidate's magnitude cost only depends on its position and on
+    // the previous band/activity class, not the whole preceding path.
+    // Bands advance monotonically, so four activity slots per position
+    // suffice; the mask distinguishes which band last populated them.
+    struct Cached { double cost; int level; };
+    array<array<Cached,4>,64> prices;
+    array<unsigned,64> valid{};
     for(int i=0;i<used;++i) {
         const State s=path[i];
         const int start=s.pos+1;
@@ -556,7 +617,8 @@ int quantize_rd(const Models& model, Coeff& c, int base, int near, int q16, int 
             double val=s.cost+(start>63?0:lambda*r.value(stop,false));
             if (val<best) { best=val; final=i; }
         }
-        const int mctx=base+400+(group*4+min(s.activity,3))*12;
+        const int slot=min(s.activity,3), key=group*4+slot;
+        const int mctx=base+400+key*12;
         int pos=start;
         double prefix=s.cost+(i?lambda*r.value(stop,true):0);
         auto sig_ctx=[&](int k) {
@@ -566,9 +628,15 @@ int quantize_rd(const Models& model, Coeff& c, int base, int near, int q16, int 
         for(int j=max(first,i+1);j<used;++j) {
             State& z=path[j];
             while(pos<z.pos) prefix+=lambda*r.value(sig_ctx(pos++),false);
-            int level=0;
-            const auto delta=try_level(c[scan[pos]],q16,mctx,base+700,level);
-            const double val=prefix+delta+(pos<63?lambda*r.value(sig_ctx(pos),true):0);
+            auto& price=prices[pos][slot];
+            if (!(valid[pos] & (1u<<key))) {
+                int level=0;
+                price.cost=try_level(c[scan[pos]],q16,mctx,base+700,level);
+                price.level=level;
+                valid[pos]|=(1u<<key);
+            }
+            const int level=price.level;
+            const double val=prefix+price.cost+(pos<63?lambda*r.value(sig_ctx(pos),true):0);
             if (val<z.cost)
                 z={pos,level,i,(s.activity+min(std::abs(level),8))>>1,s.count+1,val};
         }
@@ -589,7 +657,7 @@ int quantize_rd(const Models& model, Coeff& c, int base, int near, int q16, int 
 // with the real evolving contexts. No decisions need decoder side data.
 Motion select_motion_rd(const Models& model, const Picture& src, const Picture& cur,
                      const Picture* a, const Picture* b, int x, int y, Motion pred,
-                     Motion global, Motion seeds, int q16, int da, int db, int type, int initial) {
+                     Motion global, Motion seeds, int q16, int da, int db, int type, int initial, MotionPrior prior) {
     const int q = (q16 + 8) / 16;
     Motion choice;
     double best = std::numeric_limits<double>::infinity();
@@ -606,7 +674,7 @@ Motion select_motion_rd(const Models& model, const Picture& src, const Picture& 
         }
         tried[ntried++]=m;
         Rate rate{model};
-        m=motion_code(rate,pred,m,a!=nullptr,b!=nullptr,da,db,type);
+        m=motion_code(rate,pred,m,a!=nullptr,b!=nullptr,da,db,type,prior);
         double cost=rd_lambda(q16)*rate.bits;
         int near=initial;
         for (int p=0; p<3; ++p) {
@@ -650,6 +718,14 @@ Motion select_motion_rd(const Models& model, const Picture& src, const Picture& 
         if (value<=q*40) return choice;
     }
     for (int mode=0; mode<5; ++mode) score({mode,{},{}});
+    array<std::pair<int,int>,8> costs;
+    for (int k=1;k<=8;++k) {
+        Block buf;
+        intra<16>(buf,cur.p[0],x,y,-k);
+        costs[k-1]={sad16(src.p[0].row(y)+x,src.p[0].stride,buf.data(),16),-k};
+    }
+    std::partial_sort(costs.begin(),costs.begin()+3,costs.end());
+    for (int i=0;i<3;++i) score({costs[i].second,{},{}});
     return choice;
 }
 
@@ -798,7 +874,7 @@ template<class IO> void run(IO& io,Plane& out,const Plane* src,int q16) {
 
 template<class IO>
 void picture_code(IO& io, Picture& cur, const Picture* src, const Picture* prev,
-                  const Picture* next, int da, int db, int q16, bool restore) {
+                  const Picture* next, int da, int db, int q16, int version) {
     int cols = (cur.p[0].w + 15)/16, rows = (cur.p[0].h + 15)/16;
     Motion global;
     Seeds forward, backward;
@@ -830,12 +906,14 @@ void picture_code(IO& io, Picture& cur, const Picture* src, const Picture* prev,
             }
             int type = (up.mode < 5) + (left.mode < 5);
             int near = min(7,(recent + activity[i])/2), total = 0;
+            MotionPrior prior;
+            if (version>=5) prior=MotionPrior::derive(left,up,ur,type,near,next!=nullptr);
             Motion mv;
             if constexpr (IO::encoding)
                 mv = select_motion_rd(io.model,*src,cur,prev,next,16*i,16*j,pred,global,
                                    {0,forward.get(i*16,j*16),backward.get(i*16,j*16)},
-                                   q16,da,db,type,near);
-            mv = motion_code(io, pred,mv,prev!=nullptr,next!=nullptr,da,db,type);
+                                   q16,da,db,type,near,prior);
+            mv = motion_code(io, pred,mv,prev!=nullptr,next!=nullptr,da,db,type,prior);
             left = above[i] = mv;
             for (int p=0; p<3; ++p) {
                 Block b;
@@ -853,7 +931,7 @@ void picture_code(IO& io, Picture& cur, const Picture* src, const Picture* prev,
             recent = activity[i] = int(std::bit_width(unsigned(total / 3)));
         }
     }
-    if (restore) restoration::run(io,cur.p[0],src?&src->p[0]:nullptr,q16);
+    if (version>=3) restoration::run(io,cur.p[0],src?&src->p[0]:nullptr,q16);
 }
 
 // Q0: exact sample coding. Motion is a conditioning variable, not a
@@ -1254,7 +1332,7 @@ std::vector<Byte> anchors(std::istream& in, int w, int h, int n) {
 
 struct Format {
     int w, h, frames, q;
-    int version = 2; // v3: lossy restoration. v4: lossless anchor search.
+    int version = 2; // v3: lossy restoration. v4: lossless anchor search. v5: motion priors and angular intra.
     void check() const {
         require(w>0 && h>0 && !(w&1) && !(h&1) && w<=8192 && h<=8192 && U64(w)*h<=36000000,
                 "dimensions must be even, at most 8192 per side and 36 MP");
@@ -1272,7 +1350,7 @@ struct Format {
         Byte b[12];
         read_bytes(in,b,sizeof(b));
         require(get32(in) == checksum(b,sizeof(b)), "header CRC mismatch");
-        require(b[0]=='G' && b[1]=='A' && b[2]=='L' && (b[3]>=1 && b[3]<=4), "unsupported bitstream");
+        require(b[0]=='G' && b[1]=='A' && b[2]=='L' && (b[3]>=1 && b[3]<=5), "unsupported bitstream");
         Format f{b[4]+256*b[5],b[6]+256*b[7],b[8]+256*b[9]+65536*b[10],b[11],b[3]};
         f.check();
         return f;
@@ -1307,13 +1385,13 @@ template<bool encode> class Sequence {
             src.read(in);
             Writer coder(contexts);
             interval(coder,da,end);
-            if (f.q) picture_code(coder,cur,&src,prev,next,da,db,step,true);
+            if (f.q) picture_code(coder,cur,&src,prev,next,da,db,step,f.version);
             else exact::picture(coder,cur,&src,prev,next,da,db,f.version>=2);
             coder.finish(out);
         } else {
             Reader coder(contexts,in,f.frame_bytes()*8+32768);
             interval(coder,da,end);
-            if (f.q) picture_code(coder,cur,nullptr,prev,next,da,db,step,f.version>=3);
+            if (f.q) picture_code(coder,cur,nullptr,prev,next,da,db,step,f.version);
             else exact::picture(coder,cur,nullptr,prev,next,da,db,f.version>=2);
             coder.finish();
         }
@@ -1411,7 +1489,7 @@ int main(int argc, char** argv) {
         f.check();
         require(!std::filesystem::exists(argv[3]) || !std::filesystem::equivalent(argv[2],argv[3]),
                 "input and output must differ");
-        if (enc) f.version=best?best_lossless(f,in):(f.q?3:4);
+        if (enc) f.version=best?best_lossless(f,in):(f.q?5:4);
         std::ofstream out(argv[3],std::ios::binary);
         require(bool(out),"cannot open output");
         if (enc) Sequence<true>(f,in,out).run();
