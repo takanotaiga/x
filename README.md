@@ -15,15 +15,19 @@ The encoder and decoder are self-contained C++20 with optional SIMD. They use no
   sample of the 104-frame demo. Its [164,160,475-byte stream](benchmarks/codec/evidence/lossless-gal7-4k-all.json)
   is 47.89% smaller than x265 slow lossless and 47.34% smaller than libaom
   CPU-used 3 lossless on those same samples.
-- **Broader exact prefix controls:** On the [first eight 4K frames](benchmarks/codec/evidence/exact-table-4k-first8.json),
-  GAL7 is 38.42% smaller than x265 veryslow, 38.87% smaller than libaom
-  CPU-used 1, 35.57% smaller than x264 veryslow, 43.61% smaller than FFV1,
-  and 55.50% smaller than the VP9 control. The additional codecs still
-  need full-clip evidence; this is not an equal-quality lossy result.
-- **AV2 counterexample:** On the independent [256×144, eight-frame exact control](benchmarks/codec/evidence/exact-table-144p-first8.json),
-  reference AV2 used 169,584 bytes versus GAL7’s 186,772. There is no
-  general codec superiority claim.
-- **Lossy:** The [initial lossy pilots](benchmarks/codec/evidence/) are behind AV1 and HEVC. Bounded-error and ordinary lossy results must be reported separately from exact reconstruction.
+- **Three more full-clip exact controls:** The same GAL7 stream is about
+  39.3% smaller than x264, 50.0% smaller than FFV1 and 63.7% smaller than
+  VP9 in the [104-frame exact comparison](benchmarks/codec/evidence/exact-table-4k-all.json).
+- **AV2 and VVC:** On the [256×144, eight-frame pilot](benchmarks/codec/evidence/exact-table-144p-first8.json),
+  GAL7 lost to both references. An experimental GAL10 mode selected by
+  whole-stream search was slightly smaller on that pilot, which was
+  also used to develop it. That is not a general codec advantage.
+- **Bounded error and ordinary lossy are separate:** On the full demo,
+  [GAL8 B1](benchmarks/codec/evidence/near-gal8-4k-all.json) is 41.2%
+  smaller than the measured x265 slow CRF 0 point, with higher PSNR and
+  SSIM and at most one level of error per sample. This is one paired
+  high-fidelity operating point. The [ordinary lossy full-clip GAL9 test](benchmarks/codec/evidence/targets-gal9-4k-all.json)
+  is dominated by a measured HEVC point.
 
 Use the stripped video-only demo copy locally or regenerate it with [strip_demo.sh](benchmarks/codec/strip_demo.sh). Audio and auxiliary metadata are outside the experiment; source captures, credentials, and raw frames are not part of the repository.
 
@@ -35,8 +39,14 @@ Use the stripped video-only demo copy locally or regenerate it with [strip_demo.
   grid in the tested cases. It does **not** consistently beat the fastest
   no-build SIMD scan: see [independent hosted results](nearest_neighbor/oneshot/hosted-first-49133512385.json)
   across three distributions and two sizes, with both wins and losses.
-- **Repeated queries:** use the separately measured certified index
-  below; warm throughput does not include construction.
+- **Low-build and progressive search:** The optional [compact grid](nearest_neighbor/oneshot/PROGRESSIVE.md)
+  builds 3.78–5.98× faster than the fastest tested SIMD k-d builds and
+  1.62–2.17× faster than the tested exact grid builds, as group medians.
+  An online wrapper starts without building and pays later if queries
+  continue. It does not eliminate the promotion pause or improve the
+  raw first-query kernel.
+- **Repeated queries:** the separately measured certified index below
+  reports warm throughput without construction.
 
 - [API and tests](nearest_neighbor/README.md) · [Batched k-d comparison](nearest_neighbor/BATCH.md) · [Exactness and complexity](nearest_neighbor/ANALYSIS.md)
 - [Hosted 262,144-point cross-check](nearest_neighbor/results/hosted-49130496409.md): warm certificate-batch throughput is 5.02× on uniform, 3.16× on clustered, and 2.81× on quartic-skew inputs versus the fastest of 12 SIMD k-d configurations, including pipelined variants. Groups use different hosted CPUs; within each group both methods use the same CPU.
@@ -44,7 +54,11 @@ Use the stripped video-only demo copy locally or regenerate it with [strip_demo.
 
 ## Convex quadratic programming
 
-A from-scratch CPU solver is in development; no speed claim yet. See the
-[QP correctness and timing contract](docs/qp-acceptance.md). It compares
-OSQP and independent CPU controls at equal independently checked accuracy,
-with cold setup-plus-solve and repeated updates reported separately.
+The from-scratch CPU solver is in development. Against the fastest of
+four tested OSQP termination intervals per group, it was 6.54× faster
+for native setup plus first solve and 19.95× for warm updates and solves
+on 54 [synthetic benchmark groups](qp/PUBLIC.md). Those medians do not
+generalize: on the [42 small public problems](qp/PUBLIC.md), the same
+solver revision passed 27, versus 31 for OSQP. See the
+[QP correctness and timing contract](docs/qp-acceptance.md) and the
+[independent adversarial correctness audit](qp/audit/README.md).
