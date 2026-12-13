@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare exact candidate reconstructions with five named reference encoders."""
+"""Compare exact candidate reconstructions with five named reference encoders and optionally AV2 / VTM."""
 import argparse
 import json
 from pathlib import Path
@@ -8,7 +8,7 @@ from combine import check_hash, read_report
 from extra import options
 
 
-def assemble(reference, extras, candidates, hevc_version, aom_version):
+def assemble(reference, extras, candidates, hevc_version, aom_version, av2=None, vtm=None):
     pair = read_report(reference)
     more = json.loads(extras.read_text())
     cfg = pair["config"]
@@ -44,6 +44,34 @@ def assemble(reference, extras, candidates, hevc_version, aom_version):
         controls[c] = {**p, "version": more["versions"][c]}
     if set(controls) != {"hevc", "aom", "x264", "vp9", "ffv1"}:
         raise ValueError("five complete control records are required")
+    if av2:
+        external = json.loads(Path(av2).read_text())
+        cfg2 = external["config"]
+        point, = external["points"]
+        if (cfg2["source"] != source or not cfg2.get("lossless") or cfg2["encoder"] != "av2"
+                or point["encoder"] != "av2" or point["q"] is not None or not point.get("lossless")
+                or point["decoded_sha256"] != source["raw_sha256"] or point["bytes"] <= 0
+                or "--lossless=1" not in point["encode"]):
+            raise ValueError("expected an exact AV2 reference on the same input")
+        check_hash(point["encoded_sha256"])
+        for name in ("avmenc", "avmdec"):
+            check_hash(cfg2["binary_sha256"][name])
+        controls["av2"] = {**point, "version": cfg2["encoder_version"],
+                           "decoder_version": cfg2["decoder_version"], "tool_sha256": cfg2["binary_sha256"]}
+    if vtm:
+        external = json.loads(Path(vtm).read_text())
+        cfg2 = external["config"]
+        point, = external["points"]
+        if (cfg2["source"] != source or not cfg2.get("lossless") or cfg2["encoder"] != "vtm"
+                or point["encoder"] != "vtm" or point["q"] is not None or not point.get("lossless")
+                or point["decoded_sha256"] != source["raw_sha256"] or point["bytes"] <= 0):
+            raise ValueError("expected an exact VTM reference on the same input")
+        check_hash(point["encoded_sha256"])
+        for name in ("EncoderApp", "DecoderApp"):
+            check_hash(cfg2["binary_sha256"][name])
+        controls["vtm"] = {**point, "version": cfg2["encoder_version"],
+                           "decoder_version": cfg2["decoder_version"], "tool_sha256": cfg2["binary_sha256"],
+                           "cfg_sha256": cfg2["cfg_sha256"]}
     rows = {}
     for name, path in candidates:
         doc = read_report(Path(path))
@@ -63,11 +91,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--reference", required=True, type=Path, help="rd.py exact HEVC/AV1 report")
     parser.add_argument("--extra", required=True, type=Path, help="extra.py exact report")
+    parser.add_argument("--av2", type=Path, help="optional external.py verified AV2 exact report")
+    parser.add_argument("--vtm", type=Path, help="optional verified VTM lossless report")
     parser.add_argument("--candidate", action="append", nargs=2, required=True, metavar=("LABEL", "REPORT"))
     parser.add_argument("--hevc-version", required=True, help="version used to measure the reference")
     parser.add_argument("--aom-version", required=True, help="version used to measure the reference")
     a = parser.parse_args()
-    result = assemble(a.reference, a.extra, a.candidate, a.hevc_version, a.aom_version)
+    result = assemble(a.reference, a.extra, a.candidate, a.hevc_version, a.aom_version, a.av2, a.vtm)
     print(json.dumps(result, indent=2, allow_nan=False))
 
 

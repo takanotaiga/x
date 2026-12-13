@@ -173,3 +173,66 @@ The comparison uses `bytes`, not the larger `file_bytes`:
 
 These files remain in the local run directory. Report only metrics derived
 from an identical source, raster, frame count and sampling cadence.
+
+## Combining exact controls
+
+`exact_table.py` accepts separately measured exact reports on the same source.
+It rejects incomplete control sets, different input sampling or any decoded
+hash mismatch. Supply the linked library versions **used for that run**. The
+example below reproduces the archived first-eight comparison; add
+`--av2 /path/to/external.json` only if a verified AV2 measurement exists on
+the exact same decoded planes.
+
+```sh
+e=benchmarks/codec/evidence
+python3 benchmarks/codec/exact_table.py \
+  --reference "$e/lossless-gal2-4k-first8-thorough.json" \
+  --extra "$e/extra-exact-4k-first8.json" \
+  --candidate GAL2 "$e/lossless-gal2-4k-first8-thorough.json" \
+  --candidate GAL7 "$e/lossless-gal7-4k-first8.json" \
+  --hevc-version 4.1+1-1d117be --aom-version v3.12.1
+```
+
+## External reference CLIs: VVC and AV2
+
+`external.py` uses independent encoders and decoders, not libraries linked
+into the candidate. It stores the exact CLI argument lists with path placeholders,
+executable hashes, coded and decoded hashes, and measurements in
+`external.json`. Provide the executable directory in `$bin`. AV2 uses the
+[AOMedia reference model](https://av2.aomedia.org/), version 1.0.0, not
+libaom's AV1 encoder. VVC uses [Fraunhofer VVenC](https://github.com/fraunhoferhhi/vvenc)
+1.14.0 with explicitly 8-bit input and internal precision. The command here
+decodes with FFmpeg's VVC decoder; `--decoder reference` uses VVdeC.
+
+```sh
+# Small AV2 pilot: also use --size 256x144 --frames 8 for rd.py and extra.py.
+python3 benchmarks/codec/external.py "$demo" /tmp/av2-pilot --bin-dir "$bin" \
+  --codec av2 --size 256x144 --frames 8 --cpu-used 9 --threads 2 --lossless
+# VVenC QP 0 is lossy. Compare against the nine-frame unscaled center crop only.
+python3 benchmarks/codec/external.py "$demo" /tmp/vvc-pilot --bin-dir "$bin" \
+  --codec vvc --decoder ffmpeg --preset medium --threads 2 \
+  --frames 9 --crop 768:432:1536:864 --q 0,5,6,7,8,9,10,11,12 --vmaf-bin "$vmaf"
+```
+
+The AV2 run counts the complete OBU stream. It accepts lossless output only
+if every decoded byte matches the same raw reference. The VVenC run counts
+the entire raw VVC bitstream and refuses an unexpected pixel format; it does
+not silently convert a 10-bit output to 8-bit. A VVenC QP measurement is
+not an assessment of the exact lossless tools in the VVC specification.
+Both commands are pilots, not full 4K sequence results.
+
+## Explicit GAL9 lossy mode
+
+With a supporting codec, use `--partition` to dispatch `encode-rd` and
+require a GAL9 header with the requested dimensions, frame count and
+quantizer. This is a separate lossy run and cannot be combined with
+`--near`, `--lossless` or `--mix`. The original unflagged ladder still uses
+`encode`. To repeat the exploratory first-eight **fast** control ladder:
+
+```sh
+python3 benchmarks/codec/rd.py "$demo" /tmp/gal9-probe --xcodec ./xcodec \
+  --partition --frames 8 --profile probe --hevc 20,28,36 --aom 26,34,42 \
+  --x 20,24,32 --vmaf-bin "$vmaf"
+```
+
+Do not promote a result on these fast presets to a slow-preset comparison.

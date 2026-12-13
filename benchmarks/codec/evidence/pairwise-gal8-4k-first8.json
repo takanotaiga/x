@@ -1,0 +1,76 @@
+{
+  "mode": "encode-near-mix",
+  "raw_sha256": "c413ab4e3d130baabc2edc39754e82560691c8df7f716b76215242042cb3e501",
+  "near_profile": "slow",
+  "method": "Pairwise mean log-rate deltas. Ranges can differ by metric and control.",
+  "comparisons": {
+    "aom": {
+      "psnr": {
+        "status": "no shared interval"
+      },
+      "ssim": {
+        "status": "no shared interval"
+      },
+      "vmaf": {
+        "status": "no shared interval"
+      }
+    },
+    "hevc": {
+      "psnr": {
+        "range": [
+          53.788396,
+          56.809393
+        ],
+        "x_rate_delta_pct": -18.966311816057342
+      },
+      "ssim": {
+        "range": [
+          0.998535,
+          0.999085
+        ],
+        "x_rate_delta_pct": -22.677189860335034
+      },
+      "vmaf": {
+        "status": "no shared interval"
+      }
+    },
+    "vp9": {
+      "psnr": {
+        "range": [
+          53.788396,
+          56.8507
+        ],
+        "x_rate_delta_pct": -23.91065528838644
+      },
+      "ssim": {
+        "range": [
+          0.998535,
+          0.999032
+        ],
+        "x_rate_delta_pct": -31.3651134875575
+      },
+      "vmaf": {
+        "status": "no shared interval"
+      }
+    },
+    "x264": {
+      "psnr": {
+        "range": [
+          53.788396,
+          55.105865
+        ],
+        "x_rate_delta_pct": 7.441544591761053
+      },
+      "ssim": {
+        "range": [
+          0.998535,
+          0.998835
+        ],
+        "x_rate_delta_pct": 5.108164221697187
+      },
+      "vmaf": {
+        "status": "no shared interval"
+      }
+    }
+  }
+}

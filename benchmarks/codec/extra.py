@@ -107,7 +107,9 @@ def main():
     parser.add_argument("out", type=Path)
     parser.add_argument("--codecs", nargs="+", choices=FORMATS, default=["x264", "ffv1", "vp9"])
     parser.add_argument("--frames", type=int, help="prefix pilot; default entire source")
-    parser.add_argument("--crop", help="W:H:X:Y on even I420 coordinates")
+    geom = parser.add_mutually_exclusive_group()
+    geom.add_argument("--crop", help="W:H:X:Y on even I420 coordinates")
+    geom.add_argument("--size", help="WxH Lanczos pilot")
     parser.add_argument("--lossless", action="store_true")
     parser.add_argument("--vmaf-bin", type=Path)
     parser.add_argument("--x264", type=ladder, default="1,6,12,18,24,30")
@@ -123,7 +125,7 @@ def main():
                 parser.error(f"invalid {codec} CRF")
     out = a.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
-    source = prepare(a.input.resolve(), out, frames=a.frames, crop=a.crop)
+    source = prepare(a.input.resolve(), out, size=a.size, frames=a.frames, crop=a.crop)
     model = "vmaf_4k_v0.6.1" if (source["width"], source["height"]) == (3840, 2160) else "vmaf_v0.6.1"
     vmaf = a.vmaf_bin.resolve() if a.vmaf_bin else None
     cfg = {"source": source, "lossless": a.lossless, "vmaf_model": model if vmaf else None,
