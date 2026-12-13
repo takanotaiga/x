@@ -34,7 +34,7 @@
     "vmaf_sha256": null,
     "lossless": true
   },
-  "note": "104 native 4K frames. Direct comparison to normalized input and independently checked stream/file hashes. Full AV1 and newly requested alternative controls not complete at this checkpoint.",
+  "note": "Complete 104-frame native comparison. All three decodes were verified to the identical 1,293,926,400 I420 bytes. Encoder sizes include real bitstream headers. Broader reference codecs and ordinary lossy comparisons are separate.",
   "points": [
     {
       "encoder": "hevc",
@@ -44,6 +44,16 @@
       "decoded_sha256": "467d93f5dee7835995e4cb187fa08aa4eef907665f3f4aad1f5aa94cdcd4d4d1",
       "encode_s": 768.745567,
       "decode_s": 63.502295,
+      "lossless": true
+    },
+    {
+      "encoder": "aom",
+      "q": 0,
+      "bytes": 311712631,
+      "encoded_sha256": "b971ad0e96d8acef5dea61a9a02af78fea0f6a0d7f3c85f40a24bb6ce37b61a3",
+      "decoded_sha256": "467d93f5dee7835995e4cb187fa08aa4eef907665f3f4aad1f5aa94cdcd4d4d1",
+      "encode_s": 1251.833385,
+      "decode_s": 39.282937,
       "lossless": true
     },
     {
@@ -59,11 +69,16 @@
     }
   ],
   "comparison": {
-    "status": "partial reference coverage",
-    "missing": [
-      "aom"
-    ],
-    "x_rate_delta_vs_hevc_pct": -47.8876496404382
+    "status": "lossless",
+    "bytes": {
+      "hevc": 315012610,
+      "aom": 311712631,
+      "x": 164160475
+    },
+    "x_rate_delta_pct": {
+      "hevc": -47.8876496404382,
+      "aom": -47.33595668761976
+    }
   },
   "candidate_source_commit": "68ccb8e2a82d50ec6f84ccb8e5a3e71f4a971321"
 }

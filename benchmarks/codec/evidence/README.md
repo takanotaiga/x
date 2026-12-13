@@ -17,8 +17,9 @@ bytes than the named reference. **The first 8 frames are only a prefix test.**
 
 | Codec (record) | Frames | Preset pair | X bytes | x265 bytes | libaom bytes | vs x265 | vs libaom |
 |---|---:|---|---:|---:|---:|---:|---:|
-| [GAL2](lossless-gal2-4k-all.json) | 104 | slow | 225,061,330 | 315,012,610 | pending | -28.55% | pending |
-| [GAL1](lossless-4k-all.json) | 104 | slow | 262,309,825 | 315,012,610 | pending | -16.73% | pending |
+| [GAL4](lossless-gal4-4k-all.json) | 104 | slow | 171,705,558 | 315,012,610 | 311,712,631 | -45.49% | -44.92% |
+| [GAL2](lossless-gal2-4k-all.json) | 104 | slow | 225,061,330 | 315,012,610 | 311,712,631 | -28.55% | -27.80% |
+| [GAL1](lossless-4k-all.json) | 104 | slow | 262,309,825 | 315,012,610 | 311,712,631 | -16.73% | -15.85% |
 | [GAL2](lossless-gal2-4k-first8-thorough.json) | 8 | thorough | 17,492,553 | 24,965,706 | 25,150,569 | -29.93% | -30.45% |
 | [GAL1](lossless-4k-first8-thorough.json) | 8 | thorough | 21,321,074 | 24,965,706 | 25,150,569 | -14.60% | -15.23% |
 | [GAL2](lossless-gal2-4k-first8.json) | 8 | slow | 17,492,553 | 26,001,654 | 25,945,249 | -32.73% | -32.58% |
@@ -31,6 +32,12 @@ For GAL2 on the first eight frames, a separate Clang 19.1.7 x86-64 build
 decoded the GCC SIMD bitstream exactly **and** regenerated it byte for byte.
 It used `-O2 -DXCODEC_PORTABLE -fno-vectorize -fno-slp-vectorize -ffp-contract=off`.
 This checks those two builds, not portability to every architecture.
+
+For the additional AVC, VP9 and FFV1 controls, see the
+[five-reference exact prefix results](exact-table-4k-first8.json).
+There, GAL7 used 15,373,351 bytes versus 23,860,874 for x264 veryslow,
+34,548,316 for VP9, and 27,260,396 for FFV1. These are the same first
+eight decoded frames, not a complete-clip comparison.
 
 ## Early lossy tests (v1 only)
 
@@ -53,17 +60,19 @@ worse. VMAF is close to saturation here. Neither test is a full 4K lossy result.
 Use the [measurement protocol](../README.md) from the current checkout. Compile
 the **codec only** at the indicated revision: [v1](https://github.com/takanotaiga/x/commit/3fec95e66e0450aee63d8db7d0df627f14fc1969),
 [GAL1](https://github.com/takanotaiga/x/commit/a1c987a3f59c97680acb86d4a543599b3c9db5d4),
-[GAL2](https://github.com/takanotaiga/x/commit/e1bfa6b2e2a97f893513d41347df20e4dd6f7410).
+[GAL2](https://github.com/takanotaiga/x/commit/e1bfa6b2e2a97f893513d41347df20e4dd6f7410),
+[GAL4](https://github.com/takanotaiga/x/commit/42d3b4ef8521680fb5f5ccc460e4b2a31c002589),
+[GAL7](https://github.com/takanotaiga/x/commit/68ccb8e2a82d50ec6f84ccb8e5a3e71f4a971321).
 The original translation unit names were
-`xcodec.cpp`, `xcodec2.cpp` and `xcodec3merged.cpp`, respectively. Rebuilding
-all three source revisions locally reproduced the recorded executable hashes.
+`xcodec.cpp`, `xcodec2.cpp`, `xcodec3merged.cpp`, `gal4.cpp` and `gal7.cpp`.
+For GAL7, add `--mix` to `--lossless`. Earlier versions use plain `--lossless`.
 Use fresh output directories. For example, from the repository root:
 
 ```sh
 work=$(mktemp -d)
-git archive e1bfa6b2e codec/xcodec.cpp codec/global_motion.h | tar -x -C "$work"
-mv "$work/codec/xcodec.cpp" "$work/codec/xcodec3merged.cpp"
-g++ -std=c++20 -O3 -march=native -ffp-contract=off "$work/codec/xcodec3merged.cpp" -o "$work/xcodec"
+git archive 42d3b4ef8 codec/xcodec.cpp codec/global_motion.h | tar -x -C "$work"
+mv "$work/codec/xcodec.cpp" "$work/codec/gal4.cpp"
+g++ -std=c++20 -O3 -march=native -ffp-contract=off "$work/codec/gal4.cpp" -o "$work/xcodec"
 python3 benchmarks/codec/rd.py "$demo" "$work/run" --xcodec "$work/xcodec" --lossless --profile slow
 python3 benchmarks/codec/combine.py "$work/run"
 ```

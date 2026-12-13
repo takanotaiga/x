@@ -35,7 +35,7 @@
     "lossless": true
   },
   "codec_sha256": "723315de77790472829f79e68dfccdab7f6791ff8931ffd31426f68d90634882",
-  "note": "GAL2 Q0; all 104 native frames. Encoded from byte-identical I420; independent re-decode against sanitized video. Timings are informational (shared CPU). Native AV1 reference pending; cannot yet compare to AV1. Source metadata references the final video-only remux. Re-decoding it independently reproduced every input byte (raw_sha256) and sample time used by these encodes.",
+  "note": "GAL2 Q0; all 104 native frames. Encoded from byte-identical I420; independent re-decode against sanitized video. Timings are informational (shared CPU). Source metadata references the final video-only remux. Re-decoding it independently reproduced every input byte (raw_sha256) and sample time used by these encodes.",
   "points": [
     {
       "encoder": "hevc",
@@ -45,6 +45,16 @@
       "decoded_sha256": "467d93f5dee7835995e4cb187fa08aa4eef907665f3f4aad1f5aa94cdcd4d4d1",
       "encode_s": 768.745567,
       "decode_s": 63.502295,
+      "lossless": true
+    },
+    {
+      "encoder": "aom",
+      "q": 0,
+      "bytes": 311712631,
+      "encoded_sha256": "b971ad0e96d8acef5dea61a9a02af78fea0f6a0d7f3c85f40a24bb6ce37b61a3",
+      "decoded_sha256": "467d93f5dee7835995e4cb187fa08aa4eef907665f3f4aad1f5aa94cdcd4d4d1",
+      "encode_s": 1251.833385,
+      "decode_s": 39.282937,
       "lossless": true
     },
     {
@@ -59,10 +69,16 @@
     }
   ],
   "comparison": {
-    "status": "incomplete",
-    "missing": [
-      "aom"
-    ]
+    "status": "lossless",
+    "bytes": {
+      "hevc": 315012610,
+      "aom": 311712631,
+      "x": 225061330
+    },
+    "x_rate_delta_pct": {
+      "hevc": -28.554818805507498,
+      "aom": -27.798456777967395
+    }
   },
   "candidate_source_commit": "e1bfa6b2e2a97f893513d41347df20e4dd6f7410"
 }
