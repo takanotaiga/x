@@ -1,0 +1,57 @@
+name: Trusted-finite exact binary32 holdout
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/trusted32-holdout.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  trusted-finite:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        isa: [native, avx2]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Compare exact methods with the same finite-sites precondition
+        shell: bash
+        env:
+          ISA: ${{ matrix.isa }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/trusted-timing"
+          mkdir -p "$out"
+          { lscpu; c++ --version; git rev-parse HEAD; } > "$out/environment.txt"
+          cpu=$(awk '/Cpus_allowed_list/ {split($2, a, /[,-]/); print a[1]}' /proc/self/status)
+          cd nearest_neighbor/oneshot
+          args=(-march=native)
+          if [[ "$ISA" == avx2 ]]; then
+            if ! grep -qw avx2 /proc/cpuinfo; then
+              echo 'Skipped: AVX2 unavailable' | tee "$out/skipped.txt"
+              exit 0
+            fi
+            args=(-march=x86-64-v3 -mno-avx512f)
+          fi
+          c++ -std=c++20 -O3 -ffp-contract=off "${args[@]}" -Wall -Wextra -Werror trusted32.cpp -o trusted32
+          taskset -c "$cpu" ./trusted32 | tee "$out/correctness.txt"
+          mkdir "$out/trials"
+          { echo "Affinity: $cpu"; g++ --version; sha256sum trusted32; } > "$out/trials/host.txt"
+          for seed in 305711 681893 817049; do
+            for n in 262144 1000003; do
+              taskset -c "$cpu" ./trusted32 "$n" 7 "$seed" > "$out/trials/n${n}_s${seed}.csv"
+            done
+          done
+          python3 -B trusted32_report.py --campaign "$out"/trials/*.csv | tee "$out/summary.md"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: trusted32-${{ matrix.isa }}
+          path: ${{ runner.temp }}/trusted-timing/
+          if-no-files-found: error
