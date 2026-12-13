@@ -1,5 +1,6 @@
 #include "one_shot.hpp"
 #include "raw_scan.hpp"
+#include "raw_pairs.hpp"
 #include "box_tree.hpp"
 #include "data.hpp"
 #include <atomic>
@@ -77,13 +78,17 @@ Hit partial(const std::vector<Point>& p,Point q,stream::Stats* s=nullptr) {
     }
     return h;
 }
-enum class Direct {Window,Raw,Prefetch,Partial};
+enum class Direct {Window,Raw,Prefetch,Partial,Pairs,PairsPF};
 template<Direct mode>
 Sample direct(const std::vector<Point>& p,Input block) {
     auto solve=[&](Point q) {
         if constexpr(mode==Direct::Window) return stream::nearest(p,q);
         if constexpr(mode==Direct::Raw) return raw::full(p,q);
         if constexpr(mode==Direct::Prefetch) return raw::scan<true>(p,q);
+#if defined(__AVX2__) && !defined(__AVX512F__)
+        if constexpr(mode==Direct::Pairs) return raw::pairs<false>(p,q);
+        if constexpr(mode==Direct::PairsPF) return raw::pairs<true>(p,q);
+#endif
         return partial<false>(p,q);
     };
     Sample v;
@@ -100,7 +105,7 @@ Sample direct(const std::vector<Point>& p,Input block) {
     v.warm_cpu=1e9*(std::clock()-wc)/CLOCKS_PER_SEC/block.count;
     v.warm=ns(a,b)/block.count;
     v.read=p.size();
-    if constexpr(mode==Direct::Raw||mode==Direct::Prefetch) v.full=p.size();
+    if constexpr(mode!=Direct::Window&&mode!=Direct::Partial) v.full=p.size();
     else {
         stream::Stats stats;
         const auto hit=mode==Direct::Window?stream::nearest(p,block.first,&stats):
@@ -124,6 +129,10 @@ void bench(u32 n,u32 rounds,u64 seed,std::string_view law,bool raw_only) {
     methods.push_back({"raw",[&](Input b){return direct<Direct::Raw>(p,b);}});
     methods.push_back({"raw-pf",[&](Input b){return direct<Direct::Prefetch>(p,b);}});
     methods.push_back({"partial",[&](Input b){return direct<Direct::Partial>(p,b);}});
+#if defined(__AVX2__) && !defined(__AVX512F__)
+    methods.push_back({"pairs",[&](Input b){return direct<Direct::Pairs>(p,b);}});
+    methods.push_back({"pairs-pf",[&](Input b){return direct<Direct::PairsPF>(p,b);}});
+#endif
     if(!raw_only) {
         for(u32 leaf:{8,16,32,64,128,256})
             methods.push_back({"kd"+std::to_string(leaf),[&,leaf](Input b){

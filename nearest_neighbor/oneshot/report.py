@@ -35,6 +35,8 @@ def report(runs, metric):
         def value(name, column=metric):
             return median(float(x[column]) for x in methods[name].values())
         base = ["raw", "raw-pf", "partial"]
+        if "pairs" in methods:
+            base += ["pairs", "pairs-pf"]
         best = min(base, key=value)
         w = value("window")
         values = {"window": w, "best_raw": value(best), "ratio": value(best)/w,

@@ -1,5 +1,6 @@
 #include "one_shot.hpp"
 #include "raw_scan.hpp"
+#include "raw_pairs.hpp"
 #include "box_tree.hpp"
 #include "data.hpp"
 #include <iostream>
@@ -14,6 +15,9 @@ void compare(const std::vector<Point>& p,const std::vector<Point>& queries) {
         stream::Stats s;
         if(stream::nearest(p,q)!=truth || stream::nearest(p,q,&s)!=truth ||
            raw::full(p,q)!=truth || raw::scan<true>(p,q)!=truth ||
+#if defined(__AVX2__) && !defined(__AVX512F__)
+           raw::pairs<false>(p,q)!=truth || raw::pairs<true>(p,q)!=truth ||
+#endif
            a.nearest(q)!=truth || b.nearest(q)!=truth ||
            s.read!=p.size() || s.exact>p.size())
             throw std::runtime_error("wrong distance, ID or count at check "+std::to_string(checks));
@@ -93,6 +97,10 @@ int main() try {
             must_reject([&]{return stream::nearest(p,Point{});});
             must_reject([&]{return raw::full(p,Point{});});
             must_reject([&]{return raw::scan<true>(p,Point{});});
+#if defined(__AVX2__) && !defined(__AVX512F__)
+            must_reject([&]{return raw::pairs<false>(p,Point{});});
+            must_reject([&]{return raw::pairs<true>(p,Point{});});
+#endif
         }
     }
     must_reject([&]{return stream::nearest(edge,{0,0,upper+1});});
