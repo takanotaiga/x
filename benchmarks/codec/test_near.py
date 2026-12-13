@@ -77,6 +77,47 @@ class TestNear(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "partition search"):
                 encode_command("x", 24, *args, partition=True, **{flag: True})
 
+    def test_compact_is_explicit_and_exact(self):
+        meta = {"width": 64, "height": 64, "fps": "30/1", "frames": 8}
+        args = (meta, "in", "out", "slow", "codec")
+        self.assertEqual(encode_command("x", 0, *args, lossless=True, compact=True)[1], "encode-compact")
+        with self.assertRaisesRegex(ValueError, "compact requires"):
+            encode_command("x", 1, *args, compact=True)
+        with self.assertRaisesRegex(ValueError, "compact requires"):
+            encode_command("x", 0, *args, lossless=True, mix=True, compact=True)
+
+    def test_best_selects_only_lossless_bitstreams(self):
+        meta = {"width": 64, "height": 64, "fps": "30/1", "frames": 8}
+        args = (meta, "in", "out", "slow", "codec")
+        self.assertEqual(encode_command("x", 0, *args, lossless=True, best=True)[1], "encode-best")
+        with self.assertRaisesRegex(ValueError, "best requires"):
+            encode_command("x", 1, *args, best=True)
+        for flag in ("mix", "near", "compact", "partition"):
+            with self.assertRaisesRegex(ValueError, "best requires"):
+                encode_command("x", 0, *args, best=True, lossless=True, **{flag: True})
+        with tempfile.TemporaryDirectory() as tmp:
+            report = Path(tmp) / "report.json"
+            src = {"raw_sha256": "0" * 64, "source_sha256": "1" * 64, "width": 16, "height": 16, "frames": 1}
+            cfg = {"source": src, "profile": "slow", "presets": ["slow", 3], "lossless": True,
+                   "x_mode": "encode-best", "vmaf_model": None}
+            point = {"encoder": "x", "bytes": 100, "q": 0, "encoded_sha256": "2" * 64,
+                     "decoded_sha256": "0" * 64, "lossless": True, "selected_version": 10}
+            data = {"config": cfg, "codec_sha256": "4" * 64, "points": [point]}
+            report.write_text(json.dumps(data))
+            self.assertEqual(combine([report])["points"][0]["selected_version"], 10)
+            point["selected_version"] = 9
+            report.write_text(json.dumps(data))
+            with self.assertRaisesRegex(ValueError, "selection"):
+                combine([report])
+
+    def test_superblock_mode_is_explicit_and_separate(self):
+        meta = {"width": 64, "height": 64, "fps": "30/1", "frames": 8}
+        args = (meta, "in", "out", "slow", "codec")
+        self.assertEqual(encode_command("x", 24, *args, superblock=True)[1], "encode-super")
+        for flag in ("lossless", "near", "mix", "partition", "compact", "best"):
+            with self.assertRaisesRegex(ValueError, "superblock search"):
+                encode_command("x", 24, *args, superblock=True, **{flag: True})
+
     def test_bound_and_flags(self):
         self.assertTrue(valid_quantizer("x", 16, near=True))
         self.assertFalse(valid_quantizer("x", 17, near=True))

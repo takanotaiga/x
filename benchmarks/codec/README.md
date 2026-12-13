@@ -256,3 +256,76 @@ of lookahead, not the default three threads and 35 frames. The lag override
 is explicit in the run configuration; never merge such a run with the default
 reference settings. The native 104-frame lossless control uses the original
 35-frame setting.
+
+## Compact exact profile
+
+`--lossless --compact` explicitly selects GAL10 (`encode-compact`) and
+verifies its header and decoded SHA-256. Do not combine it with `--mix` or
+a lossy mode. The small AV2/VTM pilot uses `--frames 8 --size 256x144`, not
+a native crop. GAL10 was tuned on this pilot; its small advantage there
+is not an independent validation or an estimate for the full clip.
+
+```sh
+python3 benchmarks/codec/rd.py "$demo" /tmp/compact-pilot --xcodec ./xcodec \
+  --only x --lossless --compact --frames 8 --size 256x144 --profile thorough
+```
+
+### Whole-stream exact search and VVC controls
+
+Use `--lossless --best` instead of `--lossless --compact` for whole-stream
+mode selection. The benchmark calls `encode-best` and records the bitstream's
+actual `selected_version` on the measured point. It rejects non-lossless
+versions, a mismatched header or a decoded hash that differs from the source.
+This search costs multiple full encodes; it is not a new decoder profile.
+
+The 256×144 pilot includes two VTM 24.0 lossless configurations. Keep them
+separate: pass the low-delay report to `exact_table.py --vtm` and the
+random-access report to `--vtm-ra`. With these controls, the initial GAL10
+bitstream loses to random access by 21 bytes. The later `encode-best` search
+selects a different GAL10 predictor and beats random access by 1,051 bytes.
+Both modes were developed on this pilot. This is not evidence for general
+superiority over VVC or AV2.
+
+### A measured point versus separately configured controls
+
+Use `target.py` instead of `combine.py` for one measured lossy X point and
+controls that used different encoder settings. Each encoder's settings are
+kept separate. Source, interval, pixel normalization and VMAF build must be
+identical. The checker will not splice multiple profiles for one encoder,
+or extrapolate a score outside a measured frontier.
+
+```sh
+python3 benchmarks/codec/rd.py "$demo" /tmp/gal9-104 --only x --partition \
+  --xcodec ./xcodec --x 24 --profile slow --single-thread --vmaf-bin "$vmaf"
+python3 benchmarks/codec/rd.py "$demo" /tmp/hevc-104 --only hevc \
+  --hevc 28 --profile slow --vmaf-bin "$vmaf"
+python3 benchmarks/codec/rd.py "$demo" /tmp/aom-104 --only aom \
+  --aom 34 --profile slow --single-thread --aom-lag 16 --vmaf-bin "$vmaf"
+python3 benchmarks/codec/target.py /tmp/gal9-104 /tmp/hevc-104 /tmp/aom-104
+```
+
+An exact score match uses measured bytes. A bracketed score uses piecewise
+linear interpolation in log bytes on the control frontier; each metric may
+give a different answer. An unbracketed target has no estimated rate. A
+dominance label, in contrast, always compares two *measured* operating points.
+It requires no more bytes and no worse aggregate PSNR, SSIM or enabled VMAF,
+with at least one strict improvement. A single point does not establish an
+interval-wide rate advantage.
+
+## Explicit GAL11 lossy mode
+
+For a GAL11 encoder, replace `--partition` with `--super` to require
+`encode-super`. The benchmark checks the GAL11 header version, geometry,
+frame count and Q before measuring the decoded bytes. It will not accept
+another lossy profile, a bounded-error stream or a lossless stream in its
+place. Reproduce the native first-eight exploratory operating point with:
+
+```sh
+python3 benchmarks/codec/rd.py "$demo" /tmp/gal11-probe --xcodec ./xcodec \
+  --super --frames 8 --profile probe --hevc 20,28,36 --aom 26,34,42 \
+  --x 24 --vmaf-bin "$vmaf"
+python3 benchmarks/codec/target.py /tmp/gal11-probe
+```
+
+This tests one measured GAL11 point against the **fast** control ladders,
+not a shared quality interval or a slower reference profile.

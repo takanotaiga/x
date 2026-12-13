@@ -1,0 +1,62 @@
+{
+  "config": {
+    "source": {
+      "source_sha256": "2f2dadc34dd92d66dfad60d207edbb9f2924fa2002c5cd400fa7e644d9bcb2fd",
+      "stream": {
+        "codec_name": "h264",
+        "width": 3840,
+        "height": 2160,
+        "pix_fmt": "yuv420p",
+        "color_range": "tv",
+        "color_space": "bt709",
+        "r_frame_rate": "30/1",
+        "avg_frame_rate": "30/1",
+        "time_base": "1/90000",
+        "nb_frames": "104"
+      },
+      "width": 256,
+      "height": 144,
+      "frames": 8,
+      "fps": "30/1",
+      "filter": "scale=256:144:flags=lanczos,format=yuv420p",
+      "native_full_clip": false,
+      "first_timestamp": 0,
+      "pts_step": 3000,
+      "ffmpeg": "ffmpeg version 7.1.6-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers",
+      "raw_sha256": "c5e656d5b95566d402368818292b4176fb9b63f257452f35de76d6e5e9e8b1e4"
+    },
+    "profile": "thorough",
+    "presets": [
+      "veryslow",
+      1
+    ],
+    "vmaf_model": null,
+    "vmaf_sha256": null,
+    "lossless": true,
+    "x_mode": "encode-compact",
+    "x_version": 10
+  },
+  "codec_sha256": "2bd471e28730d46dc90c0326a85e051ac0e3bdabc4b7923cd69e2b9e8282d3e4",
+  "points": [
+    {
+      "encoder": "x",
+      "q": 0,
+      "bytes": 166693,
+      "encoded_sha256": "ce077905e44f3c72a046cf4da9cef6c8cdcc53ece2845bd2a6429fb9f152f8a0",
+      "decoded_sha256": "c5e656d5b95566d402368818292b4176fb9b63f257452f35de76d6e5e9e8b1e4",
+      "encode_s": 1.772852,
+      "decode_s": 0.120987,
+      "lossless": true
+    }
+  ],
+  "comparison": {
+    "status": "incomplete",
+    "missing": [
+      "hevc",
+      "aom"
+    ]
+  },
+  "cpp_sha256": "60a439f9e3ab9e38cac376ab74a726cb6c2da34aab9ec1db6e4ead324907b6e4",
+  "global_motion_sha256": "c9adb885194a6e01ea89edae27f2df3b5ae33be1e45707bfba8792403987f1b3",
+  "candidate_source_commit": "2f30d28ad7257e4425dc564c6a973f553ea1165c"
+}

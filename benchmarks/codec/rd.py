@@ -92,10 +92,24 @@ def raw_input(meta, path):
             "-framerate", meta["fps"], "-i", path]
 
 
-EXPLICIT_VERSIONS = {"encode-near": 6, "encode-mix": 7, "encode-near-mix": 8, "encode-rd": 9}
+BEST_VERSIONS = (1, 2, 4, 7, 10)
+EXPLICIT_VERSIONS = {"encode-near": 6, "encode-mix": 7, "encode-near-mix": 8, "encode-rd": 9, "encode-compact": 10,
+                     "encode-super": 11}
 
 
-def x_mode(lossless, near, mix, partition=False):
+def x_mode(lossless, near, mix, partition=False, compact=False, best=False, superblock=False):
+    if superblock:
+        if lossless or near or mix or partition or compact or best:
+            raise ValueError("superblock search is a separate lossy mode")
+        return "encode-super"
+    if best:
+        if not lossless or near or mix or partition or compact:
+            raise ValueError("best requires plain --lossless")
+        return "encode-best"
+    if compact:
+        if not lossless or near or mix or partition:
+            raise ValueError("compact requires plain --lossless")
+        return "encode-compact"
     if partition:
         if lossless or near or mix:
             raise ValueError("partition search is a separate lossy mode")
@@ -106,9 +120,10 @@ def x_mode(lossless, near, mix, partition=False):
 
 
 def encode_command(c, q, meta, raw, bitstream, profile, codec, lossless=False, *,
-                   near=False, single_thread=False, mix=False, partition=False, aom_lag=35):
+                   near=False, single_thread=False, mix=False, partition=False, compact=False, best=False, superblock=False,
+                   aom_lag=35):
     if c == "x":
-        mode = x_mode(lossless, near, mix, partition)
+        mode = x_mode(lossless, near, mix, partition, compact, best, superblock)
         return [codec, mode, raw, bitstream, meta["width"], meta["height"], meta["frames"], q]
     slow, speed = PROFILES[profile]
     if c == "hevc":
@@ -156,15 +171,19 @@ def quality(meta, raw, decoded, vmaf, model, single_thread=False):
 
 
 def measure(c, q, meta, raw, bitstream, codec, vmaf, model, seconds, lossless=False, *,
-            near=False, single_thread=False, mix=False, partition=False):
+            near=False, single_thread=False, mix=False, partition=False, compact=False, best=False, superblock=False):
     with tempfile.TemporaryDirectory(dir=raw.parent) as tmp:
         decoded = Path(tmp) / "decoded.yuv"
         if c == "x":
-            if near or mix or partition:
+            if near or mix or partition or compact or best or superblock:
                 from near_audit import read_header
-                version = EXPLICIT_VERSIONS[x_mode(lossless, near, mix, partition)]
+                mode = x_mode(lossless, near, mix, partition, compact, best, superblock)
+                header = read_header(bitstream)
+                version = header[0] if best else EXPLICIT_VERSIONS[mode]
+                if best and version not in BEST_VERSIONS:
+                    raise ValueError("unexpected GAL profile selected by best")
                 geometry = meta["width"], meta["height"], meta["frames"], q
-                if read_header(bitstream) != (version, *geometry):
+                if header != (version, *geometry):
                     raise ValueError("GAL header does not match requested mode, dimensions or bound")
             command = [codec, "decode", bitstream, decoded]
         else:
@@ -180,6 +199,8 @@ def measure(c, q, meta, raw, bitstream, codec, vmaf, model, seconds, lossless=Fa
             if decoded_sha != meta["raw_sha256"]:
                 raise ValueError(f"{c} did not reconstruct all input bytes")
             scores = {"lossless": True}
+            if c == "x" and best:
+                scores["selected_version"] = version
         else:
             scores = quality(meta, raw, decoded, vmaf, model, single_thread)
             if near and c == "x":
@@ -230,11 +251,18 @@ def main():
     mode.add_argument("--lossless", action="store_true", help="ignore ladders and require the exact raw hash")
     mode.add_argument("--near", action="store_true", help="encode-near with X bounds 1..16; default 1,2")
     mode.add_argument("--partition", action="store_true", help="GAL9 lossy partition search (encode-rd)")
+    mode.add_argument("--super", dest="superblock", action="store_true", help="GAL11 lossy superblocks (encode-super)")
+    p.add_argument("--best", action="store_true", help="compare whole-stream profiles with --lossless")
+    p.add_argument("--compact", action="store_true", help="select GAL10 with --lossless")
     p.add_argument("--mix", action="store_true", help="use GAL7 (--lossless) or GAL8 (--near)")
     p.add_argument("--single-thread", action="store_true", help="one thread for x265, libaom and VMAF")
     p.add_argument("--aom-lag", type=int, choices=(16, 35), default=35, help="AV1 lookahead in frames")
     p.add_argument("--vmaf-bin", type=Path, help="optional Netflix VMAF CLI with built-in models")
     args = p.parse_args()
+    if args.best and (not args.lossless or args.mix or args.compact):
+        p.error("--best requires plain --lossless")
+    if args.compact and (not args.lossless or args.mix):
+        p.error("--compact requires plain --lossless")
     if args.mix and not (args.lossless or args.near):
         p.error("--mix requires --lossless or --near")
     if args.x is None:
@@ -257,10 +285,11 @@ def main():
               "vmaf_model": model if vmaf else None, "vmaf_sha256": sha(vmaf) if vmaf else None}
     if args.lossless:
         config["lossless"] = True
-    if args.near or args.mix or args.partition:
-        config["x_mode"] = x_mode(args.lossless, args.near, args.mix, args.partition)
-    if args.mix or args.partition:
-        config["x_version"] = EXPLICIT_VERSIONS[config["x_mode"]]
+    mode_flags = {k: getattr(args, k) for k in ("near", "mix", "partition", "compact", "best", "superblock")}
+    if any(mode_flags.values()):
+        config["x_mode"] = x_mode(args.lossless, **mode_flags)
+        if config["x_mode"] not in ("encode-near", "encode-best"):
+            config["x_version"] = EXPLICIT_VERSIONS[config["x_mode"]]
     if args.single_thread:
         config["single_thread"] = True
     if args.aom_lag != 35:
@@ -273,8 +302,7 @@ def main():
         digest = sha(codec)
         if result.setdefault("codec_sha256", digest) != digest:
             p.error("different X executable; choose a fresh output directory")
-    mode_flags = {"near": args.near, "single_thread": args.single_thread,
-                  "mix": args.mix, "partition": args.partition}
+    mode_flags["single_thread"] = args.single_thread
     for c in args.only:
         for q in ([0] if args.lossless else getattr(args, c)):
             tag = f"{c}-{q}"

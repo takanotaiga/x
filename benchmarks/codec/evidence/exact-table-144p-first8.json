@@ -246,6 +246,7 @@
       "decode_s": 0.302606,
       "lossless": true,
       "version": "24.0",
+      "preset": "lowdelay_vtm + lossless",
       "decoder_version": "24.0",
       "tool_sha256": {
         "EncoderApp": "02c3f40102dfbbbf97d4ac97e19b7051178f5d82f43438d68ec4a1cd323cb336",
@@ -253,6 +254,60 @@
       },
       "cfg_sha256": {
         "encoder_lowdelay_vtm.cfg": "ee8b7aa309d76245ad746b32011d84f921fa9f3fce9999accd8aaf93c6cb351e",
+        "lossless/lossless.cfg": "cdee9a4d4be234b9a3570448b6eca6517c20ff453775ffb6d547b2a152c0cfc3"
+      }
+    },
+    "vtm_ra": {
+      "encoder": "vtm",
+      "q": null,
+      "bytes": 166672,
+      "encode": [
+        "EncoderApp",
+        "-c",
+        "encoder_randomaccess_vtm.cfg",
+        "-c",
+        "lossless/lossless.cfg",
+        "--InputBitDepth=8",
+        "--InternalBitDepth=8",
+        "--OutputBitDepth=8",
+        "--InputChromaFormat=420",
+        "--TemporalFilter=0",
+        "-wdt",
+        "256",
+        "-hgt",
+        "144",
+        "-fr",
+        "30",
+        "-f",
+        "8",
+        "-i",
+        "INPUT",
+        "-b",
+        "STREAM",
+        "-o",
+        "RECON"
+      ],
+      "decode": [
+        "DecoderApp",
+        "-b",
+        "STREAM",
+        "-o",
+        "OUTPUT"
+      ],
+      "encoded_sha256": "621b9c7e814643d624b4f63f6c3e1c9c4ae8ffabd92158a01bee2dd5d7bd3a81",
+      "decoded_sha256": "c5e656d5b95566d402368818292b4176fb9b63f257452f35de76d6e5e9e8b1e4",
+      "encode_s": 105.092731,
+      "decode_s": 0.39887,
+      "lossless": true,
+      "version": "24.0",
+      "preset": "randomaccess_vtm + lossless",
+      "decoder_version": "24.0",
+      "tool_sha256": {
+        "EncoderApp": "02c3f40102dfbbbf97d4ac97e19b7051178f5d82f43438d68ec4a1cd323cb336",
+        "DecoderApp": "059abb77aaa2beb2711f1538398784aeaea7e4f189484c91ce7f5ea11cb1b1d1"
+      },
+      "cfg_sha256": {
+        "encoder_randomaccess_vtm.cfg": "307997f4a503154d769e230a1d7ea97f4b7eeb9b7b1c9d9fa4bc92f0f0c5d8f7",
         "lossless/lossless.cfg": "cdee9a4d4be234b9a3570448b6eca6517c20ff453775ffb6d547b2a152c0cfc3"
       }
     }
@@ -276,10 +331,10 @@
         "ffv1": -33.66777689555256,
         "vp9": 4.546316411053741,
         "av2": 13.796702519105587,
-        "vtm": 15.565097102204328
+        "vtm": 15.565097102204328,
+        "vtm_ra": 15.784894883363743
       },
-      "source_commit": "a1c987a3f59c97680acb86d4a543599b3c9db5d4",
-      "candidate_source_commit": "a1c987a3f59c97680acb86d4a543599b3c9db5d4"
+      "source_commit": "a1c987a3f59c97680acb86d4a543599b3c9db5d4"
     },
     "GAL2": {
       "encoder": "x",
@@ -299,10 +354,10 @@
         "ffv1": -34.1868003066019,
         "vp9": 3.7282828337549923,
         "av2": 12.906288329087644,
-        "vtm": 14.660845923983024
+        "vtm": 14.660845923983024,
+        "vtm_ra": 14.878923874436012
       },
-      "source_commit": "e1bfa6b2e2a97f893513d41347df20e4dd6f7410",
-      "candidate_source_commit": "e1bfa6b2e2a97f893513d41347df20e4dd6f7410"
+      "source_commit": "e1bfa6b2e2a97f893513d41347df20e4dd6f7410"
     },
     "GAL4": {
       "encoder": "x",
@@ -322,10 +377,10 @@
         "ffv1": -34.826470881411744,
         "vp9": 2.720097080541084,
         "av2": 11.808897065760915,
-        "vtm": 13.546401259963226
+        "vtm": 13.546401259963226,
+        "vtm_ra": 13.762359604492659
       },
-      "source_commit": "42d3b4ef8521680fb5f5ccc460e4b2a31c002589",
-      "candidate_source_commit": "42d3b4ef8521680fb5f5ccc460e4b2a31c002589"
+      "source_commit": "42d3b4ef8521680fb5f5ccc460e4b2a31c002589"
     },
     "GAL7": {
       "encoder": "x",
@@ -345,11 +400,64 @@
         "ffv1": -35.801959914893914,
         "vp9": 1.1826273504921714,
         "av2": 10.13539013114444,
-        "vtm": 11.846888118379063
+        "vtm": 11.846888118379063,
+        "vtm_ra": 12.059614092349037
       },
-      "source_commit": "68ccb8e2a82d50ec6f84ccb8e5a3e71f4a971321",
-      "candidate_source_commit": "68ccb8e2a82d50ec6f84ccb8e5a3e71f4a971321"
+      "x_version": 7,
+      "source_commit": "68ccb8e2a82d50ec6f84ccb8e5a3e71f4a971321"
+    },
+    "GAL10": {
+      "encoder": "x",
+      "q": 0,
+      "bytes": 166693,
+      "encoded_sha256": "ce077905e44f3c72a046cf4da9cef6c8cdcc53ece2845bd2a6429fb9f152f8a0",
+      "decoded_sha256": "c5e656d5b95566d402368818292b4176fb9b63f257452f35de76d6e5e9e8b1e4",
+      "encode_s": 1.772852,
+      "decode_s": 0.120987,
+      "lossless": true,
+      "codec_sha256": "2bd471e28730d46dc90c0326a85e051ac0e3bdabc4b7923cd69e2b9e8282d3e4",
+      "x_mode": "encode-compact",
+      "x_rate_delta_pct": {
+        "hevc": -5.529611788041944,
+        "aom": -8.732883275022862,
+        "x264": -12.435518947711255,
+        "ffv1": -42.703596385397226,
+        "vp9": -9.695052251217573,
+        "av2": -1.7047598830078337,
+        "vtm": -0.17725718460497308,
+        "vtm_ra": 0.012599596812901126
+      },
+      "cpp_sha256": "60a439f9e3ab9e38cac376ab74a726cb6c2da34aab9ec1db6e4ead324907b6e4",
+      "global_motion_sha256": "c9adb885194a6e01ea89edae27f2df3b5ae33be1e45707bfba8792403987f1b3",
+      "x_version": 10,
+      "candidate_source_commit": "2f30d28ad7257e4425dc564c6a973f553ea1165c"
+    },
+    "best": {
+      "encoder": "x",
+      "q": 0,
+      "bytes": 165621,
+      "encoded_sha256": "51082b0121cb1c6ba01c3b5a0c72c2344284250f00d8b1656fd64f56eb47e18e",
+      "decoded_sha256": "c5e656d5b95566d402368818292b4176fb9b63f257452f35de76d6e5e9e8b1e4",
+      "encode_s": 4.486058,
+      "decode_s": 0.186836,
+      "lossless": true,
+      "selected_version": 10,
+      "codec_sha256": "d12b32dbbbc05f0d7e9197aaa6fb2e994f63977dcd4486c9f6c4a48c8d1f15d2",
+      "x_mode": "encode-best",
+      "x_rate_delta_pct": {
+        "hevc": -6.137149334088976,
+        "aom": -9.319820633695242,
+        "x264": -12.998644715968188,
+        "ffv1": -43.07206863483094,
+        "vp9": -10.275801916690597,
+        "av2": -2.3368949900934077,
+        "vtm": -0.819215636958126,
+        "vtm_ra": -0.6305798214457092
+      },
+      "cpp_sha256": "ea3fc6e65c4636ce7e58d0bca0d4a47175dcbc7deb2ba8a6693379f723dcc1ed",
+      "global_motion_sha256": "c9adb885194a6e01ea89edae27f2df3b5ae33be1e45707bfba8792403987f1b3",
+      "candidate_source_commit": "ed57c86b55a918714f5bf0eac7ffe2d2dfb3e80f"
     }
   },
-  "note": "Scaled pilot only: first eight frames independently extracted at 256x144 Lanczos. This is not a 4K result. Identical decoded I420 SHA-256 for every point. Negative means fewer compressed bytes. X uses the named version independently of reference presets. All size calculations include the required codec headers but not IVF or Matroska mux overhead. Timings are informational."
+  "note": "GAL10 was developed using this small pilot. Initial GAL10 is 296 bytes smaller than VTM low delay but 21 bytes larger than VTM random access; best uses the GAL10 gradient search and is 1,051 bytes smaller than VTM random access. This is not an independent holdout. Scaled pilot only: first eight frames independently extracted at 256x144 Lanczos. This is not a 4K result. Identical decoded I420 SHA-256 for every point. Negative means fewer compressed bytes. X uses the named version independently of reference presets. All size calculations include the required codec headers but not IVF or Matroska mux overhead. Timings are informational."
 }

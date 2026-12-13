@@ -1,0 +1,133 @@
+{
+  "source": {
+    "source_sha256": "2f2dadc34dd92d66dfad60d207edbb9f2924fa2002c5cd400fa7e644d9bcb2fd",
+    "stream": {
+      "codec_name": "h264",
+      "width": 3840,
+      "height": 2160,
+      "pix_fmt": "yuv420p",
+      "color_range": "tv",
+      "color_space": "bt709",
+      "r_frame_rate": "30/1",
+      "avg_frame_rate": "30/1",
+      "time_base": "1/90000",
+      "nb_frames": "104"
+    },
+    "width": 3840,
+    "height": 2160,
+    "frames": 104,
+    "fps": "30/1",
+    "filter": "format=yuv420p",
+    "native_full_clip": true,
+    "first_timestamp": 0,
+    "pts_step": 3000,
+    "ffmpeg": "ffmpeg version 7.1.6-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers",
+    "raw_sha256": "467d93f5dee7835995e4cb187fa08aa4eef907665f3f4aad1f5aa94cdcd4d4d1"
+  },
+  "vmaf_model": "vmaf_4k_v0.6.1",
+  "vmaf_sha256": "55e2eeff3ecefe8585467afc215d25ab27dcba109bc03f65e71a77ea4e634cdd",
+  "runs": {
+    "x": {
+      "config": {
+        "profile": "slow",
+        "presets": [
+          "slow",
+          3
+        ],
+        "x_mode": "encode-rd",
+        "x_version": 9,
+        "single_thread": true,
+        "codec_sha256": "90e7dcc8483b62fddb4e797405808c853c5d69ac81faf49fa0200591da9241c5",
+        "cpp_sha256": "d695445cdfa713615a4d6b0a21e9e36f654356d1aeecea57775d574af4304892",
+        "global_motion_sha256": "c9adb885194a6e01ea89edae27f2df3b5ae33be1e45707bfba8792403987f1b3",
+        "candidate_source_commit": "6de07c7d98fa088406ba70b3e924183d28cee946"
+      },
+      "points": [
+        {
+          "encoder": "x",
+          "q": 24,
+          "bytes": 10042145,
+          "encoded_sha256": "0d74cc444f6421d33b42cc183507115f4a359e1e5af82b26462d83e8d1efca27",
+          "decoded_sha256": "69b7d826721428a878514c5749b0d3546934caa6e97f29a52f3167e4ed9ad3db",
+          "encode_s": 600.15,
+          "decode_s": 59.731252,
+          "psnr_y": 38.227181,
+          "psnr": 39.622877,
+          "ssim_y": 0.967163,
+          "ssim": 0.972005,
+          "vmaf": 99.064149
+        }
+      ]
+    },
+    "hevc": {
+      "config": {
+        "profile": "slow",
+        "presets": [
+          "slow",
+          3
+        ]
+      },
+      "points": [
+        {
+          "encoder": "hevc",
+          "q": 28,
+          "bytes": 9536936,
+          "encoded_sha256": "72cd49ec24957c2474132c188949c56e1b901878529a1f7e38ea7a873129a959",
+          "decoded_sha256": "7cb5d2019d953c50c0aaf0ba5449941f6729164e5bfdb49157543f3bc6ef7a89",
+          "encode_s": 184.939939,
+          "decode_s": 10.24282,
+          "psnr_y": 38.51224,
+          "psnr": 39.900797,
+          "ssim_y": 0.971499,
+          "ssim": 0.975442,
+          "vmaf": 99.302645
+        }
+      ]
+    }
+  },
+  "comparisons": [
+    {
+      "x_q": 24,
+      "x_bytes": 10042145,
+      "controls": {
+        "hevc": {
+          "by_metric": {
+            "psnr": {
+              "target": 39.622877,
+              "measured_range": [
+                39.900797,
+                39.900797
+              ],
+              "status": "unbracketed"
+            },
+            "ssim": {
+              "target": 0.972005,
+              "measured_range": [
+                0.975442,
+                0.975442
+              ],
+              "status": "unbracketed"
+            },
+            "vmaf": {
+              "target": 99.064149,
+              "measured_range": [
+                99.302645,
+                99.302645
+              ],
+              "status": "unbracketed"
+            }
+          },
+          "control_q_dominating_x": [
+            28
+          ],
+          "control_q_dominated_by_x": []
+        }
+      }
+    }
+  ],
+  "method": "Each X point is measured. Independent per-metric log-byte interpolation only within each control's observed Pareto frontier. A negative X delta means fewer bytes. Dominance tests use only measured bytes and ALL aggregate scores jointly, not interpolated estimates. This is not a BD-rate.",
+  "notes": [
+    "Same 104 decoded 4K samples and timestamps independently confirmed before and after publication remux. This control uses x265 4.1+1-1d117be slow pools=2 frame-threads=1 info=0; the VMAF CLI used two threads.",
+    "GAL9 was independently decoded and scored with a single VMAF thread. This compares isolated operating points, not a full rate-distortion ladder."
+  ]
+}

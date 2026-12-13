@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 
 from compare import compare
-from rd import EXPLICIT_VERSIONS, FORMATS, PROFILES, sha, valid_quantizer
+from rd import BEST_VERSIONS, EXPLICIT_VERSIONS, FORMATS, PROFILES, sha, valid_quantizer
 
 
 def check_hash(digest):
@@ -43,11 +43,11 @@ def read_report(path):
     exact = cfg.get("lossless", False)
     mode = cfg.get("x_mode")
     near = mode in ("encode-near", "encode-near-mix")
-    expected_version = {None: None, **EXPLICIT_VERSIONS}
-    if mode not in expected_version or (mode is not None and (mode == "encode-mix") != exact):
+    expected_version = {None: None, "encode-best": None, **EXPLICIT_VERSIONS}
+    if mode not in expected_version or (mode is not None and (mode in ("encode-mix", "encode-compact", "encode-best")) != exact):
         raise ValueError("unknown or contradictory X mode")
     version = expected_version[mode]
-    if (version in (7, 8, 9) or "x_version" in cfg) and cfg.get("x_version") != version:
+    if (version not in (None, 6) or "x_version" in cfg) and cfg.get("x_version") != version:
         raise ValueError("X mode/version mismatch")
     if cfg["vmaf_model"]:
         check_hash(cfg["vmaf_sha256"])
@@ -61,9 +61,16 @@ def read_report(path):
             raise ValueError("quantizer outside selected profile")
         if c == "x":
             check_hash(doc["codec_sha256"])
-            if folder and version is not None:
+            actual = version
+            if mode == "encode-best":
+                actual = p.get("selected_version")
+                if type(actual) is not int or actual not in BEST_VERSIONS:
+                    raise ValueError("unknown whole-stream lossless selection")
+            elif "selected_version" in p:
+                raise ValueError("unexpected whole-stream selection")
+            if folder and actual is not None:
                 from near_audit import read_header
-                if read_header(folder / f"x-{q}.x") != (version, w, h, n, q):
+                if read_header(folder / f"x-{q}.x") != (actual, w, h, n, q):
                     raise ValueError("X header mismatch")
             if near:
                 frames = p["frame_audit"]
