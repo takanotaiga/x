@@ -1,0 +1,251 @@
+--- gal14.cpp
++++ meter.cpp
+@@ -13,6 +13,10 @@
+ #include <streambuf>
+ #include <iostream>
+ #include <limits>
++#include <iomanip>
++#include <iterator>
++#include <list>
++#include <map>
+ #include <stdexcept>
+ #include <string>
+ #include <string_view>
+@@ -838,6 +842,110 @@
+         return b;
+     }
+ };
++// D1: inspect original bins and reproduce their syntax, not a new encoder.
++// Only aggregate counts and code lengths leave this process.
++namespace d1 {
++using Decisions=std::vector<std::pair<int,bool>>;
++struct Check {
++    const Decisions& observed;
++    size_t cursor=0;
++    bool bit(int ctx,bool v) {
++        require(cursor<observed.size() && observed[cursor]==std::pair{ctx,v},
++                "dictionary syntax mismatch");
++        ++cursor;
++        return v;
++    }
++};
++struct Row {
++    U64 groups=0,hits=0,literals=0,bins=0,hit_bins=0,suffix=0;
++    double presence=0,removed=0,retained=0,hit_flags=0,literal_flags=0,classes=0;
++    array<U64,13> hist{};
++};
++struct Observer {
++    std::map<std::pair<int,int>,Row> rows;
++    std::list<Coeff> history;
++    std::map<Coeff,std::list<Coeff>::iterator> index;
++    Decisions observed;
++    bool active=false;
++    double presence=0,post=0;
++    size_t at=0;
++    U32 range=0;
++
++    void begin(const Reader& in) {
++        require(!active,"nested spectral group");
++        active=true;
++        observed.clear();presence=post=0;
++        at=in.cursor;range=in.range;
++    }
++    void bin(int ctx,bool value,double cost) {
++        if(observed.empty()) presence=cost;
++        else post+=cost;
++        observed.emplace_back(ctx,value);
++    }
++
++    Coeff recover(const Reader& in,const Coeff& c,int base,int layer,int dc,int ac,int count) {
++        require(active && !observed.empty(),"missing presence bin");
++        active=false;
++        require(observed.front().second==(count>0),"group presence mismatch");
++        const double span=8.*(in.cursor-at)+std::log2(double(range)/in.range);
++        require(std::abs(span-presence-post)<1e-7,"cursor and bin totals disagree");
++        Row& r=rows[{base,layer}];
++        ++r.groups;r.bins+=observed.size();r.presence+=presence;
++        if(count==0) {
++            require(observed.size()==1 && c==Coeff{},"nonempty skipped group");
++            return {};
++        }
++        Coeff levels;
++        for(int i=0;i<64;++i) {
++            const int step=i?ac:dc;
++            require(c[i]%step==0,"nonintegral level");
++            levels[i]=c[i]/step;
++        }
++        // Binary KT denominator before the current observation.
++        const double den=r.hits+r.literals+1.;
++        auto entry=index.find(levels);
++        if(entry==index.end()) {
++            r.literal_flags+=std::log2(den/(r.literals+.5));
++            ++r.literals;r.retained+=post;
++            if(history.size()==4096) {
++                index.erase(history.back());
++                history.pop_back();
++            }
++            history.push_front(levels);
++            index.emplace(levels,history.begin());
++            return levels;
++        }
++        r.hit_flags+=std::log2(den/(r.hits+.5));
++        const unsigned rank=unsigned(std::distance(history.begin(),entry->second));
++        require(rank<4096,"rank overflow");
++        const unsigned k=std::bit_width(rank+1u)-1;
++        const unsigned suffix=(rank+1u)-(1u<<k);
++        r.classes+=std::log2((r.hits+6.5)/(r.hist[k]+.5));
++        ++r.hist[k];r.suffix+=k;
++        ++r.hits;r.removed+=post;r.hit_bins+=observed.size()-1;
++        // Fetch from the previous dictionary by class and suffix. Check
++        // that this is exactly the old entry before changing recency.
++        auto prior=std::next(history.begin(),(1u<<k)+suffix-1);
++        require(prior==entry->second && *prior==levels,"rank replay failed");
++        history.splice(history.begin(),history,prior);
++        return history.front();
++    }
++    void report() const {
++        require(!active && history.size()==index.size(),"unfinished dictionary");
++        std::cout<<std::setprecision(17);
++        for(const auto& [key,r]:rows) {
++            std::cout<<key.first<<' '<<key.second<<' '<<r.groups<<' '
++                     <<r.hits<<' '<<r.literals<<' '<<r.bins<<' '<<r.hit_bins
++                     <<' '<<r.presence<<' '<<r.removed<<' '<<r.retained
++                     <<' '<<r.hit_flags<<' '<<r.literal_flags<<' '<<r.classes
++                     <<' '<<r.suffix;
++            for(U64 n:r.hist) std::cout<<' '<<n;
++            std::cout<<'\n';
++        }
++    }
++} meter;
++} // namespace d1
++
+ struct Replay {
+     static constexpr bool encoding=false;
+     Reader& input;
+@@ -845,7 +953,14 @@
+     bool packed;
+     Writer* output;
+     Writer* check;
+-    bool bit(int ctx,bool) {return model.process(input,output,check,ctx,packed);}
++    bool bit(int ctx,bool) {
++        U32 range=input.range;
++        size_t cursor=input.cursor;
++        bool b=model.process(input,output,check,ctx,packed);
++        if(d1::meter.active)
++            d1::meter.bin(ctx,b,8.*(input.cursor-cursor)+std::log2(double(range)/input.range));
++        return b;
++    }
+ };
+ 
+ double rd_lambda(int q16) { return 0.105 * double(q16) * q16; }
+@@ -1054,7 +1169,10 @@
+ int frequency(IO& io,Coeff& c,int base,int q16,int near,int limit) {
+     const int dcstep=max(12,(q16*7+4)/8);
+     int last=-1;
+-    if constexpr(IO::encoding) last=quantize_rd(io.model,c,base,near,q16,dcstep);
++    if constexpr(std::is_same_v<IO,d1::Check>) {
++        for(int i=0;i<64;++i) if(c[scan[i]]) last=i;
++    } else if constexpr(IO::encoding) last=quantize_rd(io.model,c,base,near,q16,dcstep);
++    if constexpr(std::is_same_v<IO,Replay>) d1::meter.begin(io.input);
+     int count = 0;
+     if constexpr(std::is_same_v<IO,Replay>) io.model.prefix(0,dcstep);
+     if (io.bit(base + near, last >= 0)) {
+@@ -1096,6 +1214,13 @@
+             ++ac_count;
+         }
+     }
++    if constexpr(std::is_same_v<IO,Replay>) {
++        Coeff recovered=d1::meter.recover(io.input,c,base,io.model.layer,dcstep,q16,count);
++        d1::Check check{d1::meter.observed};
++        int n=frequency(check,recovered,base,q16,near,limit);
++        require(n==count && recovered==c && check.cursor==check.observed.size(),
++                "incomplete coefficient replay");
++    }
+     return count;
+ }
+ 
+@@ -3049,74 +3174,18 @@
+ int main(int argc, char** argv) {
+     using namespace gale;
+     try {
+-        bool repack = argc==4 && std::string_view(argv[1])=="repack";
+-        bool unpack = argc==4 && std::string_view(argv[1])=="unpack";
+-        bool refine = argc==5 && std::string_view(argv[1])=="refine";
+-        bool wide = argc==8 && std::string_view(argv[1])=="encode-super";
+-        bool compact = argc==8 && std::string_view(argv[1])=="encode-compact";
+-        bool rd = argc==8 && std::string_view(argv[1])=="encode-rd";
+-        bool mix = argc==8 && std::string_view(argv[1])=="encode-mix";
+-        bool best = argc==8 && std::string_view(argv[1])=="encode-best";
+-        bool bounded_mix = argc==8 && std::string_view(argv[1])=="encode-near-mix";
+-        bool near = bounded_mix || (argc==8 && std::string_view(argv[1])=="encode-near");
+-        bool enc = wide || compact || rd || mix || near || best || (argc==8 && std::string_view(argv[1])=="encode");
+-        bool dec = argc==4 && std::string_view(argv[1])=="decode";
+-        if (!enc && !dec && !refine && !repack && !unpack) {
+-            std::cerr << "xcodec encode INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES Q\n"
+-                         "xcodec encode-rd INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES Q\n"
+-                         "xcodec encode-super INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES Q\n"
+-                         "xcodec encode-mix INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES 0\n"
+-                         "xcodec encode-compact INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES 0\n"
+-                         "xcodec encode-best INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES 0\n"
+-                         "xcodec encode-near INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES BOUND\n"
+-                         "xcodec encode-near-mix INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES BOUND\n"
+-                         "xcodec refine BASE.x OUTPUT.x ORIGINAL.yuv\n"
+-                         "xcodec repack BASE.x PACKED.x\n"
+-                         "xcodec unpack PACKED.x BASE.x\n"
+-                         "xcodec decode INPUT.x OUTPUT.yuv\n";
+-            return 2;
+-        }
+-        require(std::string_view(argv[2])!=argv[3],"input and output must differ");
++        require(argc==4 && std::string_view(argv[1])=="decode",
++                "meter decode STRIP.x OUTPUT.yuv");
+         std::ifstream in(argv[2],std::ios::binary);
+-        require(bool(in),"cannot open input");
+-        auto f = enc ? Format{number(argv[4]),number(argv[5]),number(argv[6]),number(argv[7])}
+-                     : Format::read(in);
+-        if(repack) require(f.version==11 || f.version==12,"repack requires GAL11 or GAL12");
+-        if(unpack) require(f.version==13 || f.version==14,"unpack requires GAL13 or GAL14");
+-        if (wide) f.version=11;
+-        if (compact) f.version=10;
+-        if (rd) f.version=9;
+-        if (mix) f.version=7;
+-        if (near) f.version=bounded_mix?8:6;
+-        f.check();
+-        require(!std::filesystem::exists(argv[3]) || !std::filesystem::equivalent(argv[2],argv[3]),
+-                "input and output must differ");
+-        std::ifstream raw;
+-        if(refine) {
+-            require(f.version==11,"refine requires a GAL11 base");
+-            raw.open(argv[4],std::ios::binary|std::ios::ate);
+-            require(bool(raw),"cannot open original source");
+-            require(!std::filesystem::equivalent(argv[2],argv[4]),"base and original must differ");
+-            require(raw.tellg()>=std::streamoff(f.frame_bytes()*f.frames),"source shorter than requested");
+-            raw.seekg(0);
+-            require(!std::filesystem::exists(argv[3]) || !std::filesystem::equivalent(argv[4],argv[3]),
+-                    "original and output must differ");
+-            f.version=12;
+-        }
+-        bool gradients=false;
+-        if (best) {
+-            auto plan=best_lossless(f,in);
+-            f.version=plan.version;
+-            gradients=plan.gradients;
+-        } else if (enc && !near && !mix && !rd && !compact && !wide) f.version=f.q?5:4;
++        require(bool(in),"cannot open strip");
++        auto f=Format::read(in);
++        require(f.w==3840 && f.h==304 && f.frames==33 && f.version==14 && f.q==24,
++                "unexpected sample");
++        require(!std::filesystem::exists(argv[3]),"display exists");
+         std::ofstream out(argv[3],std::ios::binary);
+-        require(bool(out),"cannot open output");
+-        if (enc) Sequence<true>(f,in,out,gradients).run();
+-        else if(repack || unpack) Sequence<false>(f,in,out,false,nullptr,true).run();
+-        else if(refine) {
+-            f.write(out);
+-            Sequence<false>(f,in,out,false,&raw).run();
+-        } else Sequence<false>(f,in,out).run();
++        require(bool(out),"cannot open display");
++        Sequence<false>(f,in,out).run();
++        d1::meter.report();
+         return 0;
+     } catch (const std::exception& e) {
+         std::cerr << "xcodec: " << e.what() << '\n';

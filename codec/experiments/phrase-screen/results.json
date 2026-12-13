@@ -1,0 +1,48 @@
+{
+  "contexts": 80,
+  "groups": 247818,
+  "nonempty": 76709,
+  "dictionary_hits": 39722,
+  "literals": 36987,
+  "hit_percent": 51.78271128550757,
+  "checked_syntax_bins": 2507641,
+  "hit_post_presence_bins": 320122,
+  "rank_histogram": [
+    2409,
+    3123,
+    4087,
+    4405,
+    4156,
+    4039,
+    3911,
+    3412,
+    2932,
+    2701,
+    2453,
+    2094,
+    0
+  ],
+  "original_bits": {
+    "presence": 104936.51763883895,
+    "hit_post_presence": 249810.17864856846,
+    "literal_post_presence": 1416777.9845970932,
+    "other": 722955.3191154993
+  },
+  "estimated_charges_bits": {
+    "hit_flags": 34548.086317826506,
+    "literal_flags": 28463.831668658055,
+    "rank_classes": 136411.31113991636,
+    "rank_suffixes": 204010,
+    "profile": 128,
+    "total": 403561.2291264009
+  },
+  "bits_per_hit": {
+    "omitted": 6.2889627573779885,
+    "class_and_suffix": 8.570094938319228,
+    "all_charges_including_literal_flags": 10.159640227742836
+  },
+  "free_omission_change_percent": -10.014519204345934,
+  "estimated_change_bytes": 19218.881309729055,
+  "estimated_change_percent": 6.16365136131909,
+  "gate_pass": false
+}
