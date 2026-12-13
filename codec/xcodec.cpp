@@ -17,6 +17,8 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <type_traits>
+#include <memory>
 #include <vector>
 #if defined(__SSE2__) && !defined(XCODEC_PORTABLE)
 #include <emmintrin.h>
@@ -627,6 +629,225 @@ struct Rate {
     bool bit(int ctx, bool v) { bits += value(ctx,v); return v; }
 };
 
+// GAL13/14: a reversible entropy-layer transcode of GAL11/12.
+// Only symbols decoded so far may affect this model. Its 8 MiB table
+// starts at zero for every stream; the decoder needs no side weights.
+struct BoundaryModel {
+    std::vector<int> w;
+    Models initial;
+    U32 bits=0,prev=0;
+    int activity=0,modes=0,spread=0,axis=0,texture=0,kind=0,shape=0,loc=0;
+    void start(const array<Motion,3>& around,int near,int count,bool large) {
+        activity=near;shape=large?5:0;kind=0;axis=0;texture=0;
+        auto mode=[](int m){return m<5?0:m-4;};
+        modes=mode(around[0].mode)+4*mode(around[1].mode)+16*mode(around[2].mode);
+        auto gap=[](Vec a,Vec b){return std::abs(a.x-b.x)+std::abs(a.y-b.y);};
+        int d=0;
+        for(int i=0;i<2;i++) d+=gap(around[i].a,around[i+1].a)+gap(around[i].b,around[i+1].b);
+        spread=min(7,int(std::bit_width(unsigned(d))));loc=count;
+    }
+    void projection(const Byte* b,int n,int stride,int mode,int partition) {
+        int h=0,v=0;
+        for(int j=0;j<n-1;++j) for(int i=0;i<n-1;++i) {
+            auto p=b+j*stride+i;
+            h+=std::abs(p[0]-p[1]);
+            v+=std::abs(p[0]-p[stride]);
+        }
+        texture=min(7,int(std::bit_width(unsigned((h+v)/(n*n)))));
+        axis=int(2*h>v)+int(h>v)+int(h>2*v);
+        kind=mode+8;shape=partition;
+    }
+    int near=0,band=0,age=0,parents=0,mass=0,dc=0,density=0,polarity=0,direction=0,fn=0;
+    std::int64_t above[32],left[32];
+    int border[32],tilex=0,tiley=0,tile_n=0,origin=0,mask=0,sx=0,sy=0,coherence=0,category=0;
+    // An already reconstructed top/left edge is a proxy for the
+    // adjacent unknown samples. Transform its difference from the
+    // predictor along each axis. Subtract each decoded coefficient's
+    // contribution immediately, leaving the remaining edge constraints.
+    // The signs and strengths predict both occupancy and coefficient
+    // polarity without transmitting regression parameters.
+    template<class T> void prepare(const Plane& dst,int x,int y,const Byte* pred,int n,int stride,const T& matrix) {
+        tilex=tiley=0;
+        tile_n=n;
+        mask=(x>0)+2*int(y>0);
+        for(int u=0;u<n;++u) {
+            std::int64_t a=0,b=0;
+            border[u]=matrix[u][0];
+            for(int i=0;i<n;++i) {
+                if(y) a+=matrix[u][i]*16*(int(dst.row(y-1)[x+i])-pred[i]);
+                if(x) b+=matrix[u][i]*16*(int(dst.row(y+i)[x-1])-pred[stride*i]);
+            }
+            above[u]=a;left[u]=b;
+        }
+    }
+    void prefix(int index,int scale) {
+        int x=tilex+index%8,y=tiley+index/8;
+        origin=x+32*y;
+        auto strength=[&](std::int64_t d) {
+            int level=int(std::bit_width(U64(std::abs(d)*4/(scale*border[0]+1))));
+            return !level?0:2*min(6,level)-int(d<0);
+        };
+        auto a=(mask&2)?above[x]:0,b=(mask&1)?left[y]:0;
+        sx=strength(a);sy=strength(b);coherence=strength(a+b);
+        category=min(5,int(std::bit_width(unsigned(x+y))));
+    }
+    void absorb(int v) {
+        int x=origin%32,y=origin/32;
+        above[x]-=std::int64_t(v)*border[y];
+        left[y]-=std::int64_t(v)*border[x];
+    }
+    // Causal coefficient neighborhood of this zigzag position.
+    void grid(const array<int,64>& c,int pos,int q,int previous,int last,int context) {
+        int k=scan[pos],x=k&7,y=k>>3;
+        int a=x?c[k-1]:0,b=y?c[k-8]:0,d=x&&y?c[k-9]:0;
+        int ax=std::abs(a),ay=std::abs(b),ad=std::abs(d);
+        mass=min(7,(ax+ay+ad+q/2)/q);
+        parents=(a!=0)+2*(b!=0)+4*(d!=0);
+        dc=min(5,(std::abs(c[0])+q/2)/q);
+        polarity=(a<0)+2*(b<0)+4*(d<0);
+        near=context;
+        band=int(std::bit_width(unsigned(pos)));
+        age=min(7,pos-last);
+        direction=(x>y)+2*(!x||!y);
+        density=min(7,8*previous/(pos+1));
+        fn=min(15,x+y);
+    }
+
+    int layer=0;
+    static constexpr int gain=10;
+    static constexpr int prior=512;
+    BoundaryModel():w(1<<21) {}
+    // Integer inverse of the same monotone sigmoid at both endpoints.
+    static int invert(int p) {
+        static const auto table=[] {
+            array<int,4097> a{};
+            for(int q=0;q<=4096;++q) {
+                int lo=-8192,hi=8192;
+                while(lo<hi) {
+                    int m=(lo+hi)>>1;
+                    if(Blend::probability(m)>q) lo=m+1;
+                    else hi=m;
+                }
+                a[q]=lo;
+            }
+            return a;
+        }();
+        return table[p];
+    }
+    static U32 hash(U32 a) {
+        a=(a^(a>>16))*0x7feb352dU;
+        a=(a^(a>>15))*0x846ca68bU;
+        return a^(a>>16);
+    }
+    bool process(Reader& input,Writer* output,Writer* check,int c,bool packed) {
+        // Share equivalent subband syntax across transform sizes.
+        // Context slots 1..29 are disjoint 64 Ki-entry hash tables;
+        // their collisions are part of the stream definition.
+        int tag=c;
+        int freq=-1;
+        if(c>=200&&c<3400) freq=(c-200)%800;
+        if(c>=6200&&c<12600) freq=(c-6200)%800;
+        if(c>=15000&&c<21400) freq=(c-15000)%800;
+        if(freq>=0) tag=22000+freq;
+        auto slot=[&](int k,U32 v){return k*65536+int(hash(v)&65535);};
+        int logit=invert(initial.zero[c]);
+        array<int,10> ids{
+            c,32768+tag,slot(1,4*c+layer),slot(2,4*tag+layer),
+            slot(3,8*c+(bits&7)),slot(4,64*tag+(bits&63)),
+            slot(5,512*tag+(bits&511)),slot(6,32768*U32(tag)+prev),
+            slot(7,65536*U32(c)+(bits&65535)),slot(8,32*c+((logit+8192)>>10))
+        };
+        array<int,7> extra{};
+        bool spectral=freq>=40 && freq<=700;
+        if(spectral) {
+            int kind=(freq<100)?freq%2:(freq<400?2:3+min(6,(freq-400)%12));
+            if(freq==700) kind=10;
+            int local=kind*8+band;
+            extra={
+                slot(9,((local*4+direction)*8+parents)*4+min(age,3)),
+                slot(10,((local*6+dc)*8+mass)*4+min(density,3)),
+                slot(11,((kind*16+fn)*8+mass)*4+direction),
+                slot(12,((kind*8+parents)*8+polarity)*4+direction),
+                slot(13,((tag*8+mass)*4+direction)),
+                slot(14,((kind*8+density)*16+fn)*8+near),
+                slot(15,((local*4+direction)*8+age)*8+density)};
+        }
+        array<int,7> geom;
+        if(freq<0) {
+            geom={slot(16,64*c+modes),slot(17,8*c+spread),
+                  slot(18,8*c+activity),slot(19,16*c+loc),
+                  slot(20,((c*4+layer)*8+spread)*4+min(activity,3)),
+                  slot(21,((c*4+layer)*16+(modes&15))*8+min(spread,3)),
+                  slot(22,((c*4+layer)*8+activity)*8+(bits&7))};
+        } else {
+            int channel=freq<40?freq:freq<100?42:freq<400?43:44+min(6,(freq-400)%12);
+            geom={slot(16,tag*16+kind),slot(17,tag*8+texture),
+                  slot(18,(tag*4+axis)*4+layer),slot(19,tag*8+shape),
+                  slot(20,((channel*8+texture)*8+band)*16+kind),
+                  slot(21,((channel*8+texture)*8+spread)*8+activity),
+                  slot(22,((channel*4+axis)*4+direction)*8+band)};
+        }
+        int z=0;for(auto k:ids)z+=w[k];
+        for(auto k:geom)z+=w[k];
+        if(spectral) for(auto k:extra)z+=w[k];
+        bool signed_symbol=freq==35 || freq==700;
+        array<int,7> boundary{};
+        if(signed_symbol) {
+            int family=(kind>=13)+2*int(tile_n==8)+4*int(freq==35);
+            boundary={slot(23,coherence*8+family),
+                      slot(24,(sx*16+sy)*8+category),
+                      slot(25,(sx*16+sy)*8+family),
+                      slot(26,((coherence*8+category)*16+kind)*4+shape),
+                      slot(27,((sx*16+sy)*8+category)*8+texture),
+                      slot(28,((coherence*4+layer)*8+activity)*8+texture),
+                      slot(29,((coherence*8+category)*8+layer)*16+kind)};
+            for(auto k:boundary) z+=w[k];
+        }
+        array<int,7> bias{};
+        if(freq>=0 && !signed_symbol) {
+            int family=freq<40?min(freq/12,2):freq<100?3:freq<400?4:5+min(4,(freq-400)%12);
+            int amp=(coherence+1)/2;
+            int a=(sx+1)/2,b=(sy+1)/2;
+            int norm=min(7,(a+b+1)/2);
+            int u=family*8+category;
+            bias={slot(23,2048+((u*8+amp)*8+texture)),
+                  slot(24,65536+((u*8+a)*8+b)*2+int(kind>=13)),
+                  slot(25,65536+((tag*8+amp)*8+norm)),
+                  slot(26,65536+((u*8+amp)*8+activity)*8+shape),
+                  slot(27,65536+((u*8+amp)*16+kind)*4+axis),
+                  slot(28,65536+((u*8+norm)*8+mass)*8+parents),
+                  slot(29,65536+((tag*8+amp)*8+category)*8+norm)};
+            for(auto k:bias) z+=w[k];
+        }
+        // A half-weight ordinary arithmetic prior plus online log odds.
+        // At most 31 terms of absolute value <= 2^22 fit in int32.
+        U32 prob=Blend::probability((logit*prior>>10)+(z>>gain));
+        bool b=packed?input.fixed(prob,false):input.bit(c,false);
+        if(output) {
+            if(packed) {output->bit(c,b);check->fixed(prob,b);}
+            else {output->fixed(prob,b);check->bit(c,b);}
+        }
+        int err=int(prob)-(b?0:4096);
+        for(auto k:ids) w[k]=clamp(w[k]+err,-4194304,4194304);
+        if(spectral) for(auto k:extra) w[k]=clamp(w[k]+err,-4194304,4194304);
+        for(auto k:geom) w[k]=clamp(w[k]+err,-4194304,4194304);
+        if(signed_symbol) for(auto k:boundary) w[k]=clamp(w[k]+err,-4194304,4194304);
+        if(freq>=0 && !signed_symbol) for(auto k:bias) w[k]=clamp(w[k]+err,-4194304,4194304);
+        initial.update(c,b);
+        bits=(bits<<1)|b;prev=tag;
+        return b;
+    }
+};
+struct Replay {
+    static constexpr bool encoding=false;
+    Reader& input;
+    BoundaryModel& model;
+    bool packed;
+    Writer* output;
+    Writer* check;
+    bool bit(int ctx,bool) {return model.process(input,output,check,ctx,packed);}
+};
+
 double rd_lambda(int q16) { return 0.105 * double(q16) * q16; }
 
 // Shortest path through the zigzag nonzeros, including the whole-block
@@ -835,32 +1056,40 @@ int frequency(IO& io,Coeff& c,int base,int q16,int near,int limit) {
     int last=-1;
     if constexpr(IO::encoding) last=quantize_rd(io.model,c,base,near,q16,dcstep);
     int count = 0;
+    if constexpr(std::is_same_v<IO,Replay>) io.model.prefix(0,dcstep);
     if (io.bit(base + near, last >= 0)) {
         int dc = c[0];
         if (io.bit(base + 12 + near, dc != 0)) {
             int mag = magnitude(io,base+24,std::abs(dc));
             require(mag*dcstep <= limit, "DC coefficient out of range");
+            if constexpr(std::is_same_v<IO,Replay>) io.model.prefix(0,dcstep*mag);
             c[0] = sign(io,base+35,mag,dc)*dcstep;
+            if constexpr(std::is_same_v<IO,Replay>) io.model.absorb(c[0]);
             count = 1;
         }
         int start = 1, activity = 0, ac_count = 0;
         while (start <= 63) {
             int group = min(5, int(std::bit_width(unsigned(start)))-1);
             const int stop_ctx = base + 40 + group * 6 + min(ac_count,2)*2 + (near>2);
+            if constexpr(std::is_same_v<IO,Replay>) {io.model.grid(c,start,q16,ac_count,start,near);io.model.prefix(scan[start],q16);}
             if ((count != 0) && !io.bit(stop_ctx,last >= start)) break;
             int pos = start;
             while (pos < 63) {
                 int band = int(std::bit_width(unsigned(pos)))-1;
                 int gap = min(3, pos - start);
                 int sig_ctx = base + 100 + 48*band + 12*gap + min(ac_count,2)*4 + min(near/2,3);
+                if constexpr(std::is_same_v<IO,Replay>) {io.model.grid(c,pos,q16,ac_count,start,near);io.model.prefix(scan[pos],q16);}
                 if (io.bit(sig_ctx,c[scan[pos]] != 0)) break;
                 ++pos;
             }
+            if constexpr(std::is_same_v<IO,Replay>) {io.model.grid(c,pos,q16,ac_count,start,near);io.model.prefix(scan[pos],q16);}
             int& v = c[scan[pos]];
             int mag_ctx = base + 400 + (group*4 + min(activity,3))*12;
             int mag = magnitude(io,mag_ctx,std::abs(v));
             require(mag*q16 <= limit, "AC coefficient out of range");
+            if constexpr(std::is_same_v<IO,Replay>) io.model.prefix(scan[pos],q16*mag);
             v = sign(io,base+700,mag,v)*q16;
+            if constexpr(std::is_same_v<IO,Replay>) io.model.absorb(v);
             activity = (activity + min(mag,8)) >> 1;
             start = pos + 1;
             ++count;
@@ -876,6 +1105,7 @@ int residual_code(IO& io, Plane& dst, const Plane* src, int x, int y, const Byte
     Coeff c{};
     const int base = 200 + 800 * ((p != 0)*2 + int(spatial));
     if constexpr (IO::encoding) forward(*src,x,y,pred,c);
+    if constexpr(std::is_same_v<IO,Replay>) io.model.prepare(dst,x,y,pred,8,16,basis);
     int count=frequency(io,c,base,q16,near,40000);
     if(count) reconstruct(dst,x,y,pred,c,count>int(c[0]!=0));
     else for(int r=0;r<8;++r) std::memcpy(dst.row(y+r)+x,pred+r*16,8);
@@ -918,6 +1148,7 @@ template<bool inverse,int shift> void transform(const Tile& in,Tile& out) {
 template<class IO>
 int large(IO& io,Plane& dst,const Plane* src,int x,int y,const Block& pred,
           bool spatial,int q16,int& near) {
+    if constexpr(std::is_same_v<IO,Replay>) io.model.prepare(dst,x,y,pred.data(),16,16,cosine);
     Tile tile{},tmp;
     if constexpr(IO::encoding) {
         for(int j=0;j<16;++j) for(int i=0;i<16;++i)
@@ -932,6 +1163,7 @@ int large(IO& io,Plane& dst,const Plane* src,int x,int y,const Block& pred,
         for(int j=0;j<8;++j) for(int i=0;i<8;++i)
             part[j*8+i]=tile[offset+j*16+i];
         const int base=6200+800*(k+4*int(spatial));
+        if constexpr(std::is_same_v<IO,Replay>) {io.model.tilex=(k&1)*8;io.model.tiley=(k>>1)*8;}
         int count=frequency(io,part,base,q16,near,71000);
         near=(near+min(7,int(std::bit_width(unsigned(count))))+1)/2;
         total+=count;
@@ -979,6 +1211,7 @@ template<class IO> int angular(IO& io, Plane& dst,const Plane* src,int x,int y,i
         }
         selected=direction(io,parent,selected);
         intra<8>(p,dst,x+i,y+j,selected);
+        if constexpr(std::is_same_v<IO,Replay>) io.model.projection(p.data(),8,16,selected,4);
         int n=residual_code(io,dst,src,x+i,y+j,p.data(),true,0,q16,near);
         near=(near+min(7,int(std::bit_width(unsigned(n))))+1)/2;
         count+=n;
@@ -1057,6 +1290,7 @@ template<class IO> int split_motion(IO& io, Plane& dst,const Plane* src,int x,in
         }
         selected=child_vector(io,parent,selected,near,next!=nullptr,da,db);
         predict_child(p,selected);
+        if constexpr(std::is_same_v<IO,Replay>) io.model.projection(p.data(),8,16,selected.mode,4);
         int n=residual_code(io,dst,src,bx,by,p.data(),selected.mode<5,0,q16,near);
         near=(near+min(7,int(std::bit_width(unsigned(n))))+1)/2;
         total+=n;
@@ -1146,6 +1380,7 @@ struct BlockState {
                 else fine_proj<16>(b,dst,bx,by,prev,next,p,m);
             } else if(p) projection<8>(b,dst,bx,by,prev,next,p,m);
             else projection<16>(b,dst,bx,by,prev,next,p,m);
+            if constexpr(std::is_same_v<IO,Replay>) io.model.projection(b.data(),n,16,m.mode,mode);
             if(mode<2) {
                 for(int j=0;j<n;++j) std::memcpy(dst.row(by+j)+bx,b.data()+16*j,n);
             } else if(mode==4 && !p) {
@@ -1336,6 +1571,7 @@ void pass(const Wide& input,Wide& output) {
 }
 template<class IO> int huge(IO& io,Plane& dst,const Plane* src,const Pixels& pred,
                              int x,int y,bool intra,int q,int& a) {
+    if constexpr(std::is_same_v<IO,Replay>) io.model.prepare(dst,x,y,pred.data(),32,32,matrix);
     Wide tile{},tmp;
     if constexpr(IO::encoding) {
         for(int j=0;j<32;++j) for(int i=0;i<32;++i)
@@ -1351,6 +1587,7 @@ template<class IO> int huge(IO& io,Plane& dst,const Plane* src,const Pixels& pre
         Coeff z;
         for(int j=0;j<8;++j) for(int i=0;i<8;++i)
             z[8*j+i]=tile[offset+32*j+i];
+        if constexpr(std::is_same_v<IO,Replay>) {io.model.tilex=v*8;io.model.tiley=h*8;}
         int n=frequency(io,z,base,q,a,135000);
         a=(a+min(7,int(std::bit_width(unsigned(n))))+1)/2;
         count+=n;
@@ -1414,6 +1651,7 @@ struct Region {
             if constexpr(IO::encoding) m=select_motion_rd(io.model,*src,cur,prev,next,16*i,16*j,
                 st.pred,global,{0,forward.get(i*16,j*16),backward.get(i*16,j*16)},
                 q16,da,db,st.type,st.near,st.prior,&neighbors);
+            if constexpr(std::is_same_v<IO,Replay>) io.model.start(neighbors,st.near,st.merge.size,false);
             at(i,j)=st.select(io,m);
         }
     }
@@ -1453,6 +1691,7 @@ struct Region {
     template<class IO> void write(IO& io,int i,int j,int mode,Motion m) {
         array<Motion,3> neighbors;
         auto st=local(i,j,neighbors);
+        if constexpr(std::is_same_v<IO,Replay>) io.model.start(neighbors,st.near,st.merge.size,true);
         int ctx=14000+st.type+3*int(st.near!=0)+6*int(next!=nullptr)+12*int(prev!=nullptr);
         if(!io.bit(ctx,mode>0)) return separate(io,i,j);
         int k=st.merge.find(m);
@@ -1466,6 +1705,7 @@ struct Region {
             auto& dst=cur.p[p];
             Pixels b;
             predict(b,i,j,p,m);
+            if constexpr(std::is_same_v<IO,Replay>) io.model.projection(b.data(),n,32,m.mode,5);
             if(skip) {
                 for(int r=0;r<n;++r) std::memcpy(dst.row(y+r)+x,b.data()+r*32,n);
             } else if(!p) total+=huge(io,dst,src?&src->p[p]:nullptr,b,x,y,m.mode<5,q16,a);
@@ -2592,6 +2832,38 @@ public:
 };
 } // namespace post
 
+
+// Re-encode the consumed syntax in parallel with the destination. Reject
+// noncanonical picture bytes so unpack(repack(stream)) is byte-exact,
+// not merely equivalent after decompression. Direct decode does not
+// allocate output packets or require an expanded temporary file.
+struct EntropyPass {
+    BoundaryModel adaptive;
+    Models target,verify,filters;
+    int offered=0;
+
+    void picture(Reader& input,Picture& cur,const Picture* prev,const Picture* next,
+                 int da,int db,int step,int scale,bool packed,std::ostream* out) {
+        adaptive.layer=!next?0:scale==14?1:scale==17?2:3;
+        Writer dst(target),check(verify);
+        Replay io{input,adaptive,packed,out?&dst:nullptr,out?&check:nullptr};
+        picture_code(io,cur,nullptr,prev,next,da,db,step,11);
+        input.finish();
+        if(out) {
+            for(int k=0;k<5;++k) check.flush_byte();
+            require(check.data==input.data,"noncanonical input picture packet");
+            dst.finish(*out);
+        }
+    }
+    void copy_filter(std::istream& in,std::ostream& out) {
+        Reader filter(filters,in,8192);
+        post::Bank bank{};
+        post::signal(filter,bank);
+        filter.finish();
+        filter.copy_packet(out);
+    }
+};
+
 struct Format {
     int w, h, frames, q;
     int version = 2; // The encoder selects a profile before writing. v5: motion priors and angular intra.
@@ -2600,11 +2872,11 @@ struct Format {
                 "dimensions must be even, at most 8192 per side and 36 MP");
         require(frames>0 && frames<=1000000, "bad frame count");
         require(q>=0 && q<=255, "quantizer must be in [0,255]");
-        if (version==9 || version==11 || version==12) require(q>0,"partition search requires Q in [1,255]");
+        if (version==9 || (version>=11 && version<=14)) require(q>0,"partition search requires Q in [1,255]");
         if (version==7 || version==10) require(q==0,"adaptive entropy profile requires Q=0");
         if (version==6 || version==8) require(q>=1 && q<=16, "near-lossless bound must be in [1,16]");
     }
-    bool transform() const { return q && (version<6 || version==9 || version==11 || version==12); }
+    bool transform() const { return q && (version<6 || version==9 || (version>=11 && version<=14)); }
     U64 frame_bytes() const { return U64(w)*h*3/2; }
     void write(std::ostream& out) const {
         const Byte b[] = {'G','A','L',Byte(version),Byte(w),Byte(w>>8),Byte(h),Byte(h>>8),
@@ -2616,7 +2888,7 @@ struct Format {
         Byte b[12];
         read_bytes(in,b,sizeof(b));
         require(get32(in) == checksum(b,sizeof(b)), "header CRC mismatch");
-        require(b[0]=='G' && b[1]=='A' && b[2]=='L' && (b[3]>=1 && b[3]<=12), "unsupported bitstream");
+        require(b[0]=='G' && b[1]=='A' && b[2]=='L' && (b[3]>=1 && b[3]<=14), "unsupported bitstream");
         Format f{b[4]+256*b[5],b[6]+256*b[7],b[8]+256*b[9]+65536*b[10],b[11],b[3]};
         f.check();
         return f;
@@ -2634,8 +2906,13 @@ template<bool encode> class Sequence {
     bool gradients;
     post::Window display;
     std::istream* training;
+    bool transcode;
+    std::unique_ptr<EntropyPass> entropy;
     void show(const Picture& p) {
-        if(f.version==12) display.show(p,in,out,training,f.q);
+        if(transcode) {
+            if((f.version==12 || f.version==14) && entropy->offered++>=2)
+                entropy->copy_filter(in,out);
+        } else if(f.version==12 || f.version==14) display.show(p,in,out,training,f.q);
         else p.write(out);
     }
     // In a variable-duration GOP the anchor interval itself is part
@@ -2665,6 +2942,11 @@ template<bool encode> class Sequence {
             coder.finish(out);
         } else {
             Reader coder(contexts,in,f.frame_bytes()*8+32768);
+            if(entropy) {
+                entropy->picture(coder,cur,prev,next,da,db,step,scale,f.version>=13,
+                                 transcode?&out:nullptr);
+                return cur;
+            }
             interval(coder,da,end);
             if (f.transform()) picture_code(coder,cur,nullptr,prev,next,da,db,step,f.version);
             else exact::picture(coder,cur,nullptr,prev,next,da,db,f.version>=2,f.q,f.version>=7,
@@ -2687,13 +2969,20 @@ template<bool encode> class Sequence {
     }
 public:
     Sequence(Format format, std::istream& input, std::ostream& output, bool use_gradients=false,
-             std::istream* raw=nullptr)
-        : f(format), in(input), out(output), gradients(use_gradients), training(raw) {}
+             std::istream* raw=nullptr, bool rewrite=false)
+        : f(format), in(input), out(output), gradients(use_gradients), training(raw),
+          transcode(rewrite) {}
     void run() {
         if constexpr (encode) {
             in.seekg(0,std::ios::end);
             require(in.tellg() >= std::streamoff(f.frame_bytes()*f.frames),"source shorter than requested");
             f.write(out);
+        }
+        if(transcode || f.version>=13) entropy=std::make_unique<EntropyPass>();
+        if(transcode) {
+            auto output_format=f;
+            output_format.version+=f.version>=13?-2:2;
+            output_format.write(out);
         }
         std::vector<Byte> steps;
         const bool variable=(!f.q && f.version>=4) || f.version==6 || f.version==8;
@@ -2709,7 +2998,11 @@ public:
             frame = std::move(anchor);
             t = last;
         }
-        if constexpr (!encode) if(f.version==12) display.finish(in,out,training,f.q);
+        if constexpr (!encode) if(f.version==12 || f.version==14) {
+            if(transcode) {
+                for(int k=0;k<min(2,f.frames);++k) entropy->copy_filter(in,out);
+            } else display.finish(in,out,training,f.q);
+        }
         if constexpr (!encode) require(in.peek()==std::char_traits<char>::eof(),"trailing data");
         out.flush();
         require(bool(out),"failed to flush output");
@@ -2756,6 +3049,8 @@ int number(std::string_view v) {
 int main(int argc, char** argv) {
     using namespace gale;
     try {
+        bool repack = argc==4 && std::string_view(argv[1])=="repack";
+        bool unpack = argc==4 && std::string_view(argv[1])=="unpack";
         bool refine = argc==5 && std::string_view(argv[1])=="refine";
         bool wide = argc==8 && std::string_view(argv[1])=="encode-super";
         bool compact = argc==8 && std::string_view(argv[1])=="encode-compact";
@@ -2766,7 +3061,7 @@ int main(int argc, char** argv) {
         bool near = bounded_mix || (argc==8 && std::string_view(argv[1])=="encode-near");
         bool enc = wide || compact || rd || mix || near || best || (argc==8 && std::string_view(argv[1])=="encode");
         bool dec = argc==4 && std::string_view(argv[1])=="decode";
-        if (!enc && !dec && !refine) {
+        if (!enc && !dec && !refine && !repack && !unpack) {
             std::cerr << "xcodec encode INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES Q\n"
                          "xcodec encode-rd INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES Q\n"
                          "xcodec encode-super INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES Q\n"
@@ -2776,6 +3071,8 @@ int main(int argc, char** argv) {
                          "xcodec encode-near INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES BOUND\n"
                          "xcodec encode-near-mix INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES BOUND\n"
                          "xcodec refine BASE.x OUTPUT.x ORIGINAL.yuv\n"
+                         "xcodec repack BASE.x PACKED.x\n"
+                         "xcodec unpack PACKED.x BASE.x\n"
                          "xcodec decode INPUT.x OUTPUT.yuv\n";
             return 2;
         }
@@ -2784,6 +3081,8 @@ int main(int argc, char** argv) {
         require(bool(in),"cannot open input");
         auto f = enc ? Format{number(argv[4]),number(argv[5]),number(argv[6]),number(argv[7])}
                      : Format::read(in);
+        if(repack) require(f.version==11 || f.version==12,"repack requires GAL11 or GAL12");
+        if(unpack) require(f.version==13 || f.version==14,"unpack requires GAL13 or GAL14");
         if (wide) f.version=11;
         if (compact) f.version=10;
         if (rd) f.version=9;
@@ -2813,6 +3112,7 @@ int main(int argc, char** argv) {
         std::ofstream out(argv[3],std::ios::binary);
         require(bool(out),"cannot open output");
         if (enc) Sequence<true>(f,in,out,gradients).run();
+        else if(repack || unpack) Sequence<false>(f,in,out,false,nullptr,true).run();
         else if(refine) {
             f.write(out);
             Sequence<false>(f,in,out,false,&raw).run();

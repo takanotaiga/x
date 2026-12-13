@@ -304,6 +304,47 @@ g++ -std=c++20 -O3 -ffp-contract=off -DXCODEC_PORTABLE codec/test_phase.cpp -o p
 ./phase-portable
 ```
 
+### Reversible transform-stream packing (GAL13 and GAL14)
+
+```sh
+./xcodec encode-super input.yuv base.x 1280 720 24 24
+./xcodec repack base.x smaller.x           # GAL11 -> GAL13
+./xcodec decode smaller.x output.yuv       # no input.yuv or base.x needed
+./xcodec unpack smaller.x recovered.x
+cmp base.x recovered.x
+
+./xcodec refine base.x refined.x input.yuv
+./xcodec repack refined.x packed.x         # GAL12 -> GAL14
+./xcodec decode packed.x refined.yuv       # no intermediate unpack required
+./xcodec unpack packed.x recovered.x
+cmp refined.x recovered.x
+```
+
+Repacking is a reversible operation on a **lossy** encoded stream. It is not a
+lossless representation of the source video. Keep the shorter file after
+checking lengths: tiny streams can expand. `repack` accepts canonical GAL11
+or GAL12 streams and `unpack` accepts their GAL13 or GAL14 counterparts.
+The tools preserve the 16-byte header layout, changing only the version and
+header CRC. Each coded picture uses the original syntax choices with a
+different arithmetic probability model and a fresh length and CRC. The
+interleaved GAL12 filter packets, including their framing, survive verbatim.
+Transcoding verifies the input picture bytes by reproducing their arithmetic
+coding in parallel; a failed command may leave a partial output, which must
+be discarded. No file external to a packed stream is used by its decoder.
+
+For an N×N transform (N = 8, 16, 32), the decoder takes the difference
+between each available, already reconstructed top or left border and the
+corresponding edge of the predicted tile, then projects those differences
+onto the transform basis. Each revealed coefficient subtracts its contribution
+from the two projected borders. The residual sign and strength of the unmet
+edge constraints help estimate coefficient signs, magnitudes and significance
+flags. This is a causal probability predictor, not a new residual transform or
+a change to any pixel. Motion-neighbor agreement, predictor texture, local
+coefficient occupancy and recent symbols are additional features. Both ends
+start with a zeroed 8 MiB online log-odds table and identical ordinary syntax
+priors. All updates are integer operations, with no external model or training
+set. See [measurements and limitations](REPACK_RESULTS.md).
+
 ## Framing and validity
 
 The 16-byte header contains `GAL`, a version byte, little-endian 16-bit

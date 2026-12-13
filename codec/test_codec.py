@@ -259,9 +259,134 @@ def test_refine(executable, folder):
     print("Gale temporal refinement: alignment, ordering, CRC and aliases passed.")
 
 
+def test_repack(executable, folder):
+    """Every packed stream can stand alone or recover its precise input."""
+    import os
+    import struct
+    import zlib
+
+    src, base, refined, packed, restored, decoded, bad = (
+        folder / name for name in ("raw.yuv", "plain.x", "refined.x", "packed.x",
+                                    "restored.x", "check.yuv", "broken.x"))
+
+    def run(*args, ok=True):
+        result = subprocess.run([executable, *map(str, args)], capture_output=True, timeout=30)
+        if result.returncode != (0 if ok else 1):
+            raise AssertionError((args, result.returncode, result.stderr.decode(errors="replace")))
+
+    def packets(data):
+        if zlib.crc32(data[:12]) != int.from_bytes(data[12:16], "little"):
+            raise AssertionError("bad header CRC")
+        pos = 16
+        spans = []
+        while pos < len(data):
+            length, crc = struct.unpack_from("<II", data, pos)
+            end = pos + length + 8
+            if length < 5 or end > len(data) or zlib.crc32(data[pos+8:end]) != crc:
+                raise AssertionError("bad framing")
+            spans.append((pos, end))
+            pos = end
+        return spans
+
+    def malformed(data, pos, replacement, crc=None):
+        out = bytearray(data)
+        out[pos:pos+len(replacement)] = replacement
+        if crc is not None:
+            dest, begin, end = crc
+            struct.pack_into("<I", out, dest, zlib.crc32(out[begin:end]))
+        return bytes(out)
+
+    rng = random.Random(93718)
+    # Include partial transform tiles, display-window tails, long and very
+    # short GOPs. Neither source frames nor the input stream are accessible
+    # during the standalone decode.
+    for w, h, n, q in ((2, 2, 1, 255), (18, 30, 2, 1), (32, 32, 4, 16),
+                       (34, 34, 9, 255), (98, 66, 10, 24), (50, 34, 18, 12)):
+        frame = w*h*3//2
+        if n == 1:
+            original = bytes([0, 255, 0, 255, 0, 255])
+        elif n <= 4:
+            original = bytes(rng.randrange(256) for _ in range(frame*n))
+        else:
+            original = b"".join(
+                bytes(((x+3*t)**2//37 + (y-t)**2//5 + (x*y) % 23) & 255
+                      for y in range(h) for x in range(w))
+                + bytes([112+t]) * (frame-w*h) for t in range(n))
+        src.write_bytes(original)
+        run("encode-super", src, base, w, h, n, q)
+        run("refine", base, refined, src)
+        src.unlink()
+        for version, path in ((13, base), (14, refined)):
+            inner = path.read_bytes()
+            run("decode", path, decoded)
+            shown = decoded.read_bytes()
+            decoded.unlink()
+            run("unpack", path, restored, ok=False)
+            run("repack", path, packed)
+            path.unlink()
+            data = packed.read_bytes()
+            if data[:4] != b"GAL" + bytes([version]) or data[4:12] != inner[4:12]:
+                raise AssertionError("bad packed profile header")
+            spans = packets(data)
+            if len(spans) != (version-12)*n:
+                raise AssertionError("wrong packet count")
+            if version == 14:
+                # Exactly one unchanged filter packet per picture.
+                old = packets(inner)
+                if sum(inner[a:b] == data[x:y]
+                       for (a, b), (x, y) in zip(old, spans)) < n:
+                    raise AssertionError("lost refinement packets")
+            run("decode", packed, decoded)
+            if len(shown) != n*frame or decoded.read_bytes() != shown:
+                raise AssertionError("packed reconstruction changed")
+            run("unpack", packed, restored)
+            if restored.read_bytes() != inner:
+                raise AssertionError("inner stream changed")
+            run("repack", restored, packed)
+            if packed.read_bytes() != data:
+                raise AssertionError("nondeterministic repack")
+            restored.unlink()
+
+    for action, contents in (("unpack", data), ("repack", inner)):
+        bad.write_bytes(contents)
+        run(action, bad, bad, ok=False)
+        restored.unlink(missing_ok=True)
+        os.link(bad, restored)
+        run(action, bad, restored, ok=False)
+        restored.unlink()
+        if bad.read_bytes() != contents:
+            raise AssertionError("overwrote input")
+        # The initial arithmetic coder carries redundant terminal state.
+        # A CRC-valid perturbation of it must never be silently canonicalized.
+        end = packets(contents)[0][1]
+        bad.write_bytes(malformed(contents, end-1, bytes([contents[end-1]^1]), (20, 24, end)))
+        run(action, bad, restored, ok=False)
+    run("repack", packed, restored, ok=False)
+    run("refine", packed, restored, decoded, ok=False)
+    first_end = spans[0][1]
+    last = spans[-1][0]
+    damaged = [data[:15], data[:first_end-1], data[:-1], data+b"\0",
+               malformed(data, 12, bytes([data[12]^1])),
+               malformed(data, 24, b"\x01"), malformed(data, last+8, b"\x01"),
+               malformed(data, 24, b"\x01", (20, 24, first_end)),
+               malformed(data, last+8, b"\x01", (last+4, last+8, len(data)))]
+    for pos in (16, last):
+        for length in (0, 4, 0xffffffff):
+            damaged.append(malformed(data, pos, struct.pack("<I", length)))
+    for pos, replacement in ((3, b"\x0f"), (11, b"\0"), (8, b"\xff"*3),
+                             (4, struct.pack("<HH", 8192, 8192))):
+        damaged.append(malformed(data, pos, replacement, (12, 0, 12)))
+    for item in damaged:
+        bad.write_bytes(item)
+        run("decode", bad, decoded, ok=False)
+        run("unpack", bad, restored, ok=False)
+    print("Gale repack: exact bytes, standalone decode, bounds, CRC and aliases passed.")
+
+
 if __name__ == "__main__":
     if len(sys.argv) != 2:
         raise SystemExit("usage: python3 test_codec.py ./xcodec")
     with tempfile.TemporaryDirectory() as tmp:
         test(Path(sys.argv[1]).resolve(), Path(tmp))
         test_refine(Path(sys.argv[1]).resolve(), Path(tmp))
+        test_repack(Path(sys.argv[1]).resolve(), Path(tmp))
