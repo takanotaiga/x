@@ -1,0 +1,61 @@
+{
+  "protocol": "GAB8 bounded reconstructed anchor ablation v1; freeze inputs, coding rule and comparisons before encoding.",
+  "scope": "One development window, then one fixed validation window. Previously used Xiph sources, but each native peripheral crop is spatially disjoint from the earlier center crops. Neither a new independent data set nor general codec ranking.",
+  "parent_sha256": "a5ba3d66f954cbf091032dbdd7d29462966fc9f09001c8c5f6f19f9539a843cf",
+  "inputs_sha256": "bbaae3f3a1672cc200fcf10ed85459ec74d02f879d1a46892ef0f63d3de318d4",
+  "cases": {
+    "development": {
+      "source": "FourPeople_1280x720_60",
+      "start": 0,
+      "x": 32,
+      "y": 288,
+      "fps": "60/1",
+      "raw_sha256": "d1ae38bd8418055881af23aaf6ba987bc909406ade25ae89bba8c5e728f42bbd"
+    },
+    "validation": {
+      "source": "blue_sky_1080p25",
+      "start": 12,
+      "x": 1472,
+      "y": 468,
+      "fps": "25/1",
+      "raw_sha256": "86c16bc4f0ab27e503b3cfefde654f0df6814d92de5b426fba324b87b33490cc"
+    }
+  },
+  "geometry": [
+    256,
+    144,
+    12
+  ],
+  "pixel_format": "I420",
+  "source_commit": "4462ea6af2a67861a3a9360ede2366973acc7870",
+  "gal8_cpp_sha256": "9b9ee2c9ef4baa67272a72f7ec28bf58811c14024cff90cb952a67062e2992bc",
+  "global_motion_sha256": "c9adb885194a6e01ea89edae27f2df3b5ae33be1e45707bfba8792403987f1b3",
+  "modes": [
+    "stock GAL8, unsegmented",
+    "GAB8-0, two independent six-picture chunks, exact anchors",
+    "GAB8-1, identical chunking with the existing interior bounded quantizer applied to all anchors including restart pictures; predict only from reconstructions."
+  ],
+  "bounds": [
+    1,
+    2,
+    4
+  ],
+  "chunk_frames": 6,
+  "validation_order": [
+    11,
+    0,
+    6,
+    5,
+    1,
+    9,
+    2,
+    7,
+    3,
+    8,
+    4,
+    10
+  ],
+  "checks": "Count complete streams including index and all checksums. Repeat encodes and decode independently with portable build. Verify every Y/U/V sample, integer SSE, peak, and FFmpeg PSNR/SSIM. For both indexed modes seek independently to every frame in validation_order. Verify corruption in one chunk does not prevent random access to another.",
+  "analysis": "Report every bound and both inputs separately. B1/B2 primary; B1/B2/B4 sensitivity. Compare GAB8-1 separately vs GAB8-0 and stock by direct equal-bound byte ratios plus matched PSNR and SSIM via positive-width common Pareto interval only. Equal bound is not equal aggregate quality. No variant selection on validation, no production changes.",
+  "budget": "One CPU, 4 GiB free-memory guard, 90 seconds per command, 12 minutes per window including checks. No full-size encoding."
+}
