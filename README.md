@@ -33,6 +33,10 @@ The encoder and decoder are self-contained C++20 with optional SIMD. They use no
   GAL7 used **18.34% fewer bytes** than VTM 24 low-delay lossless, with
   exact reconstruction. This adds native spatial evidence against VVC,
   not a temporal, full-sequence or AV2 result.
+  On the separate [two-picture 4K prefix](benchmarks/codec/README-inter4k.md),
+  GAL7 used **20.43% fewer bytes** than the same VVC mode, with exact
+  reconstruction. VTM's second picture had the first as an active reference;
+  this is not a complete GOP or full-clip comparison.
 - **Bounded error and ordinary lossy are separate:** On the full demo,
   [GAL8 B1](benchmarks/codec/evidence/near-gal8-4k-all.json) is 41.2%
   smaller than the measured x265 slow CRF 0 point and 10.6% smaller than
