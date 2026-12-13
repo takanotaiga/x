@@ -3,6 +3,7 @@
 #include <memory>
 #include <string>
 #include <chrono>
+#include <ctime>
 #include <cmath>
 #include <iomanip>
 #include <iostream>
@@ -140,11 +141,11 @@ double median(std::vector<double> v) {
 
 struct Run {
     std::string name;
-    double build_ms;
+    double build_ms, build_cpu_ms;
     std::size_t bytes;
     std::function<void(Hit*)> run;
     std::function<Count()> inspect;
-    std::vector<double> warm, fresh;
+    std::vector<double> warm, fresh, warm_cpu, fresh_cpu;
 };
 
 void benchmark(u32 n,u32 queries,unsigned repeats,u64 seed,std::string_view dist) {
@@ -154,9 +155,11 @@ void benchmark(u32 n,u32 queries,unsigned repeats,u64 seed,std::string_view dist
     std::vector<Hit> reference(q.size()),hits(q.size());
     std::vector<Run> runs;
     auto add = [&]<class Index>(std::string name,u32 param) {
+        const auto cpu_start=std::clock();
         auto t=Clock::now();
         auto tree=std::make_shared<Index>(points,param);
         double ms=elapsed(t)*1e3;
+        const double cpu_ms=1e3*(std::clock()-cpu_start)/CLOCKS_PER_SEC;
         std::function<Count()> inspect=[tree,&q,&reference] {
             Count c;
             for(std::size_t i=0;i<q.size();++i)
@@ -164,13 +167,13 @@ void benchmark(u32 n,u32 queries,unsigned repeats,u64 seed,std::string_view dist
                     throw std::runtime_error("instrumented result mismatch");
             return c;
         };
-        runs.push_back({name,ms,tree->bytes(),[tree,&q](Hit* dst) {
+        runs.push_back({name,ms,cpu_ms,tree->bytes(),[tree,&q](Hit* dst) {
             for(std::size_t i=0;i<q.size();++i) dst[i]=tree->nearest(q[i]);
-        },inspect,{},{}});
+        },inspect,{},{},{},{}});
         if constexpr(std::is_same_v<Index,Atlas>) {
-            runs.push_back({name+"-batch",ms,tree->bytes(),[tree,&q](Hit* dst) {
+            runs.push_back({name+"-batch",ms,cpu_ms,tree->bytes(),[tree,&q](Hit* dst) {
                 tree->nearest_many(q.data(),q.size(),dst);
-            },inspect,{},{}});
+            },inspect,{},{},{},{}});
         }
     };
     for (u32 b:{8,16,32,64,128,256})
@@ -194,16 +197,18 @@ void benchmark(u32 n,u32 queries,unsigned repeats,u64 seed,std::string_view dist
         std::shuffle(order.begin(),order.end(),rng);
         for(auto idx:order) {
             auto& r=runs[idx];
-            auto pass=[&] {
+            auto pass=[&](std::vector<double>& cpu) {
+                const auto cpu_start=std::clock();
                 auto start=Clock::now();
                 r.run(hits.data());
                 double ns=elapsed(start)*1e9/queries;
+                cpu.push_back(1e9*(std::clock()-cpu_start)/CLOCKS_PER_SEC/queries);
                 if(hits!=reference) throw std::runtime_error("result mismatch: "+r.name);
                 return ns;
             };
             for(std::size_t j=0;j<evict.size();j+=8) ptr[j]=ptr[j]+1;
-            r.fresh.push_back(pass());
-            r.warm.push_back(pass());
+            r.fresh.push_back(pass(r.fresh_cpu));
+            r.warm.push_back(pass(r.warm_cpu));
         }
     }
     for(const auto& r:runs) {
@@ -212,7 +217,8 @@ void benchmark(u32 n,u32 queries,unsigned repeats,u64 seed,std::string_view dist
         std::cout<<dist<<','<<n<<','<<queries<<','<<seed<<','<<repeats<<','<<isa()<<','<<r.name<<','
                  <<std::fixed<<std::setprecision(3)<<r.build_ms<<','<<median(r.fresh)<<','
                  <<median(r.warm)<<','<<r.bytes<<','<<per(c.nodes)<<','<<per(c.cells)<<','
-                 <<per(c.points)<<','<<per(c.lanes)<<','<<per(c.fallback)<<','<<hash<<std::endl;
+                 <<per(c.points)<<','<<per(c.lanes)<<','<<per(c.fallback)<<','<<hash<<','
+                 <<r.build_cpu_ms<<','<<median(r.fresh_cpu)<<','<<median(r.warm_cpu)<<std::endl;
     }
 }
 } // namespace
@@ -229,7 +235,7 @@ int main(int argc,char** argv) try {
     const unsigned repeats=argc>3?pos(argv[3]):5;
     const u64 seed=argc>4?std::stoull(argv[4]):937;
     std::cout<<"distribution,n,queries,seed,repeats,isa,index,build_ms,evicted_ns,warm_ns,bytes,"
-                "nodes_q,cells_q,points_q,lanes_q,fallback,hash\n";
+                "nodes_q,cells_q,points_q,lanes_q,fallback,hash,build_cpu_ms,evicted_cpu_ns,warm_cpu_ns\n";
     if (argc==6) benchmark(n,q,repeats,seed,argv[5]);
     else for(auto dist:{"uniform","clustered","skew"}) benchmark(n,q,repeats,seed,dist);
     return 0;
