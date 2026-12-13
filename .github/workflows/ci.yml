@@ -62,3 +62,12 @@ jobs:
           c++ -std=c++20 -O3 -Wall -Wextra -Wpedantic "${flags[@]}" nearest_neighbor/nn.cpp -o "$RUNNER_TEMP/nn"
           "$RUNNER_TEMP/nn" --test
           "$RUNNER_TEMP/nn" 16384 8192 2 937
+      - name: Verify the exact no-build query
+        if: ${{ matrix.isa != 'certified' }}
+        env:
+          ISA: ${{ matrix.isa }}
+        run: |
+          flags=()
+          if [[ "$ISA" != portable ]]; then flags+=(-march=native); fi
+          c++ -std=c++20 -O2 "${flags[@]}" -Inearest_neighbor nearest_neighbor/oneshot/check.cpp -o "$RUNNER_TEMP/onecheck"
+          "$RUNNER_TEMP/onecheck"
