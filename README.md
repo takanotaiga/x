@@ -29,6 +29,10 @@ The encoder and decoder are self-contained C++20 with optional SIMD. They use no
   and **23.68%/15.92% fewer bytes** on the [disjoint 512×288 crop](benchmarks/codec/README-roi-spacetime.md),
   respectively. All decoded samples matched. Neither comparison
   measures full 4K, ordinary lossy coding or another source.
+  On the [first full-raster 4K I-picture](benchmarks/codec/README-intra4k.md),
+  GAL7 used **18.34% fewer bytes** than VTM 24 low-delay lossless, with
+  exact reconstruction. This adds native spatial evidence against VVC,
+  not a temporal, full-sequence or AV2 result.
 - **Bounded error and ordinary lossy are separate:** On the full demo,
   [GAL8 B1](benchmarks/codec/evidence/near-gal8-4k-all.json) is 41.2%
   smaller than the measured x265 slow CRF 0 point and 10.6% smaller than

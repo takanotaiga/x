@@ -1,0 +1,87 @@
+{
+  "plan_sha256": "e56da534dd30d29c47b4a4119ce3cee3c3f01a9c13361868654711ecc8e81d33",
+  "stages": {
+    "extract": {
+      "status": "ok",
+      "guard": {
+        "idle_fraction": 1.0,
+        "available_bytes": 9486045184
+      },
+      "start_s": 12.115734,
+      "wall_s": 0.960545,
+      "peak_rss_kib": 121364,
+      "exit_code": 0,
+      "output_bytes": 12441600,
+      "output_sha256": "0714b790ba15e1a55564f12de8cb97c60a7bbfb7f4306120ce89d206c8fd49e2"
+    },
+    "GAL7_encode": {
+      "status": "ok",
+      "guard": {
+        "idle_fraction": 0.9991673605328892,
+        "available_bytes": 9393868800
+      },
+      "start_s": 25.107175,
+      "wall_s": 2.46429,
+      "peak_rss_kib": 42992,
+      "exit_code": 0,
+      "stream_bytes": 3340077,
+      "stream_sha256": "138ea0379785f7f3f0e0739d075849d346a621c635d8efb8d570727709adffa4"
+    },
+    "GAL7_decode": {
+      "status": "ok",
+      "guard": {
+        "idle_fraction": 0.9983333333333333,
+        "available_bytes": 9479135232
+      },
+      "start_s": 39.606656,
+      "wall_s": 1.96171,
+      "peak_rss_kib": 29748,
+      "exit_code": 0,
+      "output_bytes": 12441600,
+      "output_sha256": "0714b790ba15e1a55564f12de8cb97c60a7bbfb7f4306120ce89d206c8fd49e2",
+      "input_stream_sha256": "138ea0379785f7f3f0e0739d075849d346a621c635d8efb8d570727709adffa4"
+    },
+    "VTM_encode": {
+      "status": "ok",
+      "guard": {
+        "idle_fraction": 0.995,
+        "available_bytes": 9476575232
+      },
+      "start_s": 53.638383,
+      "wall_s": 432.639559,
+      "peak_rss_kib": 1322644,
+      "exit_code": 0,
+      "picture": {
+        "picture_count": 1,
+        "poc": 0,
+        "slice_type": "I"
+      },
+      "output_bytes": 12441600,
+      "output_sha256": "0714b790ba15e1a55564f12de8cb97c60a7bbfb7f4306120ce89d206c8fd49e2",
+      "stream_bytes": 4090026,
+      "stream_sha256": "d4f422f0acb618fd89e0df87bb1134bf4c397f090927122ae5bcaf586fd17b4f"
+    },
+    "VTM_decode": {
+      "status": "ok",
+      "guard": {
+        "idle_fraction": 0.9966749792186201,
+        "available_bytes": 9483878400
+      },
+      "start_s": 498.423362,
+      "wall_s": 7.103336,
+      "peak_rss_kib": 1023748,
+      "exit_code": 0,
+      "picture": {
+        "picture_count": 1,
+        "poc": 0,
+        "slice_type": "I"
+      },
+      "output_bytes": 12441600,
+      "output_sha256": "0714b790ba15e1a55564f12de8cb97c60a7bbfb7f4306120ce89d206c8fd49e2",
+      "input_stream_sha256": "d4f422f0acb618fd89e0df87bb1134bf4c397f090927122ae5bcaf586fd17b4f"
+    }
+  },
+  "total_wall_s": 505.576268,
+  "status": "exact",
+  "gal7_vs_vtm_pct": -18.33604480753912
+}
