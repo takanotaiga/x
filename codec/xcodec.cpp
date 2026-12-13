@@ -3,6 +3,7 @@
 #include <array>
 #include <bit>
 #include <charconv>
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -144,7 +145,7 @@ struct Reader {
 template<class IO> int magnitude(IO& io, int ctx, int value) {
     int bits = 0;
     while (io.bit(ctx + min(bits, 6), value >= (2 << bits))) {
-        if (++bits > 13) fail("invalid magnitude");
+        if (++bits > 15) fail("invalid magnitude");
     }
     int v = 1;
     for (int b = bits - 1; b >= 0; --b)
@@ -433,24 +434,190 @@ void reconstruct(Plane& dst, int x, int y, const Byte* pred, const Coeff& c, boo
             dst.row(y+j)[x+i] = Byte(clamp(pred[16*j+i]+residual[8*j+i],0,255));
 }
 
+// Estimate each syntax bit with the entropy model on entering this block.
+// Emission below updates the actual model only after selecting a path.
+struct Rate {
+    const Models& model;
+    double bits = 0;
+    double value(int ctx, bool v) const {
+        static const auto lut = [] {
+            array<double,4097> a{};
+            for (int i=1; i<=4096; ++i) a[i] = 12.0 - std::log2(double(i));
+            return a;
+        }();
+        int p = model.zero[ctx];
+        return lut[v ? 4096-p : p];
+    }
+    bool bit(int ctx, bool v) { bits += value(ctx,v); return v; }
+};
+
+double rd_lambda(int q16) { return 0.105 * double(q16) * q16; }
+
+// Shortest path through the zigzag nonzeros, including the whole-block
+// skip and the exact terminating context at every possible last position.
+// Distortion is computed in scaled orthonormal transform units; the encoder
+// keeps one survivor per position, an approximation for adaptive contexts.
+int quantize_rd(const Models& model, Coeff& c, int base, int near, int q16, int dcstep,
+                double* cost=nullptr) {
+    const double lambda = rd_lambda(q16);
+    const Rate r{model};
+    const double coded = r.value(base+near,true);
+    double best = lambda*r.value(base+near,false);
+    struct State {
+        int pos, level, prev, activity, count;
+        double cost;
+    };
+    array<State,65> path;
+    int used=1, final=-1;
+    path[0] = {0,0,-1,0,0,lambda*(coded + r.value(base+12+near,false))};
+    auto try_level = [&](int v, int step, int magctx, int signctx, int& level) {
+        int n=(std::abs(v)+step/2)/step;
+        double score=std::numeric_limits<double>::infinity();
+        for (int m=n; m>=max(1,n-1); --m) {
+            Rate price{model};
+            magnitude(price,magctx,m);
+            const double rec=m*step;
+            const double candidate = rec*(rec-2*std::abs(v)) +
+                                     lambda*(price.bits + r.value(signctx,v<0));
+            if (candidate<score) { score=candidate; level=v<0?-m:m; }
+        }
+        return score;
+    };
+    if (std::abs(c[0])*2 >= dcstep) {
+        int level=0;
+        double v=try_level(c[0],dcstep,base+24,base+35,level);
+        double val=lambda*(coded+r.value(base+12+near,true))+v;
+        path[used++]={0,level,-1,0,0,val};
+        val+=lambda*r.value(base+40+(near>2),false);
+        if (val<best) { best=val; final=1; }
+    }
+    array<int,64> nz;
+    int n=0;
+    for (int t=1; t<64; ++t)
+        if (2*std::abs(c[scan[t]])>=q16) nz[n++]=t;
+    const int first=used;
+    for (int j=0;j<n;++j)
+        path[used++]={nz[j],0,-1,0,0,std::numeric_limits<double>::infinity()};
+    auto stop_ctx=[&](int group,int count) {
+        return base+40+group*6+min(count,2)*2+(near>2);
+    };
+    for(int i=0;i<used;++i) {
+        const State s=path[i];
+        const int start=s.pos+1;
+        const int group=min(5,int(std::bit_width(unsigned(start)))-1);
+        const int stop=stop_ctx(group,s.count);
+        if (i>=first) {
+            double val=s.cost+(start>63?0:lambda*r.value(stop,false));
+            if (val<best) { best=val; final=i; }
+        }
+        const int mctx=base+400+(group*4+min(s.activity,3))*12;
+        int pos=start;
+        double prefix=s.cost+(i?lambda*r.value(stop,true):0);
+        auto sig_ctx=[&](int k) {
+            const int band=int(std::bit_width(unsigned(k)))-1;
+            return base+100+48*band+12*min(3,k-start)+min(s.count,2)*4+min(near/2,3);
+        };
+        for(int j=max(first,i+1);j<used;++j) {
+            State& z=path[j];
+            while(pos<z.pos) prefix+=lambda*r.value(sig_ctx(pos++),false);
+            int level=0;
+            const auto delta=try_level(c[scan[pos]],q16,mctx,base+700,level);
+            const double val=prefix+delta+(pos<63?lambda*r.value(sig_ctx(pos),true):0);
+            if (val<z.cost)
+                z={pos,level,i,(s.activity+min(std::abs(level),8))>>1,s.count+1,val};
+        }
+    }
+    if (cost) {
+        *cost=best;
+        for (int v:c) *cost+=double(v)*v;
+    }
+    c.fill(0);
+    if (final<0) return -1;
+    for (int i=final; i>=0; i=path[i].prev) c[scan[path[i].pos]]=path[i].level;
+    return path[final].pos;
+}
+
+// Test motion and prediction jointly with coefficient coding. Compute the
+// rate estimate from a frozen model, discard proposals when the cost of
+// their already-coded subblocks alone would lose, then re-encode the winner
+// with the real evolving contexts. No decisions need decoder side data.
+Motion select_motion_rd(const Models& model, const Picture& src, const Picture& cur,
+                     const Picture* a, const Picture* b, int x, int y, Motion pred,
+                     Motion global, int q16, int da, int db, int type, int initial) {
+    const int q = (q16 + 8) / 16;
+    Motion choice;
+    double best = std::numeric_limits<double>::infinity();
+    array<Motion,24> tried;
+    int ntried=0;
+    auto score = [&](Motion m) {
+        const auto allowed=[](Vec v) {
+            return std::abs(v.x)<=4096 && std::abs(v.y)<=4096;
+        };
+        if (!allowed(m.a) || !allowed(m.b)) return;
+        for (int k=0; k<ntried; ++k) {
+            const auto& v=tried[k];
+            if (m.mode==v.mode && m.a==v.a && m.b==v.b) return;
+        }
+        tried[ntried++]=m;
+        Rate rate{model};
+        m=motion_code(rate,pred,m,a!=nullptr,b!=nullptr,da,db,type);
+        double cost=rd_lambda(q16)*rate.bits;
+        int near=initial;
+        for (int p=0; p<3; ++p) {
+            Block buf;
+            const int n=p?8:16, xx=x/(p?2:1), yy=y/(p?2:1);
+            if (p) projection<8>(buf,cur.p[p],xx,yy,a,b,p,m);
+            else projection<16>(buf,cur.p[p],xx,yy,a,b,p,m);
+            const int step=p?max(12,(q16*7+4)/8):q16, dc=max(12,(step*7+4)/8);
+            const int base=200+800*((p!=0)*2+(m.mode<5));
+            for (int h=0; h<n; h+=8) for (int w=0; w<n; w+=8) {
+                if (cost>=best) return;
+                Coeff c;
+                forward(src.p[p],xx+w,yy+h,buf.data()+h*16+w,c);
+                double sub=0;
+                int last=quantize_rd(model,c,base,near,step,dc,&sub);
+                cost+=sub;
+                int count=0;
+                for(int i=0; i<=last; ++i) count+=(c[scan[i]]!=0);
+                near=(near+min(7,int(std::bit_width(unsigned(count))))+1)/2;
+            }
+        }
+        if (cost<best) { choice=m; best=cost; }
+    };
+    if (a) {
+        auto f=search(src.p[0],a->p[0],x,y,pred.a,global.a,q);
+        int value=f.score;
+        if (b) {
+            auto g=search(src.p[0],b->p[0],x,y,pred.b,global.b,q);
+            value=min(value,g.score);
+            score({7,pred.a,pred.b});
+            score({7,f.mv,temporal(f.mv,-db,da)});
+            score({7,temporal(g.mv,-da,db),g.mv});
+            score({7,f.mv,g.mv});
+            score({6,{},pred.b});
+            score({6,{},g.mv});
+            score({7,global.a,global.b});
+        }
+        score({5,pred.a,{}});
+        score({5,f.mv,{}});
+        score({5,global.a,{}});
+        if (value<=q*40) return choice;
+    }
+    for (int mode=0; mode<5; ++mode) score({mode,{},{}});
+    return choice;
+}
+
 template<class IO>
 int residual_code(IO& io, Plane& dst, const Plane* src, int x, int y, const Byte* pred,
                   bool spatial, int p, int q16, int near) {
     Coeff c{};
     int last = -1;
     int dcstep = max(12,(q16*7+4)/8);
-    if constexpr (IO::encoding) {
-        forward(*src, x,y,pred,c);
-        for (int t = 0; t < 64; ++t) {
-            int& v = c[scan[t]];
-            int step = t ? q16 : dcstep;
-            int bias = t ? (spatial ? step * 36 / 100 : step * 28 / 100) : step/2;
-            int a = (std::abs(v)+bias)/step;
-            v = v < 0 ? -a : a;
-            if (a) last = t;
-        }
-    }
     const int base = 200 + 800 * ((p != 0)*2 + int(spatial));
+    if constexpr (IO::encoding) {
+        forward(*src,x,y,pred,c);
+        last=quantize_rd(io.model,c,base,near,q16,dcstep);
+    }
     int count = 0;
     if (io.bit(base + near, last >= 0)) {
         int dc = c[0];
@@ -520,13 +687,13 @@ void picture_code(IO& io, Picture& cur, const Picture* src, const Picture* prev,
                 pred.b = med(left.b,up.b,ur.b);
             }
             int type = (up.mode < 5) + (left.mode < 5);
+            int near = min(7,(recent + activity[i])/2), total = 0;
             Motion mv;
             if constexpr (IO::encoding)
-                mv = select_motion(src->p[0],cur.p[0],prev,next,16*i,16*j,pred,global,
-                                   (q16+8)/16,da,db);
+                mv = select_motion_rd(io.model,*src,cur,prev,next,16*i,16*j,pred,global,
+                                   q16,da,db,type,near);
             mv = motion_code(io, pred,mv,prev!=nullptr,next!=nullptr,da,db,type);
             left = above[i] = mv;
-            int near = min(7,(recent + activity[i])/2), total = 0;
             for (int p=0; p<3; ++p) {
                 Block b;
                 const int n = p ? 8 : 16, x = n*i, y = n*j;
@@ -549,6 +716,151 @@ void picture_code(IO& io, Picture& cur, const Picture* src, const Picture* prev,
 // replacement for the pixels. Per-frame learned weights are transmitted;
 // decoding needs only causal reconstructed pixels and integer operations.
 namespace exact {
+
+// Quarter-pixel interpolation: retain the unrounded horizontal intermediate
+// until the second six-tap pass, then average appropriate half-pixel pairs.
+struct HalfGrid {
+    int w=0, h=0;
+    array<Bytes,4> grid;
+    static int six(int a,int b,int c,int d,int e,int f) {
+        return a+f - 5*(b+e) + 20*(c+d);
+    }
+    void make(const Plane& p) {
+        w=p.w; h=p.h;
+        for (auto& a:grid) a.resize(size_t(w)*h);
+        std::vector<std::int16_t> horizontal(size_t(w)*h);
+        for(int r=0; r<h; ++r) for(int x=0; x<w; ++x) {
+            int k=r*w+x;
+            auto f=[&](int d){ return p.row(r)[clamp(x+d,0,w-1)]; };
+            grid[0][k]=p.row(r)[x];
+            horizontal[k]=std::int16_t(six(f(-2),f(-1),f(0),f(1),f(2),f(3)));
+            grid[1][k]=Byte(clamp((horizontal[k]+16)>>5,0,255));
+        }
+        for(int r=0; r<h; ++r) {
+            int rr[6];
+            for(int i=0;i<6;++i) rr[i]=clamp(r+i-2,0,h-1)*w;
+            for(int x=0;x<w;++x) {
+                auto filter=[&](const auto& v){
+                    return six(v[rr[0]+x],v[rr[1]+x],v[rr[2]+x],
+                               v[rr[3]+x],v[rr[4]+x],v[rr[5]+x]);
+                };
+                grid[2][r*w+x]=Byte(clamp((filter(grid[0])+16)>>5,0,255));
+                grid[3][r*w+x]=Byte(clamp((filter(horizontal)+512)>>10,0,255));
+            }
+        }
+    }
+    void sample(Block& b, int x, int y, Vec v) const {
+        int fx=v.x&3, fy=v.y&3;
+        int ox=x+(v.x>>2), oy=y+(v.y>>2);
+        int a=(fx>>1)+2*(fy>>1), na=0, ma=0;
+        int c=a, nc=0, mc=0;
+        if ((fx&1) && (fy&1)) {
+            a=1; ma=fy>>1; c=2; nc=fx>>1;
+        } else if (fx&1) {
+            c=(a&2)|((fx==1)?1:0); nc=fx>>1;
+        } else if (fy&1) {
+            c=(a&1)|((fy==1)?2:0); mc=fy>>1;
+        }
+        if (ox>=0 && oy>=0 && ox+16<w && oy+16<h) {
+            for (int r=0;r<16;++r) {
+                const auto* pa=grid[a].data()+w*(oy+r+ma)+ox+na;
+                const auto* pc=grid[c].data()+w*(oy+r+mc)+ox+nc;
+                if (a==c) std::memcpy(b.data()+r*16,pa,16);
+                else for(int k=0;k<16;++k) b[r*16+k]=Byte((pa[k]+pc[k]+1)>>1);
+            }
+        } else {
+            for (int r=0;r<16;++r) for(int k=0;k<16;++k) {
+                auto get=[&](int plane,int i,int j){
+                    return grid[plane][w*clamp(oy+r+j,0,h-1)+clamp(ox+k+i,0,w-1)];
+                };
+                b[r*16+k]=Byte((get(a,na,ma)+get(c,nc,mc)+1)>>1);
+            }
+        }
+    }
+};
+
+void chroma(Block& b, const Plane& ref, int x, int y, Vec v) {
+    const int ox=x+(v.x>>3), oy=y+(v.y>>3);
+    const int fx=v.x&7, fy=v.y&7;
+    for(int r=0;r<8;++r) for(int k=0;k<8;++k) {
+        const int xx=ox+k, yy=oy+r;
+        const int t=(8-fx)*ref.sample(xx,yy)+fx*ref.sample(xx+1,yy);
+        const int u=(8-fx)*ref.sample(xx,yy+1)+fx*ref.sample(xx+1,yy+1);
+        b[r*16+k]=Byte(((8-fy)*t+fy*u+32)>>6);
+    }
+}
+struct QuarterPair {
+    HalfGrid a,b;
+    const Picture *left, *right;
+    QuarterPair(const Picture *l, const Picture *r, bool active): left(l),right(r) {
+        if (!active) return;
+        a.make(l->p[0]);
+        if(r) b.make(r->p[0]);
+    }
+    void project(Block& p, int x,int y,int plane, Motion mv) const {
+        if(mv.mode!=6) {
+            if(plane) chroma(p,left->p[plane],x,y,mv.a);
+            else a.sample(p,x,y,mv.a);
+        }
+        if(mv.mode!=5) {
+            Block other;
+            const int n=plane?8:16;
+            if(plane) chroma(other,right->p[plane],x,y,mv.b);
+            else b.sample(other,x,y,mv.b);
+            for(int r=0;r<n;++r) for(int k=0;k<n;++k) {
+                int i=r*16+k;
+                p[i]=mv.mode==6?other[i]:Byte((other[i]+p[i]+1)>>1);
+            }
+        }
+    }
+    static Vec half(Vec v) { return {signed_div(v.x,2),signed_div(v.y,2)}; }
+    Motion choose(const Plane& src,int x,int y,Motion pred,Motion global,int da,int db) const {
+        auto mv1=search(src,left->p[0],x,y,half(pred.a),global.a,2).mv;
+        Vec mv2{};
+        if(right) mv2=search(src,right->p[0],x,y,half(pred.b),global.b,2).mv;
+        Motion best;
+        int best_cost=1<<29;
+        const auto* ref=src.row(y)+x;
+        auto check=[&](Motion m) {
+            if(std::abs(m.a.x)>8192 || std::abs(m.a.y)>8192 ||
+               std::abs(m.b.x)>8192 || std::abs(m.b.y)>8192) return;
+            Block p; project(p,x,y,0,m);
+            int cost=sad16(ref,src.stride,p.data(),16);
+            if(m.mode!=6) cost+=2*mv_penalty(m.a-pred.a);
+            if(m.mode!=5) cost+=2*mv_penalty(m.b-pred.b);
+            if(cost<best_cost) { best=m; best_cost=cost; }
+        };
+        auto uni=[&](int mode,Vec u,Vec v) {
+            auto try_mv=[&](Vec cand){
+                if(mode==5) check({5,cand,{}});
+                else check({6,{},cand});
+            };
+            try_mv(v);try_mv(u);try_mv({});
+            for(int j=-1;j<=1;++j) for(int i=-1;i<=1;++i)
+                if(i||j) try_mv(u+Vec{i,j});
+            return mode==5?best.a:best.b;
+        };
+        Vec f=uni(5,mv1+mv1,pred.a);
+        if(!right) return best;
+        Motion saved=best; int sc=best_cost;
+        best_cost=1<<29;
+        Vec g=uni(6,mv2+mv2,pred.b);
+        if(sc<best_cost) { best=saved; best_cost=sc; }
+        check({7,f,g}); check({7,pred.a,pred.b});
+        check({7,f,temporal(f,-db,da)});
+        check({7,temporal(g,-da,db),g});
+        if(best.mode==7) {
+            auto center=best;
+            for(int j=-1;j<=1;++j) for(int i=-1;i<=1;++i)
+                if(i||j) check({7,center.a+Vec{i,j},center.b});
+            center=best;
+            for(int j=-1;j<=1;++j) for(int i=-1;i<=1;++i)
+                if(i||j) check({7,center.a,center.b+Vec{i,j}});
+        }
+        return best;
+    }
+};
+
 constexpr int features = 15, classes = 64;
 using Feature = array<int,features>;
 using Filters = array<Feature,classes>;
@@ -672,10 +984,11 @@ template<class IO> void plane_code(IO& io, Plane& out, const Plane* y, const Pla
 }
 
 template<class IO> void picture(IO& io, Picture& cur, const Picture* src,
-                                const Picture* prev, const Picture* next, int da, int db) {
+                                const Picture* prev, const Picture* next, int da, int db, bool quarter) {
     const int width=cur.p[0].w, height=cur.p[0].h;
     Picture mc(width,height);
     if (prev) {
+        QuarterPair pair(prev, next, quarter);
         Motion global;
         if constexpr (IO::encoding) {
             auto v=global_motion(src->p[0],prev->p[0]);
@@ -700,7 +1013,7 @@ template<class IO> void picture(IO& io, Picture& cur, const Picture* src,
                 }
                 Motion mv;
                 if constexpr (IO::encoding) {
-                    mv=select_motion(src->p[0],cur.p[0],prev,next,x,r,pred,global,3,da,db);
+                    mv=pair.choose(src->p[0],x,r,pred,global,da,db);
                     if (mv.mode<5) mv={5,{},{}};
                 }
                 mv=motion_code(io,pred,mv,true,next!=nullptr,da,db,0);
@@ -709,7 +1022,8 @@ template<class IO> void picture(IO& io, Picture& cur, const Picture* src,
                 for (int p=0;p<3;++p) {
                     const int n=p?8:16, bx=x/(p?2:1), by=r/(p?2:1);
                     Block block;
-                    if (p) projection<8>(block,cur.p[p],bx,by,prev,next,p,mv);
+                    if (quarter) pair.project(block,bx,by,p,mv);
+                    else if (p) projection<8>(block,cur.p[p],bx,by,prev,next,p,mv);
                     else projection<16>(block,cur.p[p],bx,by,prev,next,p,mv);
                     for (int j=0;j<n;++j)
                         std::memcpy(mc.p[p].row(by+j)+bx,block.data()+16*j,n);
@@ -724,6 +1038,7 @@ template<class IO> void picture(IO& io, Picture& cur, const Picture* src,
 
 struct Format {
     int w, h, frames, q;
+    int version = 2; // v2 changes only the lossless prediction grid.
     void check() const {
         require(w>0 && h>0 && !(w&1) && !(h&1) && w<=8192 && h<=8192 && U64(w)*h<=36000000,
                 "dimensions must be even, at most 8192 per side and 36 MP");
@@ -732,7 +1047,7 @@ struct Format {
     }
     U64 frame_bytes() const { return U64(w)*h*3/2; }
     void write(std::ostream& out) const {
-        const Byte b[] = {'G','A','L',1,Byte(w),Byte(w>>8),Byte(h),Byte(h>>8),
+        const Byte b[] = {'G','A','L',Byte(version),Byte(w),Byte(w>>8),Byte(h),Byte(h>>8),
                           Byte(frames),Byte(frames>>8),Byte(frames>>16),Byte(q)};
         write_bytes(out,b,sizeof(b));
         put32(out,checksum(b,sizeof(b)));
@@ -741,8 +1056,8 @@ struct Format {
         Byte b[12];
         read_bytes(in,b,sizeof(b));
         require(get32(in) == checksum(b,sizeof(b)), "header CRC mismatch");
-        require(b[0]=='G' && b[1]=='A' && b[2]=='L' && b[3]==1, "unsupported bitstream");
-        Format f{b[4]+256*b[5],b[6]+256*b[7],b[8]+256*b[9]+65536*b[10],b[11]};
+        require(b[0]=='G' && b[1]=='A' && b[2]=='L' && (b[3]==1 || b[3]==2), "unsupported bitstream");
+        Format f{b[4]+256*b[5],b[6]+256*b[7],b[8]+256*b[9]+65536*b[10],b[11],b[3]};
         f.check();
         return f;
     }
@@ -764,12 +1079,12 @@ template<bool encode> class Sequence {
             src.read(in);
             Writer coder(contexts);
             if (f.q) picture_code(coder,cur,&src,prev,next,da,db,step);
-            else exact::picture(coder,cur,&src,prev,next,da,db);
+            else exact::picture(coder,cur,&src,prev,next,da,db,true);
             coder.finish(out);
         } else {
             Reader coder(contexts,in,f.frame_bytes()*8+32768);
             if (f.q) picture_code(coder,cur,nullptr,prev,next,da,db,step);
-            else exact::picture(coder,cur,nullptr,prev,next,da,db);
+            else exact::picture(coder,cur,nullptr,prev,next,da,db,f.version>=2);
             coder.finish();
         }
         return cur;
