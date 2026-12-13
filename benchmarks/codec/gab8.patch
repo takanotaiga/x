@@ -1,0 +1,44 @@
+--- xcodec.cpp
++++ gab8_impl.inc
+@@ -1316,7 +1316,7 @@
+ 
+ template<class IO> void picture(IO& io, Picture& cur, const Picture* src,
+                                 const Picture* prev, const Picture* next, int da, int db,
+-                                bool quarter, int bound, bool mixed) {
++                                bool quarter, int bound, bool mixed, bool bound_anchors) {
+     const int width=cur.p[0].w, height=cur.p[0].h;
+     Picture mc(width,height);
+     if (prev) {
+@@ -1365,7 +1365,7 @@
+         }
+     }
+     for (int p=0;p<3;++p)
+-        plane_code(io,cur.p[p],src?&src->p[p]:nullptr,mc.p[p],prev!=nullptr,p!=0,next?bound:0,mixed);
++        plane_code(io,cur.p[p],src?&src->p[p]:nullptr,mc.p[p],prev!=nullptr,p!=0,(next || bound_anchors)?bound:0,mixed);
+ }
+ 
+ // A shortest path through possible display-time anchor positions. Score a
+@@ -1444,6 +1444,7 @@
+ struct Format {
+     int w, h, frames, q;
+     int version = 2; // v3: lossy restoration. v4: lossless anchor search. v5: motion priors and angular intra.
++    bool bound_anchors = false; // Only set by the separate GAB8 experiment.
+     void check() const {
+         require(w>0 && h>0 && !(w&1) && !(h&1) && w<=8192 && h<=8192 && U64(w)*h<=36000000,
+                 "dimensions must be even, at most 8192 per side and 36 MP");
+@@ -1499,13 +1500,13 @@
+             Writer coder(contexts);
+             interval(coder,da,end);
+             if (f.q && f.version<6) picture_code(coder,cur,&src,prev,next,da,db,step,f.version);
+-            else exact::picture(coder,cur,&src,prev,next,da,db,f.version>=2,f.q,f.version>=7);
++            else exact::picture(coder,cur,&src,prev,next,da,db,f.version>=2,f.q,f.version>=7,f.bound_anchors);
+             coder.finish(out);
+         } else {
+             Reader coder(contexts,in,f.frame_bytes()*8+32768);
+             interval(coder,da,end);
+             if (f.q && f.version<6) picture_code(coder,cur,nullptr,prev,next,da,db,step,f.version);
+-            else exact::picture(coder,cur,nullptr,prev,next,da,db,f.version>=2,f.q,f.version>=7);
++            else exact::picture(coder,cur,nullptr,prev,next,da,db,f.version>=2,f.q,f.version>=7,f.bound_anchors);
+             coder.finish();
+         }
+         return cur;

@@ -1,0 +1,1590 @@
+{
+  "plan_sha256": "fc1f31dd772b626325815b7c3d1454276c3d425c4169677dad2c09d8343aac16",
+  "prototype_sha256": {
+    "gab8.cpp": "91c7b07f8fc4dee44d7dae31a1fd07db5b6f00aa306ec1fdaa9453246bef7691",
+    "gab8.patch": "54be3b63bcca369cc7c9e6694d3917cef955be9489398603c48f88a085f1d22c"
+  },
+  "patched_cpp_sha256": "e2c421137b41c706d2307b8233bc3f199ef6c86736d359c9d1129c7318c3ba7a",
+  "binary_sha256": {
+    "stock": "e873e674942674f599e8f251c84df2419a7db4c076266ac09cedd0d7b255a92f",
+    "stock-portable": "35d6aaad8c71848475b4990d8296073182d6bdb9cb72cb91397f121272a594a0",
+    "gab8": "a0f56c57b1581dc860a8a9c57fd4bd545b9c8c4ef8d49fec28da33666015fdcc",
+    "portable": "528f12f1d8975ef7b01c3c56ee508f512e227dfa00807dfd3a8c2e888f86a122"
+  },
+  "cases": {
+    "development": {
+      "raw_sha256": "d1ae38bd8418055881af23aaf6ba987bc909406ade25ae89bba8c5e728f42bbd",
+      "points": [
+        {
+          "mode": "stock",
+          "bound": 1,
+          "bytes": 152943,
+          "encoded_sha256": "7f101b7f5234b9200f7efcbf558ea2702705b1db2a0857faabdaf8f986e44e9d",
+          "decoded_sha256": "8011ed78f9398c5aa29a1105d2a436bb249e15fcda6d4c9cf37b8cc58359d173",
+          "repeat_encode_identical": true,
+          "portable_decode_identical": true,
+          "sse": 164088,
+          "peak": 1,
+          "frame_sse_peak": [
+            [
+              0,
+              0
+            ],
+            [
+              853,
+              1
+            ],
+            [
+              27410,
+              1
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              27138,
+              1
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              27171,
+              1
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              27498,
+              1
+            ],
+            [
+              26855,
+              1
+            ],
+            [
+              27163,
+              1
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "psnr_y": 54.158714,
+          "psnr": 54.198785,
+          "ssim_y": 0.998956,
+          "ssim": 0.998161
+        },
+        {
+          "mode": "indexed_exact",
+          "bound": 1,
+          "bytes": 175474,
+          "encoded_sha256": "4c5b4ef0c4e15a4bac19a4b6f917b92f52c547df2df4645d4287702443d0a7fd",
+          "decoded_sha256": "875a38ddea3a0901b6515233bf71bc945718bdfad3c320000a52b6fbf812a719",
+          "repeat_encode_identical": true,
+          "portable_decode_identical": true,
+          "sse": 110191,
+          "peak": 1,
+          "frame_sse_peak": [
+            [
+              0,
+              0
+            ],
+            [
+              853,
+              1
+            ],
+            [
+              27410,
+              1
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              27138,
+              1
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              27531,
+              1
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              27259,
+              1
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "psnr_y": 55.908548,
+          "psnr": 55.928092,
+          "ssim_y": 0.9993,
+          "ssim": 0.998756,
+          "chunk_offsets": [
+            44,
+            78696,
+            175474
+          ],
+          "verified_seeks": [
+            11,
+            0,
+            6,
+            5,
+            1,
+            9,
+            2,
+            7,
+            3,
+            8,
+            4,
+            10
+          ],
+          "sibling_corruption_isolated": true
+        },
+        {
+          "mode": "indexed_bounded",
+          "bound": 1,
+          "bytes": 125036,
+          "encoded_sha256": "1b60dafa5a1d7d804f5c115572126d4a5254712e329d322fcdc37d0e943bc505",
+          "decoded_sha256": "2cd9466bc69d03e02a56374df855378c94327e1e162d52dc61ce7904cfdfd1d3",
+          "repeat_encode_identical": true,
+          "portable_decode_identical": true,
+          "sse": 330607,
+          "peak": 1,
+          "frame_sse_peak": [
+            [
+              27835,
+              1
+            ],
+            [
+              28510,
+              1
+            ],
+            [
+              27450,
+              1
+            ],
+            [
+              27471,
+              1
+            ],
+            [
+              27436,
+              1
+            ],
+            [
+              27512,
+              1
+            ],
+            [
+              27690,
+              1
+            ],
+            [
+              27535,
+              1
+            ],
+            [
+              27223,
+              1
+            ],
+            [
+              27304,
+              1
+            ],
+            [
+              27318,
+              1
+            ],
+            [
+              27323,
+              1
+            ]
+          ],
+          "psnr_y": 51.132688,
+          "psnr": 51.156433,
+          "ssim_y": 0.997891,
+          "ssim": 0.996251,
+          "chunk_offsets": [
+            44,
+            58335,
+            125036
+          ],
+          "verified_seeks": [
+            11,
+            0,
+            6,
+            5,
+            1,
+            9,
+            2,
+            7,
+            3,
+            8,
+            4,
+            10
+          ],
+          "sibling_corruption_isolated": true
+        },
+        {
+          "mode": "stock",
+          "bound": 2,
+          "bytes": 129892,
+          "encoded_sha256": "ca4b0f58a323af23adbc45575df8389105fe12f3d09a0c3d2c45d6e47f2c104a",
+          "decoded_sha256": "8e7e6436db98993526f41279003dbfb5e40db7ef724716b1502a44929315a9ea",
+          "repeat_encode_identical": true,
+          "portable_decode_identical": true,
+          "sse": 425919,
+          "peak": 2,
+          "frame_sse_peak": [
+            [
+              0,
+              0
+            ],
+            [
+              10928,
+              2
+            ],
+            [
+              71605,
+              2
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              70539,
+              2
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              70497,
+              2
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              71419,
+              2
+            ],
+            [
+              59984,
+              2
+            ],
+            [
+              70947,
+              2
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "psnr_y": 49.711164,
+          "psnr": 50.056283,
+          "ssim_y": 0.997182,
+          "ssim": 0.995729
+        },
+        {
+          "mode": "indexed_exact",
+          "bound": 2,
+          "bytes": 159876,
+          "encoded_sha256": "1d561109db262a3340b8f1a8ceb38390301c14f0df844620ec4bc05658308bbb",
+          "decoded_sha256": "b2f7b2d248bd872757043b29e975496452cb06c75a5c664f0f142372c29003f9",
+          "repeat_encode_identical": true,
+          "portable_decode_identical": true,
+          "sse": 292132,
+          "peak": 2,
+          "frame_sse_peak": [
+            [
+              0,
+              0
+            ],
+            [
+              10928,
+              2
+            ],
+            [
+              71605,
+              2
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              70539,
+              2
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              69864,
+              2
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              69196,
+              2
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "psnr_y": 51.427175,
+          "psnr": 51.693762,
+          "ssim_y": 0.998086,
+          "ssim": 0.996986,
+          "chunk_offsets": [
+            44,
+            71015,
+            159876
+          ],
+          "verified_seeks": [
+            11,
+            0,
+            6,
+            5,
+            1,
+            9,
+            2,
+            7,
+            3,
+            8,
+            4,
+            10
+          ],
+          "sibling_corruption_isolated": true
+        },
+        {
+          "mode": "indexed_bounded",
+          "bound": 2,
+          "bytes": 89584,
+          "encoded_sha256": "ccb9e03e25b1a51fdb1e3ebcabdeb2a8ff0b6c5fe51605d5caf6dd14d2537af2",
+          "decoded_sha256": "f1f57d4e609031be8f8a210d03c5bc58a817ff9235278d1e0fcf5e2e9ec8c44c",
+          "repeat_encode_identical": true,
+          "portable_decode_identical": true,
+          "sse": 921916,
+          "peak": 2,
+          "frame_sse_peak": [
+            [
+              81214,
+              2
+            ],
+            [
+              70284,
+              2
+            ],
+            [
+              76008,
+              2
+            ],
+            [
+              76425,
+              2
+            ],
+            [
+              76091,
+              2
+            ],
+            [
+              76665,
+              2
+            ],
+            [
+              81207,
+              2
+            ],
+            [
+              76177,
+              2
+            ],
+            [
+              77613,
+              2
+            ],
+            [
+              75467,
+              2
+            ],
+            [
+              76795,
+              2
+            ],
+            [
+              77970,
+              2
+            ]
+          ],
+          "psnr_y": 46.489819,
+          "psnr": 46.70264,
+          "ssim_y": 0.993984,
+          "ssim": 0.990398,
+          "chunk_offsets": [
+            44,
+            42481,
+            89584
+          ],
+          "verified_seeks": [
+            11,
+            0,
+            6,
+            5,
+            1,
+            9,
+            2,
+            7,
+            3,
+            8,
+            4,
+            10
+          ],
+          "sibling_corruption_isolated": true
+        },
+        {
+          "mode": "stock",
+          "bound": 4,
+          "bytes": 113938,
+          "encoded_sha256": "61c8e673f0b9e84562fbbe39345c607986477848a4f2a6f069acc643ec58adb5",
+          "decoded_sha256": "5f66b900579c6c5293d9d35f0901590bb1e41a5a5cd70d1a34e8c5a2582ab842",
+          "repeat_encode_identical": true,
+          "portable_decode_identical": true,
+          "sse": 895247,
+          "peak": 4,
+          "frame_sse_peak": [
+            [
+              0,
+              0
+            ],
+            [
+              41466,
+              4
+            ],
+            [
+              154004,
+              4
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              146549,
+              4
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              146066,
+              4
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              151001,
+              4
+            ],
+            [
+              103016,
+              4
+            ],
+            [
+              153145,
+              4
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "psnr_y": 46.114642,
+          "psnr": 46.830124,
+          "ssim_y": 0.994007,
+          "ssim": 0.992442
+        },
+        {
+          "mode": "indexed_exact",
+          "bound": 4,
+          "bytes": 148540,
+          "encoded_sha256": "2ad99f643e389e69d325648f771d5a1ac9144e430059de873900324117a2ea45",
+          "decoded_sha256": "9739a47f1f88bced7a7969e67cddb7e3b41b44631c3213ca1a61b334f915a378",
+          "repeat_encode_identical": true,
+          "portable_decode_identical": true,
+          "sse": 625690,
+          "peak": 4,
+          "frame_sse_peak": [
+            [
+              0,
+              0
+            ],
+            [
+              41466,
+              4
+            ],
+            [
+              154004,
+              4
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              146549,
+              4
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              141919,
+              4
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              141752,
+              4
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "psnr_y": 47.808303,
+          "psnr": 48.385961,
+          "ssim_y": 0.995899,
+          "ssim": 0.994461,
+          "chunk_offsets": [
+            44,
+            65258,
+            148540
+          ],
+          "verified_seeks": [
+            11,
+            0,
+            6,
+            5,
+            1,
+            9,
+            2,
+            7,
+            3,
+            8,
+            4,
+            10
+          ],
+          "sibling_corruption_isolated": true
+        },
+        {
+          "mode": "indexed_bounded",
+          "bound": 4,
+          "bytes": 66096,
+          "encoded_sha256": "1f6e973e7b3b60f990507e37ad363b47dca9e5789fc24f095237ec7d364eb226",
+          "decoded_sha256": "5664bd3a4bff5a684cff6b52ab3b2e81da97cb9ba6b0101f43bbaaa45a0664a1",
+          "repeat_encode_identical": true,
+          "portable_decode_identical": true,
+          "sse": 2882741,
+          "peak": 4,
+          "frame_sse_peak": [
+            [
+              291371,
+              4
+            ],
+            [
+              196249,
+              4
+            ],
+            [
+              225797,
+              4
+            ],
+            [
+              239849,
+              4
+            ],
+            [
+              226505,
+              4
+            ],
+            [
+              238518,
+              4
+            ],
+            [
+              289010,
+              4
+            ],
+            [
+              228802,
+              4
+            ],
+            [
+              247518,
+              4
+            ],
+            [
+              224667,
+              4
+            ],
+            [
+              238048,
+              4
+            ],
+            [
+              236407,
+              4
+            ]
+          ],
+          "psnr_y": 41.383539,
+          "psnr": 41.751497,
+          "ssim_y": 0.981835,
+          "ssim": 0.974825,
+          "chunk_offsets": [
+            44,
+            31929,
+            66096
+          ],
+          "verified_seeks": [
+            11,
+            0,
+            6,
+            5,
+            1,
+            9,
+            2,
+            7,
+            3,
+            8,
+            4,
+            10
+          ],
+          "sibling_corruption_isolated": true
+        }
+      ],
+      "comparisons": {
+        "stock": {
+          "equal_bound_byte_delta_pct": {
+            "1": -18.246667058969678,
+            "2": -31.03193422227697,
+            "4": -41.98950306306939
+          },
+          "primary": {
+            "psnr": {
+              "range": [
+                50.056283,
+                51.156433
+              ],
+              "x_rate_delta_pct": -9.604392781426279
+            },
+            "ssim": {
+              "range": [
+                0.995729,
+                0.996251
+              ],
+              "x_rate_delta_pct": -6.807389523124639
+            }
+          },
+          "sensitivity": {
+            "psnr": {
+              "range": [
+                46.830124,
+                51.156433
+              ],
+              "x_rate_delta_pct": -14.503642342142925
+            },
+            "ssim": {
+              "range": [
+                0.992442,
+                0.996251
+              ],
+              "x_rate_delta_pct": -8.830726534844658
+            }
+          }
+        },
+        "indexed_exact": {
+          "equal_bound_byte_delta_pct": {
+            "1": -28.74385948915509,
+            "2": -43.96657409492356,
+            "4": -55.50289484313989
+          },
+          "primary": {
+            "psnr": {
+              "status": "no shared interval"
+            },
+            "ssim": {
+              "status": "no shared interval"
+            }
+          },
+          "sensitivity": {
+            "psnr": {
+              "range": [
+                48.385961,
+                51.156433
+              ],
+              "x_rate_delta_pct": -26.416874407087455
+            },
+            "ssim": {
+              "range": [
+                0.994461,
+                0.996251
+              ],
+              "x_rate_delta_pct": -22.065835730341952
+            }
+          }
+        }
+      },
+      "elapsed_s": 21.612255
+    },
+    "validation": {
+      "raw_sha256": "86c16bc4f0ab27e503b3cfefde654f0df6814d92de5b426fba324b87b33490cc",
+      "points": [
+        {
+          "mode": "stock",
+          "bound": 1,
+          "bytes": 105700,
+          "encoded_sha256": "87fee3c64deafde573318f43e14cb7b72418d8897e83e1e6fd0e43b23c0f0abc",
+          "decoded_sha256": "9912475d8dc87805e04eca3a50f4b415e983e6943e1050133465c5e9af386be3",
+          "repeat_encode_identical": true,
+          "portable_decode_identical": true,
+          "sse": 201808,
+          "peak": 1,
+          "frame_sse_peak": [
+            [
+              0,
+              0
+            ],
+            [
+              26188,
+              1
+            ],
+            [
+              24324,
+              1
+            ],
+            [
+              26648,
+              1
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              24984,
+              1
+            ],
+            [
+              25606,
+              1
+            ],
+            [
+              23922,
+              1
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              24615,
+              1
+            ],
+            [
+              25521,
+              1
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "psnr_y": 52.924191,
+          "psnr": 53.300169,
+          "ssim_y": 0.994747,
+          "ssim": 0.995819
+        },
+        {
+          "mode": "indexed_exact",
+          "bound": 1,
+          "bytes": 118571,
+          "encoded_sha256": "1b972d35d5ea3e819ae64863b4282855cc8191887a63c3bb3fee08addfcb6ff8",
+          "decoded_sha256": "bc515abe3b6e9ad9817840d4c6a4d3f04a596c9e8dfa4d07153b7c84b761ba33",
+          "repeat_encode_identical": true,
+          "portable_decode_identical": true,
+          "sse": 153545,
+          "peak": 1,
+          "frame_sse_peak": [
+            [
+              0,
+              0
+            ],
+            [
+              25345,
+              1
+            ],
+            [
+              24566,
+              1
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              25637,
+              1
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              27861,
+              1
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              24615,
+              1
+            ],
+            [
+              25521,
+              1
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "psnr_y": 54.167968,
+          "psnr": 54.487196,
+          "ssim_y": 0.996051,
+          "ssim": 0.996845,
+          "chunk_offsets": [
+            44,
+            61219,
+            118571
+          ],
+          "verified_seeks": [
+            11,
+            0,
+            6,
+            5,
+            1,
+            9,
+            2,
+            7,
+            3,
+            8,
+            4,
+            10
+          ],
+          "sibling_corruption_isolated": true
+        },
+        {
+          "mode": "indexed_bounded",
+          "bound": 1,
+          "bytes": 80295,
+          "encoded_sha256": "20d36c395b1604f34b02a35468242b8c800c1b5b65353c1f52613a2004c45032",
+          "decoded_sha256": "5dd6a326d649c450de2c39a3dd94e5f6283074cf774acabd77c7cc7f379952a0",
+          "repeat_encode_identical": true,
+          "portable_decode_identical": true,
+          "sse": 321532,
+          "peak": 1,
+          "frame_sse_peak": [
+            [
+              25458,
+              1
+            ],
+            [
+              28360,
+              1
+            ],
+            [
+              27730,
+              1
+            ],
+            [
+              27020,
+              1
+            ],
+            [
+              26222,
+              1
+            ],
+            [
+              26931,
+              1
+            ],
+            [
+              27337,
+              1
+            ],
+            [
+              27833,
+              1
+            ],
+            [
+              26122,
+              1
+            ],
+            [
+              26656,
+              1
+            ],
+            [
+              27024,
+              1
+            ],
+            [
+              24839,
+              1
+            ]
+          ],
+          "psnr_y": 51.154358,
+          "psnr": 51.277311,
+          "ssim_y": 0.992099,
+          "ssim": 0.993677,
+          "chunk_offsets": [
+            44,
+            41970,
+            80295
+          ],
+          "verified_seeks": [
+            11,
+            0,
+            6,
+            5,
+            1,
+            9,
+            2,
+            7,
+            3,
+            8,
+            4,
+            10
+          ],
+          "sibling_corruption_isolated": true
+        },
+        {
+          "mode": "stock",
+          "bound": 2,
+          "bytes": 82151,
+          "encoded_sha256": "bf8a16615e982d70ad861512f32fe26fbb66436699873acf07de4f098c70618e",
+          "decoded_sha256": "e6426195ca8e884b69d7f5893de9e1f6f5c545095f41b45fc7fd7c23168bb676",
+          "repeat_encode_identical": true,
+          "portable_decode_identical": true,
+          "sse": 514774,
+          "peak": 2,
+          "frame_sse_peak": [
+            [
+              0,
+              0
+            ],
+            [
+              66347,
+              2
+            ],
+            [
+              62436,
+              2
+            ],
+            [
+              64144,
+              2
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              64878,
+              2
+            ],
+            [
+              64698,
+              2
+            ],
+            [
+              63682,
+              2
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              66701,
+              2
+            ],
+            [
+              61888,
+              2
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "psnr_y": 48.721564,
+          "psnr": 49.233387,
+          "ssim_y": 0.986425,
+          "ssim": 0.989957
+        },
+        {
+          "mode": "indexed_exact",
+          "bound": 2,
+          "bytes": 100865,
+          "encoded_sha256": "48bdb9e364839a9d718b35349d8f43e64cf6777cc8b190438d3792a2e6c96d74",
+          "decoded_sha256": "a3bf67d4399c4174c89ca2c3967850a63a46d7510cce90766977a0f81ca58589",
+          "repeat_encode_identical": true,
+          "portable_decode_identical": true,
+          "sse": 401473,
+          "peak": 2,
+          "frame_sse_peak": [
+            [
+              0,
+              0
+            ],
+            [
+              69790,
+              2
+            ],
+            [
+              67282,
+              2
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              72114,
+              2
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              63698,
+              2
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              66701,
+              2
+            ],
+            [
+              61888,
+              2
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "psnr_y": 49.962385,
+          "psnr": 50.31299,
+          "ssim_y": 0.989782,
+          "ssim": 0.992472,
+          "chunk_offsets": [
+            44,
+            52137,
+            100865
+          ],
+          "verified_seeks": [
+            11,
+            0,
+            6,
+            5,
+            1,
+            9,
+            2,
+            7,
+            3,
+            8,
+            4,
+            10
+          ],
+          "sibling_corruption_isolated": true
+        },
+        {
+          "mode": "indexed_bounded",
+          "bound": 2,
+          "bytes": 45557,
+          "encoded_sha256": "d1ef338f57ee797313dc1a5e0662a3b41cd116a41b4d1cbb50db2592a113aab5",
+          "decoded_sha256": "22cb1d383c36a264c6ff6aac38fc7057b0467c8d6404442e2f727510b0208d39",
+          "repeat_encode_identical": true,
+          "portable_decode_identical": true,
+          "sse": 803515,
+          "peak": 2,
+          "frame_sse_peak": [
+            [
+              76162,
+              2
+            ],
+            [
+              63182,
+              2
+            ],
+            [
+              62555,
+              2
+            ],
+            [
+              70347,
+              2
+            ],
+            [
+              60118,
+              2
+            ],
+            [
+              69253,
+              2
+            ],
+            [
+              70587,
+              2
+            ],
+            [
+              67362,
+              2
+            ],
+            [
+              71729,
+              2
+            ],
+            [
+              62245,
+              2
+            ],
+            [
+              63704,
+              2
+            ],
+            [
+              66271,
+              2
+            ]
+          ],
+          "psnr_y": 46.860006,
+          "psnr": 47.299613,
+          "ssim_y": 0.979232,
+          "ssim": 0.984671,
+          "chunk_offsets": [
+            44,
+            24230,
+            45557
+          ],
+          "verified_seeks": [
+            11,
+            0,
+            6,
+            5,
+            1,
+            9,
+            2,
+            7,
+            3,
+            8,
+            4,
+            10
+          ],
+          "sibling_corruption_isolated": true
+        },
+        {
+          "mode": "stock",
+          "bound": 4,
+          "bytes": 65823,
+          "encoded_sha256": "c6d72d1e35a717eecfdef024836d97dbfcfa2674b8b80968643e1cef2d5b542d",
+          "decoded_sha256": "52df90894453ebd5e331b65a6f2c9d94e86e0f7b60fe35afc44490191bfb595d",
+          "repeat_encode_identical": true,
+          "portable_decode_identical": true,
+          "sse": 1005068,
+          "peak": 4,
+          "frame_sse_peak": [
+            [
+              0,
+              0
+            ],
+            [
+              137425,
+              4
+            ],
+            [
+              125009,
+              4
+            ],
+            [
+              119838,
+              4
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              146552,
+              4
+            ],
+            [
+              128723,
+              4
+            ],
+            [
+              120150,
+              4
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              126748,
+              4
+            ],
+            [
+              100623,
+              4
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "psnr_y": 46.243588,
+          "psnr": 46.327599,
+          "ssim_y": 0.976717,
+          "ssim": 0.982224
+        },
+        {
+          "mode": "indexed_exact",
+          "bound": 4,
+          "bytes": 88634,
+          "encoded_sha256": "4e85fe33acfc14daddbfaf158a68e63dc2a8e6387683372b04de388b58cfa347",
+          "decoded_sha256": "65f4835fc24548cae839fe2254911495ba0baf3b606be593b7ffdfdb5708e82c",
+          "repeat_encode_identical": true,
+          "portable_decode_identical": true,
+          "sse": 741236,
+          "peak": 4,
+          "frame_sse_peak": [
+            [
+              0,
+              0
+            ],
+            [
+              124474,
+              4
+            ],
+            [
+              142549,
+              4
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              105922,
+              4
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              140920,
+              4
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              126748,
+              4
+            ],
+            [
+              100623,
+              4
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "psnr_y": 47.518196,
+          "psnr": 47.649988,
+          "ssim_y": 0.98262,
+          "ssim": 0.98686,
+          "chunk_offsets": [
+            44,
+            45489,
+            88634
+          ],
+          "verified_seeks": [
+            11,
+            0,
+            6,
+            5,
+            1,
+            9,
+            2,
+            7,
+            3,
+            8,
+            4,
+            10
+          ],
+          "sibling_corruption_isolated": true
+        },
+        {
+          "mode": "indexed_bounded",
+          "bound": 4,
+          "bytes": 21627,
+          "encoded_sha256": "fd7c7c914cb32b817a1f8d805ea51e45ee263cf745692c30a5e8eace876de6bd",
+          "decoded_sha256": "db108d345a22deba7b9a6a8b5f78182b5f4990d43cdfdcf5ec916d95cd130a22",
+          "repeat_encode_identical": true,
+          "portable_decode_identical": true,
+          "sse": 1898690,
+          "peak": 4,
+          "frame_sse_peak": [
+            [
+              262236,
+              4
+            ],
+            [
+              127445,
+              4
+            ],
+            [
+              167599,
+              4
+            ],
+            [
+              136718,
+              4
+            ],
+            [
+              131544,
+              4
+            ],
+            [
+              149399,
+              4
+            ],
+            [
+              253067,
+              4
+            ],
+            [
+              131592,
+              4
+            ],
+            [
+              156277,
+              4
+            ],
+            [
+              127852,
+              4
+            ],
+            [
+              112531,
+              4
+            ],
+            [
+              142430,
+              4
+            ]
+          ],
+          "psnr_y": 43.773634,
+          "psnr": 43.565013,
+          "ssim_y": 0.960832,
+          "ssim": 0.971278,
+          "chunk_offsets": [
+            44,
+            11424,
+            21627
+          ],
+          "verified_seeks": [
+            11,
+            0,
+            6,
+            5,
+            1,
+            9,
+            2,
+            7,
+            3,
+            8,
+            4,
+            10
+          ],
+          "sibling_corruption_isolated": true
+        }
+      ],
+      "comparisons": {
+        "stock": {
+          "equal_bound_byte_delta_pct": {
+            "1": -24.035004730368968,
+            "2": -44.5448016457499,
+            "4": -67.14370356866142
+          },
+          "primary": {
+            "psnr": {
+              "range": [
+                49.233387,
+                51.277311
+              ],
+              "x_rate_delta_pct": -20.68943575431984
+            },
+            "ssim": {
+              "range": [
+                0.989957,
+                0.993677
+              ],
+              "x_rate_delta_pct": -19.738019588496712
+            }
+          },
+          "sensitivity": {
+            "psnr": {
+              "range": [
+                46.327599,
+                51.277311
+              ],
+              "x_rate_delta_pct": -28.96673918428938
+            },
+            "ssim": {
+              "range": [
+                0.982224,
+                0.993677
+              ],
+              "x_rate_delta_pct": -28.285450054176014
+            }
+          }
+        },
+        "indexed_exact": {
+          "equal_bound_byte_delta_pct": {
+            "1": -32.28108053402603,
+            "2": -54.833688593664796,
+            "4": -75.5996570164948
+          },
+          "primary": {
+            "psnr": {
+              "range": [
+                50.31299,
+                51.277311
+              ],
+              "x_rate_delta_pct": -27.05432322585458
+            },
+            "ssim": {
+              "range": [
+                0.992472,
+                0.993677
+              ],
+              "x_rate_delta_pct": -25.044323886555414
+            }
+          },
+          "sensitivity": {
+            "psnr": {
+              "range": [
+                47.649988,
+                51.277311
+              ],
+              "x_rate_delta_pct": -35.8535806394187
+            },
+            "ssim": {
+              "range": [
+                0.98686,
+                0.993677
+              ],
+              "x_rate_delta_pct": -32.5174252967304
+            }
+          }
+        }
+      },
+      "elapsed_s": 20.189568
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "scope": "Post-result comparator check. Chosen after observing GAB8 outcomes and earlier experiments, fixed before the four new controls. Not a blind pre-registration of the candidate or proof of transfer.",
+  "candidate_plan_sha256": "fc1f31dd772b626325815b7c3d1454276c3d425c4169677dad2c09d8343aac16",
+  "candidate_report_sha256": "18c6ed6ed4b7050966913333f241afc74c0106735467a9153c0b1de3c40a2354",
+  "case": "validation",
+  "source": "blue_sky_1080p25",
+  "frames": [12, 24],
+  "crop": [256, 144, 1472, 468],
+  "fps": "25/1",
+  "raw_sha256": "86c16bc4f0ab27e503b3cfefde654f0df6814d92de5b426fba324b87b33490cc",
+  "controls": {
+    "hevc": [4, 14],
+    "aom": [1, 8]
+  },
+  "settings": "Sequential rd.py slow profile, single_thread=True. x265 slow lossy CRF 4 and 14, pools none, frame threads 1, info off. libaom cpu-used 3 CRF 1 and 8, b:v 0, lag 35, row-mt 1, one thread. No extra encoders, no candidate reruns.",
+  "checks": "All complete elementary-stream bytes; fresh software decoder, I420 size, integer SSE and observed peak including chroma, FFmpeg average PSNR and SSIM All. Preserve all points and failures.",
+  "analysis": "For each external reference and metric, compare indexed_bounded and stock at the exact same positive-width intersection of all three empirical frontiers. Primary B1/B2, separate sensitivity B1/B2/B4. Measure rate deltas vs control by integrated log-linear byte interpolation; preserve individual pairwise overlap if the common range is empty, never use disjoint ranges for gap reduction. No extrapolation or equal-peak inference. No VMAF.",
+  "budget": "One CPU, 4096 MiB free-memory guard, 120 seconds per encode, 30 per decode, 600 seconds overall, no retries with changed settings."
+}
