@@ -1,0 +1,73 @@
+{
+  "declared_utc": "2026-12-13T17:54:12+00:00",
+  "method": "Before running the new midpoint, the earlier CRF28/30 endpoints and Q24 candidates had already been observed. Add exactly one x265 slow CRF29 point; retain and report it regardless of direction. Update per-metric interpolation for all four existing Q24 points. Keep both AV1 controls fixed. This is a follow-up on the same clip, not a blind holdout.",
+  "encoder": "hevc",
+  "q": 29,
+  "config": {
+    "source": {
+      "source_sha256": "2f2dadc34dd92d66dfad60d207edbb9f2924fa2002c5cd400fa7e644d9bcb2fd",
+      "stream": {
+        "codec_name": "h264",
+        "width": 3840,
+        "height": 2160,
+        "pix_fmt": "yuv420p",
+        "color_range": "tv",
+        "color_space": "bt709",
+        "r_frame_rate": "30/1",
+        "avg_frame_rate": "30/1",
+        "time_base": "1/90000",
+        "nb_frames": "104"
+      },
+      "width": 3840,
+      "height": 2160,
+      "frames": 104,
+      "fps": "30/1",
+      "filter": "format=yuv420p",
+      "native_full_clip": true,
+      "first_timestamp": 0,
+      "pts_step": 3000,
+      "ffmpeg": "ffmpeg version 7.1.6-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers",
+      "raw_sha256": "467d93f5dee7835995e4cb187fa08aa4eef907665f3f4aad1f5aa94cdcd4d4d1"
+    },
+    "profile": "slow",
+    "presets": [
+      "slow",
+      3
+    ],
+    "vmaf_model": "vmaf_4k_v0.6.1",
+    "vmaf_sha256": "55e2eeff3ecefe8585467afc215d25ab27dcba109bc03f65e71a77ea4e634cdd"
+  },
+  "encoder_settings": {
+    "version": "4.1+1-1d117be",
+    "preset": "slow",
+    "pools": 2,
+    "frame_threads": 1,
+    "info": 0
+  },
+  "fixed_hevc": [
+    {
+      "q": 28,
+      "encoded_sha256": "72cd49ec24957c2474132c188949c56e1b901878529a1f7e38ea7a873129a959"
+    },
+    {
+      "q": 30,
+      "encoded_sha256": "cf5446919a3abe90cb04f6bc6499de9dd631e9b84d2c9632277ba68057e40b82"
+    }
+  ],
+  "fixed_av1": [
+    {
+      "q": 34,
+      "encoded_sha256": "d0ede55d09adf5b0d399357916378840cef08b1c504210fd42c01f5d258ec0cc"
+    },
+    {
+      "q": 44,
+      "encoded_sha256": "450c7b74a163d4cd09890f7d090de27d4ac80bbf125b782e7a9e1a7399cccaec"
+    }
+  ],
+  "fixed_candidates": {
+    "GAL9": "0d74cc444f6421d33b42cc183507115f4a359e1e5af82b26462d83e8d1efca27",
+    "GAL11": "7677794cfac8431eb728f8527fa4a4c1e7c81da95698502c21769447da82f62b",
+    "GAL12": "a7ad57aaea1c7491898969ac9974928febad2e74a6768b594546e444d3adff9c",
+    "GAL14": "63632a9e376460728f2a7919d65f8f91efc6224d41c0d71c25c6274bb9ef5bef"
+  }
+}

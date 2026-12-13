@@ -1,0 +1,90 @@
+{
+  "freeze_sha256": "2de5fc0bdae7615c01317fcabbde37b78d16df060dd762def44cf80163faff09",
+  "binary_sha256": "f02f0ca7bc0e31e25389daa6b1806cbc021af169a7d01c1c82d82accffe407d7",
+  "results": [
+    {
+      "input": "strip",
+      "source_sha256": "49aa6c8367663b84c31b596e2d91fcc1af99e45867c5d2e2a1523abe45cf2097",
+      "bytes": 311967,
+      "base_bytes": 311810,
+      "overhead": 157,
+      "encoded_sha256": "d625a3007866ed85d25437837398267fc4e9c1e9249e8f79587d9b14d6d22b91",
+      "decoded_sha256": "f2805f5ae861097ffb6b1e83405db02c141541e28dfed84ab8f26be24fbfbf81",
+      "fit_s": 15.597,
+      "standalone_s": 20.277,
+      "before": {
+        "psnr_y": 39.190964,
+        "psnr": 40.591998,
+        "ssim_y": 0.967594,
+        "ssim": 0.973362,
+        "vmaf": 95.152033
+      },
+      "after": {
+        "psnr_y": 39.190964,
+        "psnr": 40.658255,
+        "ssim_y": 0.967594,
+        "ssim": 0.974535,
+        "vmaf": 95.152033
+      },
+      "ssim_delta": 0.001173,
+      "psnr_delta": 0.066257,
+      "vmaf_delta": 0.0
+    },
+    {
+      "input": "FourPeople",
+      "source_sha256": "4730e95233db8be382b77cf280a5022db3e0a10bd880f60383bd8e4a19023a24",
+      "bytes": 69715,
+      "base_bytes": 69574,
+      "overhead": 141,
+      "encoded_sha256": "b44d9bdd712c0eac6a3b5eceb34bd80f95b602d770db21d6d0536e1ec6a22675",
+      "decoded_sha256": "82945ea0b77521d76658aeab0faa5ef857fdb1ed97cf6adc321d80a7213d7782",
+      "fit_s": 8.801,
+      "standalone_s": 10.44,
+      "before": {
+        "psnr_y": 39.756471,
+        "psnr": 40.817062,
+        "ssim_y": 0.965178,
+        "ssim": 0.967644,
+        "vmaf": 92.327356
+      },
+      "after": {
+        "psnr_y": 39.756471,
+        "psnr": 40.907758,
+        "ssim_y": 0.965178,
+        "ssim": 0.968799,
+        "vmaf": 92.327356
+      },
+      "ssim_delta": 0.001155,
+      "psnr_delta": 0.090696,
+      "vmaf_delta": 0.0
+    },
+    {
+      "input": "BlueSky",
+      "source_sha256": "f58f206c00b2c2d69d7b7d39cb283054078bef65a57e19dee3db85fc3db78404",
+      "bytes": 242579,
+      "base_bytes": 242435,
+      "overhead": 144,
+      "encoded_sha256": "fcf11d4ea940e8f679d23ca2d460905111fa2ed97af2dfaf2ce48098e89833f4",
+      "decoded_sha256": "c18fa7b6bc50c16649da6fe7684280cd9912c7f931a3ca05714a660a09a06d6e",
+      "fit_s": 17.771,
+      "standalone_s": 26.147,
+      "before": {
+        "psnr_y": 40.792227,
+        "psnr": 41.071777,
+        "ssim_y": 0.972736,
+        "ssim": 0.972539,
+        "vmaf": 99.677057
+      },
+      "after": {
+        "psnr_y": 40.792227,
+        "psnr": 41.248805,
+        "ssim_y": 0.972736,
+        "ssim": 0.973699,
+        "vmaf": 99.677057
+      },
+      "ssim_delta": 0.00116,
+      "psnr_delta": 0.177028,
+      "vmaf_delta": 0.0
+    }
+  ]
+}

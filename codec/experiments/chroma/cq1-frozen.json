@@ -1,0 +1,44 @@
+{
+  "cpp_sha256": "e45b82af69f2ae2b62735a9c7ea5cfe7aca12caf86e2db45ba721aa4529f9f75",
+  "base_cpp_sha256": "6c777a5a6f3b9c1c51b2b1c71cde59cb41df928fdaa3975b82c294ee71e4e0f4",
+  "tests": [
+    [
+      "strip",
+      3840,
+      304,
+      33,
+      "30/1",
+      "strip",
+      "published-strip12-packed",
+      "c42e8b377351dfad07fc758b1b6de831978871bd7301d08e96dc6fa1b8fdc100",
+      "7c0ff8d6fce593f91b451dbb1ba4e621ae9ce3dcb52c86870d62aed91cf6c5d7"
+    ],
+    [
+      "FourPeople",
+      1280,
+      720,
+      24,
+      "60/1",
+      "g7d-hold",
+      "gal12-four-packed",
+      "2bf1b7d2764107dd15884e3c1fb27aeb81e62f3778ae37ac9427d57ccda0e688",
+      "a0a44b1175d2d57ec944c6eae7cb3821bb577a8a220bc327e319e20fa4ba319c"
+    ],
+    [
+      "BlueSky",
+      1920,
+      1080,
+      24,
+      "25/1",
+      "g7-blue",
+      "gal12-blue-packed",
+      "e1f8a976e8d09eed211dfc1580e7f0acee8793988b6b3523c994e54154c6e22d",
+      "a5dac76e80ca147fbc8df9abd674fe9fca9b86de4c4b147d7f601458d2cc7248"
+    ]
+  ],
+  "guard": "CPU3 nice12; 768 MiB compiler and codec VM cap; >6 GiB available at launch",
+  "selection": "per-stream SSIM gain minus 0.025 x overhead fraction, non-increasing chroma squared error. Models: uniform OLS, variance weighted OLS at .85,1.0,1.15. Identity if none.",
+  "promotion": "positive on both heldouts and strip by PSNR and SSIM, 0.001+ SSIM gain on 2/3 incl heldout, no VMAF loss, total bytes <=101% of each base",
+  "vmaf_model": "vmaf_v0.6.1",
+  "vmaf_sha256": "55e2eeff3ecefe8585467afc215d25ab27dcba109bc03f65e71a77ea4e634cdd"
+}
