@@ -1,0 +1,72 @@
+{
+  "protocol": "GAL8 independent bounded-error check, v1. Freeze before coding or measuring any of these points.",
+  "scope": "Held out of GAL8 bounded-error tuning, not blinded: the two Xiph prefixes were previously used for exact mode. Two independent natural sources, each with two adjacent temporal cases. Seeded stress is separate, not a third natural source. No pooled result, no demo, no retuning.",
+  "material": "Xiph source prefixes are the first 24 complete Y4M frames including file and frame headers. Windows [0,12), [12,24) are half-open, independently encoded, center-cropped without resampling to I420 640x360. Offsets (320,180) and (640,360) respectively. Native cadence. Synthetic stress I420, no crop.",
+  "sources": {
+    "FourPeople_1280x720_60": {
+      "url": "https://media.xiph.org/video/derf/y4m/FourPeople_1280x720_60.y4m",
+      "prefix_y4m_sha256": "9010aeff9636cccb48366f0a66b3e4cb7b93a5d9d166e6bafe426e3fa502e4f9",
+      "prefix_raw_sha256": "4730e95233db8be382b77cf280a5022db3e0a10bd880f60383bd8e4a19023a24",
+      "width": 1280,
+      "height": 720,
+      "fps": "60/1"
+    },
+    "blue_sky_1080p25": {
+      "url": "https://media.xiph.org/video/derf/y4m/blue_sky_1080p25.y4m",
+      "prefix_y4m_sha256": "24a136b1657344e49256170750fc733ba0ed8bf25d164b128293bc8665a383c9",
+      "prefix_raw_sha256": "f58f206c00b2c2d69d7b7d39cb283054078bef65a57e19dee3db85fc3db78404",
+      "width": 1920,
+      "height": 1080,
+      "fps": "25/1"
+    },
+    "seeded_stress": {
+      "generator": "heldout_near_inputs.stress",
+      "seed_hex": "4C414738",
+      "fps": "30/1"
+    }
+  },
+  "case_i420_sha256": {
+    "FourPeople_1280x720_60-0": "913994d20fed8b79c49d077faa3c229d6db6d4fa966a559347f34650268d47b9",
+    "FourPeople_1280x720_60-12": "3125d078a9e6503676e70f591bbd77127e0ad21aef96ce0c8019078195944c67",
+    "blue_sky_1080p25-0": "dfbe7d88fcf8c62b9a58fdfc4f8add7b9bb818a64ebd496bed45c3e32d860431",
+    "blue_sky_1080p25-12": "6c487b0d2587c3753ef4d71a1f123604697b79de7ee3c3d8651a922b6d35d1e7",
+    "seeded_stress": "34884af790f1dcaff5269daa5760953074f1501627fab2447ae8b2b9856e3974"
+  },
+  "input_code_sha256": "77867e0771da130c08c2d0b12488ef2f543ea07d45a892b3b6754cca3146471d",
+  "candidate": {
+    "mode": "encode-near-mix",
+    "version": 8,
+    "source_commit": "4462ea6af2a67861a3a9360ede2366973acc7870",
+    "local_binary_sha256": "f0e87f7ef02747dbbdbbe00e555a896240a73168bc8c7a0f9388a9315e545624"
+  },
+  "ladder": {
+    "x": [
+      1,
+      2,
+      4
+    ],
+    "x264": [
+      1,
+      3,
+      6
+    ],
+    "hevc": [
+      0,
+      3,
+      6
+    ],
+    "aom": [
+      1,
+      3,
+      6
+    ],
+    "vvc": [
+      0,
+      8,
+      12
+    ]
+  },
+  "settings": "One thread. GAL8 bounds; AVC x264 veryslow CRF excluding optional SEI; HEVC x265 slow CRF (0 is lossy), pools none, frame threads 1, info off; AV1 libaom cpu-used 3, lag 35, b:v 0, row-mt on, CRF. Secondary VVC VVenC medium QP, internal 8-bit, vvdecapp. Count all resulting elementary-stream bytes, including model and headers.",
+  "validation": "Decode every stream. Bind geometry and count, SHA-256, integer SSE and peak absolute error over every Y/U/V sample. Reject candidate bound violations. Preserve all failures or missing overlap. PSNR average and SSIM All (FFmpeg); VMAF v0.6.1 secondary, saturation not a match.",
+  "analysis": "Primary bounds 1,2. Secondary sensitivity bounds 1,2,4. Per-case, per-control and per-metric mean log-rate delta on the strictly positive-width intersection of empirical Pareto frontiers only. No extrapolation, no exact points in finite curves, no claim of joint visual equality or matching bounds. Positive delta = GAL8 costs more. VVC supplementary. No exclusion of losses."
+}
