@@ -193,13 +193,50 @@
       "ssim_y": 0.999169,
       "ssim": 0.999085,
       "vmaf": 100.0
+    },
+    {
+      "encoder": "hevc",
+      "q": 5,
+      "bytes": 10433272,
+      "encoded_sha256": "fd6be53b51bb86048d1ead54271b8fa1ffbe9a705d9508708795e30bee5e62c5",
+      "decoded_sha256": "760c1c94c3cf37c7ea595748d868b33259c0b0b1d7ffcd301af8111c3b3bff2d",
+      "encode_s": 358.208334,
+      "decode_s": 8.272077,
+      "psnr_y": 51.471124,
+      "psnr": 52.597689,
+      "ssim_y": 0.997777,
+      "ssim": 0.997831,
+      "vmaf": 100.0
+    },
+    {
+      "encoder": "aom",
+      "q": 1,
+      "bytes": 16881394,
+      "encoded_sha256": "2e5b707117abe3cfc01aca68ac0d2fc762d93cf3769f8d526db1a27c8fee3f34",
+      "decoded_sha256": "dc39940072b227b609845855c7d1ac46efdfbfcf02f4eba316461e1e035baf1d",
+      "encode_s": 1055.910053,
+      "decode_s": 13.433105,
+      "psnr_y": 49.937167,
+      "psnr": 51.292489,
+      "ssim_y": 0.997573,
+      "ssim": 0.997854,
+      "vmaf": 99.409518
     }
   ],
   "comparison": {
-    "status": "incomplete",
-    "missing": [
-      "aom"
-    ]
+    "status": "measured",
+    "metrics": {
+      "psnr": {
+        "status": "no common interval"
+      },
+      "ssim": {
+        "status": "no common interval"
+      },
+      "vmaf": {
+        "status": "no common interval"
+      }
+    },
+    "joint_matched_points": []
   },
   "codec_sha256": "44acd0b2980489575970a18928846adcb20bc1acbf5ed92e04856efe103f6b98",
   "cpp_sha256": "fe8f1d036b567415a59ac2a14d8bddd2a9bb2594f496e283e20de180b2154b12",
