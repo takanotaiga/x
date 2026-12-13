@@ -1,0 +1,152 @@
+{
+  "protocol": "Fixed first 24 frames at native raster from each public collection clip. The normalized I420 hashes were independently reproduced by every decoder. Slow x265/CPU-used 3 libaom; sizes include all elementary stream bytes. No training or content-specific adjustments on these held-out windows. This does not establish full-clip or ordinary lossy superiority. GPU not used.",
+  "collection": "https://media.xiph.org/video/derf/",
+  "clips": {
+    "FourPeople_1280x720_60": {
+      "public_source": "https://media.xiph.org/video/derf/y4m/FourPeople_1280x720_60.y4m",
+      "input": {
+        "source_sha256": "9010aeff9636cccb48366f0a66b3e4cb7b93a5d9d166e6bafe426e3fa502e4f9",
+        "stream": {
+          "codec_name": "rawvideo",
+          "width": 1280,
+          "height": 720,
+          "pix_fmt": "yuv420p",
+          "r_frame_rate": "60/1",
+          "avg_frame_rate": "60/1",
+          "time_base": "1/60"
+        },
+        "width": 1280,
+        "height": 720,
+        "frames": 24,
+        "fps": "60/1",
+        "filter": "format=yuv420p",
+        "native_full_clip": true,
+        "first_timestamp": 0,
+        "pts_step": 1,
+        "ffmpeg": "ffmpeg version 7.1.6-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers",
+        "raw_sha256": "4730e95233db8be382b77cf280a5022db3e0a10bd880f60383bd8e4a19023a24"
+      },
+      "points": {
+        "hevc": {
+          "encoder": "hevc",
+          "q": 0,
+          "bytes": 10207994,
+          "encoded_sha256": "c39e6b7fa193409fba3ff1dd260ab63f704004f2e3dd4081389519e01f60c010",
+          "decoded_sha256": "4730e95233db8be382b77cf280a5022db3e0a10bd880f60383bd8e4a19023a24",
+          "encode_s": 43.860991,
+          "decode_s": 1.756895,
+          "lossless": true
+        },
+        "aom": {
+          "encoder": "aom",
+          "q": 0,
+          "bytes": 9563123,
+          "encoded_sha256": "bfb89d2a7b4cd4f6bfabae5e05ef6442253f6c521eedf2e48260f72aed146fe3",
+          "decoded_sha256": "4730e95233db8be382b77cf280a5022db3e0a10bd880f60383bd8e4a19023a24",
+          "encode_s": 126.926969,
+          "decode_s": 1.827366,
+          "lossless": true
+        },
+        "GAL1": {
+          "encoder": "x",
+          "q": 0,
+          "bytes": 8793820,
+          "encoded_sha256": "94ca0a6793a15d671995a53102e8adffafd404d9d92cc351abf14636253fe7a4",
+          "decoded_sha256": "4730e95233db8be382b77cf280a5022db3e0a10bd880f60383bd8e4a19023a24",
+          "encode_s": 14.38171,
+          "decode_s": 3.536417,
+          "lossless": true,
+          "candidate_source_commit": "a1c987a3f59c97680acb86d4a543599b3c9db5d4",
+          "delta_vs_hevc_pct": -13.85359356598368,
+          "delta_vs_av1_pct": -8.044474592661832
+        },
+        "GAL2": {
+          "encoder": "x",
+          "q": 0,
+          "bytes": 8846467,
+          "encoded_sha256": "c33c95e11e5faa03606d3e31b0fde8c64e9842ae7a41d6a63fc8ca860d531693",
+          "decoded_sha256": "4730e95233db8be382b77cf280a5022db3e0a10bd880f60383bd8e4a19023a24",
+          "encode_s": 34.922434,
+          "decode_s": 13.159498,
+          "lossless": true,
+          "candidate_source_commit": "e1bfa6b2e2a97f893513d41347df20e4dd6f7410",
+          "delta_vs_hevc_pct": -13.337850707984355,
+          "delta_vs_av1_pct": -7.493953596539537
+        }
+      }
+    },
+    "blue_sky_1080p25": {
+      "public_source": "https://media.xiph.org/video/derf/y4m/blue_sky_1080p25.y4m",
+      "input": {
+        "source_sha256": "24a136b1657344e49256170750fc733ba0ed8bf25d164b128293bc8665a383c9",
+        "stream": {
+          "codec_name": "rawvideo",
+          "width": 1920,
+          "height": 1080,
+          "pix_fmt": "yuv420p",
+          "r_frame_rate": "25/1",
+          "avg_frame_rate": "25/1",
+          "time_base": "1/25"
+        },
+        "width": 1920,
+        "height": 1080,
+        "frames": 24,
+        "fps": "25/1",
+        "filter": "format=yuv420p",
+        "native_full_clip": true,
+        "first_timestamp": 0,
+        "pts_step": 1,
+        "ffmpeg": "ffmpeg version 7.1.6-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers",
+        "raw_sha256": "f58f206c00b2c2d69d7b7d39cb283054078bef65a57e19dee3db85fc3db78404"
+      },
+      "points": {
+        "hevc": {
+          "encoder": "hevc",
+          "q": 0,
+          "bytes": 23068173,
+          "encoded_sha256": "0fe4c505827bb2ff252a90228193653fb2e5848a07a731e8f827314fb4705bd3",
+          "decoded_sha256": "f58f206c00b2c2d69d7b7d39cb283054078bef65a57e19dee3db85fc3db78404",
+          "encode_s": 211.516015,
+          "decode_s": 4.726431,
+          "lossless": true
+        },
+        "aom": {
+          "encoder": "aom",
+          "q": 0,
+          "bytes": 21180772,
+          "encoded_sha256": "2d2de2788278bc18c2cc8cdddacf7c0e5aa1c4573d83a1d9aaffc30fca4f1fd9",
+          "decoded_sha256": "f58f206c00b2c2d69d7b7d39cb283054078bef65a57e19dee3db85fc3db78404",
+          "encode_s": 391.404935,
+          "decode_s": 3.687492,
+          "lossless": true
+        },
+        "GAL1": {
+          "encoder": "x",
+          "q": 0,
+          "bytes": 19973169,
+          "encoded_sha256": "2223377bd81e65be61b0f282abdc14880a68421216f9aac154c8a0b604ab271d",
+          "decoded_sha256": "f58f206c00b2c2d69d7b7d39cb283054078bef65a57e19dee3db85fc3db78404",
+          "encode_s": 79.390721,
+          "decode_s": 24.092548,
+          "lossless": true,
+          "candidate_source_commit": "a1c987a3f59c97680acb86d4a543599b3c9db5d4",
+          "delta_vs_hevc_pct": -13.416771237149995,
+          "delta_vs_av1_pct": -5.701411638820342
+        },
+        "GAL4 default": {
+          "encoder": "x",
+          "q": 0,
+          "bytes": 20132157,
+          "encoded_sha256": "d9fec885d1107fcb238d909f68f43d56d8101b1e68169ebeef5bf8cbd312373c",
+          "decoded_sha256": "f58f206c00b2c2d69d7b7d39cb283054078bef65a57e19dee3db85fc3db78404",
+          "encode_s": 56.640421,
+          "decode_s": 10.38524,
+          "lossless": true,
+          "candidate_source_commit": "42d3b4ef8521680fb5f5ccc460e4b2a31c002589",
+          "delta_vs_hevc_pct": -12.727561909649276,
+          "delta_vs_av1_pct": -4.950787440608872
+        }
+      }
+    }
+  }
+}
