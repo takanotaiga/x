@@ -1,0 +1,107 @@
+#include "qp.hpp"
+#include <iostream>
+#include <random>
+#include <string>
+
+using namespace xqp;
+
+static void require(bool ok, const std::string& note) {
+    if (!ok) throw std::runtime_error(note);
+}
+static void near(const Vec& x, const Vec& expected, double eps = 2e-6) {
+    require(x.size() == expected.size(), "size mismatch");
+    for (size_t i = 0; i < x.size(); ++i)
+        require(std::abs(x[i] - expected[i]) <= eps, "value mismatch at " + std::to_string(i));
+}
+
+static void examples() {
+    Csr eye{{0,1,2},{0,1},{1,1}};
+    Csr h{{0,1,3},{0,0,1},{4,1,2}};
+    Csr a{{0,2,3,4},{0,1,0,1},{1,1,1,1}};
+    Solver f(h,a);
+    auto s = f.solve({1,1},{1,0,0},{1,.7,.7});
+    require(s.status == Status::solved, "simple mixed QP");
+    near(s.x, {.3,.7});
+    near(s.y, {-2.9,0,.2});
+    s = f.solve({1.01,1},{1,0,0},{1,.7,.7});
+    require(s.status == Status::solved && s.factorizations == 0, "reuse");
+    near(s.x,{.3,.7});
+    s = f.solve({1,1},{-inf,0,0},{inf,.7,.7});
+    require(s.status == Status::solved, "changed bounds");
+    near(s.x,{0,0});
+    s = Solver(h,{}).solve({-1,-1},{},{});
+    require(s.status == Status::solved, "free QP");
+    near(s.x,{1./7,3./7});
+    Csr sep{{0,1,2,3},{0,1,0},{-2,1,1}};
+    s = Solver(eye,sep).solve({4,-1},{-4,-inf,0},{2,0,inf});
+    require(s.status == Status::solved, "signed boxes");
+    near(s.x,{0,0}); near(s.y,{0,1,-4});
+    s = Solver(eye,sep).solve({0,0},{-4,-inf,3},{2,0,inf});
+    require(s.status == Status::primal_infeasible, "disjoint bounds");
+    near(s.certificate, {-.5,0,-1});
+    Csr psd{{0,1,1},{0},{1}};
+    s = Solver(psd,{}).solve({0,-1},{},{});
+    require(s.status == Status::dual_infeasible, "recession");
+    near(s.certificate,{0,1});
+    Csr eq{{0,2,4},{0,1,0,1},{1,1,2,2}};
+    s = Solver(psd,eq).solve({0,0},{1,2},{1,2});
+    require(s.status == Status::solved, "PSD with duplicate equality");
+    near(s.x,{0,1});
+    s = Solver(eye,eq).solve({0,0},{1,4},{1,4});
+    require(s.status == Status::primal_infeasible, "inconsistent equalities");
+    near(s.certificate,{1,-.5});
+    Options admm; admm.max_newton = 0;
+    s = Solver(h,a,admm).solve({1,1},{1,0,0},{1,.7,.7});
+    require(s.status == Status::solved && s.admm > 0, "ADMM fallback");
+    near(s.x,{.3,.7});
+    Options tiny; tiny.max_profile = 1;
+    s = Solver(h,a,tiny).solve({1,1},{1,0,0},{1,.7,.7});
+    require(s.status == Status::profile_limit, "memory cap");
+    bool invalid = false;
+    try { Solver bad(h,{{0,4,1},{1},{0}}); }
+    catch (const std::invalid_argument&) { invalid = true; }
+    require(invalid,"reject malformed matrix");
+}
+
+// Independent oracle: choose primal and complementary dual variables, construct
+// the linear term by summation, then check the unique optimum (strictly PD P).
+static void planted(int n, bool dense, int seed) {
+    std::mt19937 rng(seed);
+    std::uniform_real_distribution<double> val(-1,1);
+    Csr h,a;
+    Vec x(n),q(n),l,u;
+    for (auto& t : x) t = val(rng);
+    for (int j = 0; j < n; ++j) {
+        for (int k = dense ? 0 : std::max(0,j-1); k <= j; ++k) {
+            double z = j == k ? 2. : dense ? val(rng)/n : -.25;
+            h.col.push_back(k); h.val.push_back(z);
+            q[j] -= z*x[k];
+            if (j != k) q[k] -= z*x[j];
+        }
+        h.ptr.push_back(static_cast<int>(h.val.size()));
+    }
+    for (int i = 0; i < n-1; ++i) {
+        double y = i%5 == 0 ? -0.5 : i%5 == 1 ? 0.4 : 0;
+        double b = 0;
+        for (int j = dense ? 0 : i; j < (dense ? n : i+2); ++j) {
+            double z = dense ? val(rng)/std::sqrt(n) : (j==i ? 1 : -.5);
+            a.col.push_back(j); a.val.push_back(z);
+            b += z*x[j]; q[j] -= z*y;
+        }
+        a.ptr.push_back(static_cast<int>(a.val.size()));
+        l.push_back(y < 0 || i%7 == 2 ? b : b-1);
+        u.push_back(y > 0 || i%7 == 2 ? b : b+1);
+    }
+    auto s = Solver(h,a).solve(q,l,u);
+    require(s.status == Status::solved, "planted problem " + std::to_string(seed));
+    near(s.x,x,1e-5);
+}
+int main() {
+    examples();
+    for (int seed = 0; seed < 24; ++seed) {
+        planted(12+seed,true,seed);
+        planted(128+seed,false,seed);
+    }
+    planted(8192,false,42);
+    std::cout << "xqp: examples, certificates and 49 planted QPs passed\n";
+}

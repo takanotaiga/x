@@ -1,0 +1,72 @@
+# xqp
+
+An experimental, single-threaded C++20 convex quadratic-program solver. The
+implementation in [qp.hpp](qp.hpp) needs only the standard library. No external
+solver, BLAS or sparse factorizer is used by xqp.
+
+```sh
+cd qp
+c++ -std=c++20 -O3 -Wall -Wextra -pedantic check.cpp -o /tmp/xqp-check
+/tmp/xqp-check
+```
+
+## Interface
+
+Minimize `0.5 x' P x + q' x` subject to `l <= A x <= u`, following the
+[OSQP problem and dual conventions](https://osqp.org/docs/solver/). Pass the
+**lower triangle of P** and **all of A** in zero-based compressed sparse row
+form: row offsets, strictly increasing column indices within each row, values.
+The caller must supply a positive semidefinite P; the solver checks the format,
+not convexity. Use equal bounds for equalities and ±infinity for absent bounds.
+Empty A is allowed. Negative multipliers correspond to lower bounds.
+
+```cpp
+#include "qp.hpp"
+int main() {
+    using namespace xqp;
+    Csr P{{0,1,3},{0,0,1},{4,1,2}};      // [4 1; 1 2]
+    Csr A{{0,2,3,4},{0,1,0,1},{1,1,1,1}};
+    Solver solver(P,A);
+    Result s = solver.solve({1,1},{1,0,0},{1,.7,.7});
+    if (s.status != Status::solved) return 1;
+    // x = (0.3, 0.7), y = (-2.9, 0, 0.2)
+    s = solver.solve({1.01,1},{1,0,0},{1,.7,.7}); // same matrices
+    return s.status == Status::solved ? 0 : 1;
+}
+```
+
+## How it works
+
+- Separable quadratics with at most one nonzero per row intersect scaled
+  variable bounds, solve scalar quadratics (including linear terms), then
+  reconstruct duals. Duplicate and sign-reversed bounds are supported.
+- General QPs use simultaneous working-set updates. A proximal regularization
+  on both blocks of the saddle system permits dependent constraints; the
+  residual is checked against the original, unregularized problem. The LDLᵀ
+  factor is cached across calls if the same constraints stay active.
+- In the skyline factorization each active multiplier follows the last
+  variable it touches. Stencil constraints and banded Hessians therefore use
+  O(Nw) storage and O(Nw²) factor work for system dimension N and maximum
+  profile width w. This is not a general fill-reducing ordering: poorly
+  ordered graphs can degenerate to dense storage and cubic work.
+- If classification stalls, a separate relaxed, proximal ADMM iteration uses
+  the full constraint set. Fallback and working-set iterations and numeric
+  factorizations are counted separately in the result.
+
+## Reading results
+
+`solved` requires finite values and small infinity norms of stationarity and
+`Ax - clamp(Ax + y, l, u)` (absolute plus relative tolerance, default 1e-7
+each). These are numerical tests, not an exact optimality proof.
+`primal_infeasible` returns a separating multiplier; `dual_infeasible` returns
+a descent direction in the Hessian nullspace (unbounded objective **if**
+primal feasibility is known). Certificates use numerical tolerances. Check
+them independently for sensitive applications. `limit`, `numerical` and
+`profile_limit` are **not** proofs of either infeasibility or optimality.
+Bad inputs throw `std::invalid_argument`.
+
+The default profile budget is 24 Mi doubles. Ill scaling, degeneracy and
+arbitrary sparsity can defeat the current method. Tests cover analytic
+examples, changed bounds, forced fallback, certificates, dependent rows
+and 49 constructed problems with known solutions. They are not evidence
+of a speed advantage over established solvers.

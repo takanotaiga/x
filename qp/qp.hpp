@@ -1,0 +1,379 @@
+// xqp: dependency-free convex QP solver. See README for the input contract.
+#pragma once
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <limits>
+#include <numeric>
+#include <stdexcept>
+#include <vector>
+#include <utility>
+
+namespace xqp {
+using Vec = std::vector<double>;
+using Ids = std::vector<int>;
+inline constexpr double inf = std::numeric_limits<double>::infinity();
+
+// Sorted unique columns in each row. P stores the LOWER triangle only.
+struct Csr {
+    Ids ptr{0}, col;
+    Vec val;
+    int rows() const { return static_cast<int>(ptr.size()) - 1; }
+
+    void validate(int n, bool lower) const {
+        if (ptr.empty() || ptr.size() > static_cast<size_t>(std::numeric_limits<int>::max()) ||
+            col.size() != val.size() || ptr.front() != 0 ||
+            static_cast<size_t>(ptr.back()) != col.size())
+            throw std::invalid_argument("bad CSR size");
+        for (int i = 0; i < rows(); ++i) {
+            if (ptr[i] > ptr[i+1] || ptr[i+1] > ptr.back())
+                throw std::invalid_argument("bad CSR offset");
+            int prev = -1;
+            for (int k = ptr[i]; k < ptr[i+1]; ++k) {
+                int j = col[k];
+                if (j <= prev || j >= n || (lower && j > i) || !std::isfinite(val[k]))
+                    throw std::invalid_argument("bad CSR entry");
+                if (lower && i == j && val[k] < 0)
+                    throw std::invalid_argument("negative Hessian diagonal");
+                prev = j;
+            }
+        }
+    }
+    double dot(int i, const Vec& x) const {
+        double s = 0;
+        for (int k = ptr[i]; k < ptr[i+1]; ++k) s += val[k] * x[col[k]];
+        return s;
+    }
+    void add(int i, double a, Vec& x) const {
+        for (int k = ptr[i]; k < ptr[i+1]; ++k) x[col[k]] += a * val[k];
+    }
+    void symmetric_product(const Vec& x, Vec& out) const {
+        std::fill(out.begin(), out.end(), 0.);
+        for (int i = 0; i < rows(); ++i) {
+            double s = 0;
+            for (int k = ptr[i]; k < ptr[i+1]; ++k) {
+                int j = col[k];
+                s += val[k] * x[j];
+                if (i != j) out[j] += val[k] * x[i];
+            }
+            out[i] += s;
+        }
+    }
+};
+
+enum class Status { solved, primal_infeasible, dual_infeasible, limit, numerical, profile_limit };
+struct Options {
+    double abs_tol = 1e-7, rel_tol = 1e-7;
+    int max_admm = 4000, max_newton = 12;
+    size_t max_profile = 24u * 1024u * 1024u; // doubles
+};
+struct Result {
+    Status status = Status::limit;
+    Vec x, y, certificate;
+    int newton = 0, admm = 0, factorizations = 0;
+};
+
+namespace detail {
+inline double norm(const Vec& x) {
+    double r = 0;
+    for (double u : x) {
+        if (!std::isfinite(u)) return inf;
+        r = std::max(r, std::abs(u));
+    }
+    return r;
+}
+
+// Skyline LDL^T. Insert each multiplier just after the last primal it touches.
+// Local stencils then retain bounded profile even for long horizons.
+struct Profile {
+    Ids xmap, ymap, first;
+    std::vector<size_t> off;
+    Vec data, scratch;
+    bool overflow = false;
+    double& at(int i, int j) { return data[off[i] + (j - first[i])]; }
+
+    bool build(const Csr& p, const Csr& a, const Ids& active,
+               double shift, const Vec& penalty_inv, size_t budget) {
+        const int n = p.rows(), m = a.rows();
+        Ids head(n, -1), next(m);
+        for (int i = m-1; i >= 0; --i) if (active[i]) {
+            int j = a.ptr[i] == a.ptr[i+1] ? 0 : a.col[a.ptr[i+1]-1];
+            next[i] = head[j];
+            head[j] = i;
+        }
+        xmap.resize(n);
+        ymap.assign(m, -1);
+        int r = 0;
+        for (int j = 0; j < n; ++j) {
+            xmap[j] = r++;
+            for (int i = head[j]; i >= 0; i = next[i]) ymap[i] = r++;
+        }
+        first.resize(r);
+        off.resize(r+1);
+        for (int j = 0; j < n; ++j)
+            first[xmap[j]] = p.ptr[j] == p.ptr[j+1] ? xmap[j] : xmap[p.col[p.ptr[j]]];
+        for (int i = 0; i < m; ++i) if (active[i])
+            first[ymap[i]] = a.ptr[i] == a.ptr[i+1] ? ymap[i] : xmap[a.col[a.ptr[i]]];
+        off[0] = 0;
+        overflow = false;
+        for (int i = 0; i < r; ++i) {
+            size_t width = static_cast<size_t>(i - first[i]) + 1;
+            if (width > budget - off[i]) { overflow = true; return false; }
+            off[i+1] = off[i] + width;
+        }
+        data.assign(off.back(), 0.);
+        for (int j = 0; j < n; ++j) {
+            int t = xmap[j];
+            at(t,t) = shift;
+            for (int k = p.ptr[j]; k < p.ptr[j+1]; ++k)
+                at(t,xmap[p.col[k]]) += p.val[k];
+        }
+        for (int i = 0; i < m; ++i) if (active[i]) {
+            int t = ymap[i];
+            at(t,t) = -penalty_inv[i];
+            for (int k = a.ptr[i]; k < a.ptr[i+1]; ++k) at(t,xmap[a.col[k]]) = a.val[k];
+        }
+        scratch.resize(r);
+        for (int i = 0; i < r; ++i) {
+            double d = at(i,i);
+            for (int j = first[i]; j < i; ++j) {
+                double v = at(i,j);
+                for (int k = std::max(first[i], first[j]); k < j; ++k)
+                    v -= scratch[k] * at(j,k);
+                scratch[j] = v;
+                at(i,j) = v * at(j,j);
+                d -= v * at(i,j);
+            }
+            if (!std::isfinite(d) || !std::isfinite(1. / d)) return false;
+            at(i,i) = 1. / d;
+        }
+        return true;
+    }
+    void solve(Vec& x, Vec& y) {
+        const int r = static_cast<int>(first.size());
+        for (size_t i = 0; i < x.size(); ++i) scratch[xmap[i]] = x[i];
+        for (size_t i = 0; i < y.size(); ++i) if (ymap[i] >= 0) scratch[ymap[i]] = y[i];
+        for (int i = 0; i < r; ++i) {
+            double t = scratch[i];
+            for (int j = first[i]; j < i; ++j) t -= at(i,j) * scratch[j];
+            scratch[i] = t;
+        }
+        for (int i = 0; i < r; ++i) scratch[i] *= at(i,i);
+        for (int i = r-1; i >= 0; --i) {
+            double t = scratch[i];
+            for (int j = first[i]; j < i; ++j) scratch[j] -= at(i,j) * t;
+        }
+        for (size_t i = 0; i < x.size(); ++i) x[i] = scratch[xmap[i]];
+        for (size_t i = 0; i < y.size(); ++i) y[i] = ymap[i] < 0 ? 0. : scratch[ymap[i]];
+    }
+};
+} // namespace detail
+
+class Solver {
+    Csr p, a;
+    Options opt;
+    int n, m;
+    detail::Profile factor;
+    Vec diag, grad, aty, ax;
+    Ids active, cached;
+    bool separable = true, ready = false;
+
+    // Check primal feasibility and the normal cone together via projection.
+    bool optimal(const Vec& q, const Vec& l, const Vec& u, const Result& s) {
+        if (!std::isfinite(detail::norm(s.x)) || !std::isfinite(detail::norm(s.y))) return false;
+        p.symmetric_product(s.x, grad);
+        std::fill(aty.begin(), aty.end(), 0.);
+        double rp = 0, scale = 0;
+        for (int i = 0; i < m; ++i) {
+            double z = ax[i] = a.dot(i,s.x);
+            if (!std::isfinite(z)) return false;
+            double w = std::clamp(z+s.y[i],l[i],u[i]);
+            if (!std::isfinite(w)) return false;
+            rp = std::max(rp, std::abs(z-w));
+            scale = std::max({scale, std::abs(z), std::abs(w)});
+            if (s.y[i]) a.add(i,s.y[i],aty);
+        }
+        double rd = 0, ds = 0;
+        for (int j = 0; j < n; ++j) {
+            double r = grad[j] + q[j] + aty[j];
+            if (!std::isfinite(r)) return false;
+            rd = std::max(rd, std::abs(r));
+            ds = std::max({ds, std::abs(grad[j]), std::abs(aty[j]), std::abs(q[j])});
+        }
+        return rp <= opt.abs_tol + opt.rel_tol * scale && rd <= opt.abs_tol + opt.rel_tol * ds;
+    }
+    bool primal_ray(Vec& v, const Vec& l, const Vec& u) {
+        double scale = detail::norm(v);
+        if (!(scale > 0) || !std::isfinite(scale)) return false;
+        std::fill(aty.begin(), aty.end(), 0.);
+        double cost = 0;
+        for (int i = 0; i < m; ++i) if (v[i]) {
+            v[i] /= scale;
+            a.add(i,v[i],aty);
+            cost += v[i]*(v[i] > 0 ? u[i] : l[i]);
+        }
+        return std::isfinite(cost) && cost < -1e-10 && detail::norm(aty) <= 1e-12;
+    }
+    bool dual_ray(Vec& v, const Vec& q, const Vec& l, const Vec& u) {
+        double scale = detail::norm(v);
+        if (!(scale > 0) || !std::isfinite(scale)) return false;
+        for (auto& t : v) t /= scale;
+        p.symmetric_product(v,grad);
+        if (detail::norm(grad) > 1e-12) return false;
+        for (int i = 0; i < m; ++i) {
+            double z = a.dot(i,v);
+            if (!std::isfinite(z) || (std::isfinite(l[i]) && z < -1e-12) ||
+                (std::isfinite(u[i]) && z > 1e-12)) return false;
+        }
+        double cost = std::inner_product(q.begin(),q.end(),v.begin(),0.);
+        return std::isfinite(cost) && cost < -1e-10;
+    }
+    void boxes(const Vec& q, const Vec& l, const Vec& u, Result& s) {
+        Vec lo(n,-inf), hi(n,inf);
+        Ids lower(n,-1), upper(n,-1);
+        for (int i = 0; i < m; ++i) {
+            int k = a.ptr[i];
+            if (k == a.ptr[i+1] || a.val[k] == 0) {
+                if (l[i] > 0 || u[i] < 0) {
+                    s.certificate.assign(m,0.);
+                    s.certificate[i] = l[i] > 0 ? -1 : 1;
+                    s.status = Status::primal_infeasible;
+                    return;
+                }
+                continue;
+            }
+            int j = a.col[k];
+            double t = a.val[k], left = (t > 0 ? l[i] : u[i])/t, right = (t > 0 ? u[i] : l[i])/t;
+            if (left > lo[j]) { lo[j] = left; lower[j] = i; }
+            if (right < hi[j]) { hi[j] = right; upper[j] = i; }
+            if (lo[j] > hi[j]) {
+                s.certificate.assign(m,0.);
+                int b = lower[j], c = upper[j];
+                s.certificate[b] = -1. / a.val[a.ptr[b]];
+                s.certificate[c] =  1. / a.val[a.ptr[c]];
+                s.status = primal_ray(s.certificate,l,u) ? Status::primal_infeasible : Status::numerical;
+                return;
+            }
+        }
+        for (int j = 0; j < n; ++j) {
+            if (!diag[j] && ((q[j] < 0 && hi[j] == inf) || (q[j] > 0 && lo[j] == -inf))) {
+                s.certificate.assign(n,0.);
+                s.certificate[j] = q[j] > 0 ? -1 : 1;
+                s.status = Status::dual_infeasible;
+                return;
+            }
+            double t = diag[j] ? -q[j]/diag[j] : (q[j] > 0 ? lo[j] : q[j] < 0 ? hi[j] : 0.);
+            s.x[j] = std::clamp(t,lo[j],hi[j]);
+            double g = diag[j] * s.x[j] + q[j];
+            int i = g > 0 ? lower[j] : upper[j];
+            if (i >= 0 && s.x[j] == (g > 0 ? lo[j] : hi[j])) s.y[i] = -g / a.val[a.ptr[i]];
+        }
+        s.status = optimal(q,l,u,s) ? Status::solved : Status::numerical;
+    }
+
+    // Fallback uses all rows. Only report infeasibility with a checked ray.
+    void fallback(const Vec& q, const Vec& l, const Vec& u, Result& s) {
+        const double sigma = 1e-6;
+        Vec inv(m), z(m), x(n), y(m);
+        ready = false;
+        for (int i = 0; i < m; ++i) {
+            inv[i] = l[i] == u[i] ? 0.02 : 1.;
+            z[i] = std::clamp(0.,l[i],u[i]);
+        }
+        ++s.factorizations;
+        if (!factor.build(p,a,Ids(m,1),sigma,inv,opt.max_profile)) {
+            s.status = factor.overflow ? Status::profile_limit : Status::numerical;
+            return;
+        }
+        for (int k = 1; k <= opt.max_admm; ++k) {
+            s.admm = k;
+            for (int j = 0; j < n; ++j) s.x[j] = sigma*x[j] - q[j];
+            for (int i = 0; i < m; ++i) s.y[i] = z[i] - inv[i]*y[i];
+            factor.solve(s.x,s.y);
+            for (int j = 0; j < n; ++j) s.x[j] = 1.6*s.x[j] - 0.6*x[j];
+            for (int i = 0; i < m; ++i) {
+                double w = z[i] + inv[i]*(1.6*s.y[i] - 0.6*y[i]);
+                z[i] = std::clamp(w,l[i],u[i]);
+                s.y[i] = (w-z[i])/inv[i];
+            }
+            if (k % 10 == 0 || k == opt.max_admm) {
+                if (optimal(q,l,u,s)) { s.status = Status::solved; return; }
+                if (k % 50 == 0) {
+                    Vec v(m);
+                    for (int i = 0; i < m; ++i) v[i] = s.y[i]-y[i];
+                    if (primal_ray(v,l,u)) {
+                        s.status = Status::primal_infeasible; s.certificate = std::move(v); return;
+                    }
+                    v.resize(n);
+                    for (int j = 0; j < n; ++j) v[j] = s.x[j]-x[j];
+                    if (dual_ray(v,q,l,u)) {
+                        s.status = Status::dual_infeasible; s.certificate = std::move(v); return;
+                    }
+                }
+            }
+            x = s.x; y = s.y;
+        }
+        s.status = Status::limit;
+    }
+
+public:
+    Solver(const Csr& P, const Csr& A, Options o = {}) : p(P), a(A), opt(o) {
+        if (P.ptr.size() < 2 || A.ptr.empty() ||
+            P.ptr.size()+A.ptr.size() >= static_cast<size_t>(std::numeric_limits<int>::max()) ||
+            !std::isfinite(o.abs_tol) || !std::isfinite(o.rel_tol) ||
+            o.abs_tol <= 0 || o.rel_tol < 0 || o.max_admm < 1 || o.max_newton < 0)
+            throw std::invalid_argument("invalid dimensions or settings");
+        n = p.rows(); m = a.rows();
+        p.validate(n,true); a.validate(n,false);
+        diag.assign(n,0.);
+        for (int j = 0; j < n; ++j) for (int k = p.ptr[j]; k < p.ptr[j+1]; ++k) {
+            if (p.col[k] != j) separable = false;
+            else diag[j] = p.val[k];
+        }
+        for (int i = 0; i < m; ++i) if (a.ptr[i+1]-a.ptr[i] > 1) separable = false;
+        grad.resize(n); aty.resize(n); ax.resize(m);
+        active.assign(m,0);
+    }
+
+    // Warm starts reuse a working set and its factor while q or bounds change.
+    Result solve(const Vec& q, const Vec& l, const Vec& u) {
+        if (q.size() != size_t(n) || l.size() != size_t(m) || u.size() != size_t(m) ||
+            !std::isfinite(detail::norm(q))) throw std::invalid_argument("bad vectors");
+        for (int i = 0; i < m; ++i)
+            if (!(l[i] <= u[i]) || l[i] == inf || u[i] == -inf)
+                throw std::invalid_argument("invalid bounds");
+        Result s;
+        s.x.resize(n); s.y.resize(m);
+        if (separable) { boxes(q,l,u,s); return s; }
+        for (int i = 0; i < m; ++i) {
+            if (l[i] == u[i]) active[i] = 2;
+            else if (!ready || active[i] == 2 || (active[i] == 1 && u[i] == inf) ||
+                     (active[i] == -1 && l[i] == -inf)) active[i] = 0;
+        }
+        constexpr double delta = 1e-7;
+        int unchanged = 0;
+        for (int step = 1; step <= opt.max_newton; ++step) {
+            s.newton = step;
+            if (!ready || active != cached) {
+                ++s.factorizations;
+                ready = factor.build(p,a,active,delta,Vec(m,delta),opt.max_profile);
+                if (!ready) break;
+                cached = active;
+            }
+            for (int j = 0; j < n; ++j) s.x[j] = -q[j] + delta*s.x[j];
+            for (int i = 0; i < m; ++i) if (active[i])
+                s.y[i] = (active[i] == 1 ? u[i] : l[i]) - delta*s.y[i];
+            factor.solve(s.x,s.y);
+            if (optimal(q,l,u,s)) { s.status = Status::solved; return s; }
+            for (int i = 0; i < m; ++i) if (active[i] != 2) {
+                double z = ax[i] + s.y[i];
+                active[i] = z > u[i] ? 1 : z < l[i] ? -1 : 0;
+            }
+            unchanged = active == cached ? unchanged+1 : 0;
+            if (unchanged >= 3) break;
+        }
+        fallback(q,l,u,s);
+        return s;
+    }
+};
+} // namespace xqp
