@@ -47,6 +47,11 @@ Use the stripped video-only demo copy locally or regenerate it with [strip_demo.
   An online wrapper starts without building and pays later if queries
   continue. It does not eliminate the promotion pause or improve the
   raw first-query kernel.
+- **Already-columnar sites:** [Rivet on two independent AMD runners](nearest_neighbor/oneshot/column-hosted)
+  reached its first exact answer 1.32–1.93× faster than the quickest of
+  11 same-layout controls by group median. Two other versions of the
+  same sparse queue sometimes ran faster. This does not apply to the
+  interleaved XYZ layout.
 - **Repeated queries:** the separately measured certified index below
   reports warm throughput without construction.
 
@@ -57,11 +62,12 @@ Use the stripped video-only demo copy locally or regenerate it with [strip_demo.
 ## Convex quadratic programming
 
 The from-scratch CPU solver is in development. On the [42 public problems
-used in small-instance development](qp/V5.md), v5 passed all 42 at the
+used in small-instance development](qp/V6.md), v6 passed all 42 at the
 verification gates; OSQP passed 31. On those 31 common passes, native
-setup plus solve was 3.72× faster at the median (27 wins, 4 losses).
-It was 5.95× faster cold and 17.97× faster for warm updates on 54
+setup plus solve was 4.06× faster at the median (27 wins, 4 losses).
+It was 6.21× faster cold and 17.16× faster for warm updates on 54
 synthetic groups against the strongest of four tested OSQP termination
-intervals per group. Held-out large sparse performance is not established.
+intervals per group. Held-out large sparse performance is being
+evaluated under a [fixed protocol](qp/holdout/SCORING.md).
 The [v4 public failures](qp/PUBLIC.md) and
 [independent correctness audit](qp/audit/README.md) remain available.
