@@ -1,0 +1,658 @@
+{
+  "plan_sha256": "f139045419b641af17bb90b7cbcdeb520456c3cf599fa40e8d2b3b697b190ac3",
+  "raw_sha256": "86c16bc4f0ab27e503b3cfefde654f0df6814d92de5b426fba324b87b33490cc",
+  "ffmpeg_sha256": "51ed6e2755d9e0a99607670e0783784be02bde417c933e7fc41ec5693b450983",
+  "points": [
+    {
+      "encoder": "hevc",
+      "q": 4,
+      "encode": [
+        "ffmpeg",
+        "-nostdin",
+        "-v",
+        "error",
+        "-xerror",
+        "-threads",
+        "1",
+        "-f",
+        "rawvideo",
+        "-pix_fmt",
+        "yuv420p",
+        "-s:v",
+        "256x144",
+        "-framerate",
+        "25/1",
+        "-i",
+        "INPUT",
+        "-map",
+        "0:v:0",
+        "-an",
+        "-sn",
+        "-dn",
+        "-fps_mode",
+        "passthrough",
+        "-pix_fmt",
+        "yuv420p",
+        "-c:v",
+        "libx265",
+        "-preset",
+        "slow",
+        "-x265-params",
+        "pools=none:frame-threads=1:log-level=error:info=0",
+        "-crf",
+        4,
+        "-f",
+        "hevc",
+        "-n",
+        "STREAM"
+      ],
+      "decode": [
+        "ffmpeg",
+        "-nostdin",
+        "-v",
+        "error",
+        "-xerror",
+        "-threads",
+        "1",
+        "-f",
+        "hevc",
+        "-i",
+        "STREAM",
+        "-map",
+        "0:v:0",
+        "-an",
+        "-sn",
+        "-dn",
+        "-fps_mode",
+        "passthrough",
+        "-pix_fmt",
+        "yuv420p",
+        "-threads",
+        "1",
+        "-f",
+        "rawvideo",
+        "-n",
+        "OUTPUT"
+      ],
+      "encode_s": 0.798891,
+      "encoded_sha256": "b8beb3bd5bf689bb1acad095761c00a5fd89abf34aa7190b367584aa89864598",
+      "bytes": 89463,
+      "decode_s": 0.085536,
+      "decoded_sha256": "5febfc3807aaf73d4e3e06ef7407f570405eeec01e769468098d96b97d281501",
+      "frame_sse_peak": [
+        [
+          6148,
+          2
+        ],
+        [
+          11113,
+          2
+        ],
+        [
+          18185,
+          2
+        ],
+        [
+          18597,
+          3
+        ],
+        [
+          14512,
+          2
+        ],
+        [
+          18362,
+          3
+        ],
+        [
+          11543,
+          2
+        ],
+        [
+          16211,
+          3
+        ],
+        [
+          14723,
+          2
+        ],
+        [
+          11580,
+          2
+        ],
+        [
+          12507,
+          2
+        ],
+        [
+          7253,
+          2
+        ]
+      ],
+      "sse": 160734,
+      "peak": 3,
+      "psnr_y": 52.933705,
+      "psnr": 54.288476,
+      "ssim_y": 0.994728,
+      "ssim": 0.996149,
+      "status": "ok"
+    },
+    {
+      "encoder": "hevc",
+      "q": 14,
+      "encode": [
+        "ffmpeg",
+        "-nostdin",
+        "-v",
+        "error",
+        "-xerror",
+        "-threads",
+        "1",
+        "-f",
+        "rawvideo",
+        "-pix_fmt",
+        "yuv420p",
+        "-s:v",
+        "256x144",
+        "-framerate",
+        "25/1",
+        "-i",
+        "INPUT",
+        "-map",
+        "0:v:0",
+        "-an",
+        "-sn",
+        "-dn",
+        "-fps_mode",
+        "passthrough",
+        "-pix_fmt",
+        "yuv420p",
+        "-c:v",
+        "libx265",
+        "-preset",
+        "slow",
+        "-x265-params",
+        "pools=none:frame-threads=1:log-level=error:info=0",
+        "-crf",
+        14,
+        "-f",
+        "hevc",
+        "-n",
+        "STREAM"
+      ],
+      "decode": [
+        "ffmpeg",
+        "-nostdin",
+        "-v",
+        "error",
+        "-xerror",
+        "-threads",
+        "1",
+        "-f",
+        "hevc",
+        "-i",
+        "STREAM",
+        "-map",
+        "0:v:0",
+        "-an",
+        "-sn",
+        "-dn",
+        "-fps_mode",
+        "passthrough",
+        "-pix_fmt",
+        "yuv420p",
+        "-threads",
+        "1",
+        "-f",
+        "rawvideo",
+        "-n",
+        "OUTPUT"
+      ],
+      "encode_s": 0.379233,
+      "encoded_sha256": "ba1b3175af15522dc41697ff7853b3bd75c4e0da30eee08832cb0f8721340989",
+      "bytes": 18996,
+      "decode_s": 0.071485,
+      "decoded_sha256": "89fdf462f4fdb8fd35e0a323491ec902d25747cdb4068984ddb5fb2b36548dd6",
+      "frame_sse_peak": [
+        [
+          47826,
+          5
+        ],
+        [
+          46164,
+          5
+        ],
+        [
+          66261,
+          5
+        ],
+        [
+          67855,
+          6
+        ],
+        [
+          56834,
+          6
+        ],
+        [
+          66129,
+          6
+        ],
+        [
+          46578,
+          5
+        ],
+        [
+          65005,
+          6
+        ],
+        [
+          65407,
+          6
+        ],
+        [
+          57279,
+          5
+        ],
+        [
+          65580,
+          6
+        ],
+        [
+          46444,
+          5
+        ]
+      ],
+      "sse": 697362,
+      "peak": 6,
+      "psnr_y": 46.354505,
+      "psnr": 47.91497,
+      "ssim_y": 0.975929,
+      "ssim": 0.983281,
+      "status": "ok"
+    },
+    {
+      "encoder": "aom",
+      "q": 1,
+      "encode": [
+        "ffmpeg",
+        "-nostdin",
+        "-v",
+        "error",
+        "-xerror",
+        "-threads",
+        "1",
+        "-f",
+        "rawvideo",
+        "-pix_fmt",
+        "yuv420p",
+        "-s:v",
+        "256x144",
+        "-framerate",
+        "25/1",
+        "-i",
+        "INPUT",
+        "-map",
+        "0:v:0",
+        "-an",
+        "-sn",
+        "-dn",
+        "-fps_mode",
+        "passthrough",
+        "-pix_fmt",
+        "yuv420p",
+        "-c:v",
+        "libaom-av1",
+        "-threads",
+        "1",
+        "-cpu-used",
+        3,
+        "-b:v",
+        "0",
+        "-row-mt",
+        "1",
+        "-lag-in-frames",
+        "35",
+        "-crf",
+        1,
+        "-f",
+        "obu",
+        "-n",
+        "STREAM"
+      ],
+      "decode": [
+        "ffmpeg",
+        "-nostdin",
+        "-v",
+        "error",
+        "-xerror",
+        "-threads",
+        "1",
+        "-f",
+        "obu",
+        "-i",
+        "STREAM",
+        "-map",
+        "0:v:0",
+        "-an",
+        "-sn",
+        "-dn",
+        "-fps_mode",
+        "passthrough",
+        "-pix_fmt",
+        "yuv420p",
+        "-threads",
+        "1",
+        "-f",
+        "rawvideo",
+        "-n",
+        "OUTPUT"
+      ],
+      "encode_s": 3.199339,
+      "encoded_sha256": "0d7aa09b69e04635ff6141e5d6e15dbc08122f48e05a4388cfce8caca1005d9c",
+      "bytes": 115511,
+      "decode_s": 0.086506,
+      "decoded_sha256": "cd0a35a48b8c816c7e2d9a56f686ad5340c629b561d8d8c8f82848063acd5710",
+      "frame_sse_peak": [
+        [
+          205873,
+          8
+        ],
+        [
+          10641,
+          2
+        ],
+        [
+          5849,
+          2
+        ],
+        [
+          8267,
+          2
+        ],
+        [
+          10614,
+          3
+        ],
+        [
+          7718,
+          2
+        ],
+        [
+          8050,
+          2
+        ],
+        [
+          7442,
+          2
+        ],
+        [
+          10115,
+          2
+        ],
+        [
+          10141,
+          2
+        ],
+        [
+          10581,
+          2
+        ],
+        [
+          7112,
+          2
+        ]
+      ],
+      "sse": 302403,
+      "peak": 8,
+      "psnr_y": 50.033431,
+      "psnr": 51.543692,
+      "ssim_y": 0.994481,
+      "ssim": 0.996047,
+      "status": "ok"
+    },
+    {
+      "encoder": "aom",
+      "q": 8,
+      "encode": [
+        "ffmpeg",
+        "-nostdin",
+        "-v",
+        "error",
+        "-xerror",
+        "-threads",
+        "1",
+        "-f",
+        "rawvideo",
+        "-pix_fmt",
+        "yuv420p",
+        "-s:v",
+        "256x144",
+        "-framerate",
+        "25/1",
+        "-i",
+        "INPUT",
+        "-map",
+        "0:v:0",
+        "-an",
+        "-sn",
+        "-dn",
+        "-fps_mode",
+        "passthrough",
+        "-pix_fmt",
+        "yuv420p",
+        "-c:v",
+        "libaom-av1",
+        "-threads",
+        "1",
+        "-cpu-used",
+        3,
+        "-b:v",
+        "0",
+        "-row-mt",
+        "1",
+        "-lag-in-frames",
+        "35",
+        "-crf",
+        8,
+        "-f",
+        "obu",
+        "-n",
+        "STREAM"
+      ],
+      "decode": [
+        "ffmpeg",
+        "-nostdin",
+        "-v",
+        "error",
+        "-xerror",
+        "-threads",
+        "1",
+        "-f",
+        "obu",
+        "-i",
+        "STREAM",
+        "-map",
+        "0:v:0",
+        "-an",
+        "-sn",
+        "-dn",
+        "-fps_mode",
+        "passthrough",
+        "-pix_fmt",
+        "yuv420p",
+        "-threads",
+        "1",
+        "-f",
+        "rawvideo",
+        "-n",
+        "OUTPUT"
+      ],
+      "encode_s": 1.0636,
+      "encoded_sha256": "cae3e1a8f9b4633c7915533d15adb37540226013e391d0675e51e9c4c0566b5a",
+      "bytes": 2710,
+      "decode_s": 0.068402,
+      "decoded_sha256": "5b6cfd5b21ed5c4ef6844b6d7fdacec7f1d786cbbf784edee557914998450c23",
+      "frame_sse_peak": [
+        [
+          236361,
+          9
+        ],
+        [
+          87538,
+          7
+        ],
+        [
+          68603,
+          6
+        ],
+        [
+          83376,
+          6
+        ],
+        [
+          79014,
+          7
+        ],
+        [
+          78000,
+          8
+        ],
+        [
+          75088,
+          7
+        ],
+        [
+          64592,
+          7
+        ],
+        [
+          72497,
+          7
+        ],
+        [
+          69996,
+          6
+        ],
+        [
+          70073,
+          6
+        ],
+        [
+          66212,
+          7
+        ]
+      ],
+      "sse": 1051350,
+      "peak": 9,
+      "psnr_y": 44.532062,
+      "psnr": 46.13208,
+      "ssim_y": 0.96835,
+      "ssim": 0.978238,
+      "status": "ok"
+    }
+  ],
+  "elapsed_s": 6.611986,
+  "comparisons": {
+    "hevc": {
+      "primary": {
+        "psnr": {
+          "range": [
+            49.233387,
+            51.277311
+          ],
+          "delta_pct_vs_control": {
+            "stock": 160.81726384779728,
+            "indexed_bounded": 106.85564360783239
+          },
+          "stock_minus_bounded_percentage_points": 53.96162023996489
+        },
+        "ssim": {
+          "range": [
+            0.989957,
+            0.993677
+          ],
+          "delta_pct_vs_control": {
+            "stock": 67.5945963501664,
+            "indexed_bounded": 34.51474209330855
+          },
+          "stock_minus_bounded_percentage_points": 33.07985425685785
+        }
+      },
+      "sensitivity": {
+        "psnr": {
+          "range": [
+            47.91497,
+            51.277311
+          ],
+          "delta_pct_vs_control": {
+            "stock": 192.81673777521314,
+            "indexed_bounded": 121.04604837612133
+          },
+          "stock_minus_bounded_percentage_points": 71.77068939909181
+        },
+        "ssim": {
+          "range": [
+            0.983281,
+            0.993677
+          ],
+          "delta_pct_vs_control": {
+            "stock": 123.79660012738107,
+            "indexed_bounded": 63.083763012920166
+          },
+          "stock_minus_bounded_percentage_points": 60.7128371144609
+        }
+      }
+    },
+    "aom": {
+      "primary": {
+        "psnr": {
+          "range": [
+            49.233387,
+            51.277311
+          ],
+          "delta_pct_vs_control": {
+            "stock": 85.12654591987697,
+            "indexed_bounded": 46.82490813759261
+          },
+          "stock_minus_bounded_percentage_points": 38.30163778228437
+        },
+        "ssim": {
+          "range": [
+            0.989957,
+            0.993677
+          ],
+          "delta_pct_vs_control": {
+            "stock": 87.84412608294575,
+            "indexed_bounded": 50.76741568085345
+          },
+          "stock_minus_bounded_percentage_points": 37.076710402092296
+        }
+      },
+      "sensitivity": {
+        "psnr": {
+          "range": [
+            46.327599,
+            51.277311
+          ],
+          "delta_pct_vs_control": {
+            "stock": 357.7169850511915,
+            "indexed_bounded": 225.13129978922004
+          },
+          "stock_minus_bounded_percentage_points": 132.58568526197146
+        },
+        "ssim": {
+          "range": [
+            0.982224,
+            0.993677
+          ],
+          "delta_pct_vs_control": {
+            "stock": 272.9675750006553,
+            "indexed_bounded": 167.47201785557348
+          },
+          "stock_minus_bounded_percentage_points": 105.49555714508182
+        }
+      }
+    }
+  }
+}
