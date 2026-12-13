@@ -511,6 +511,219 @@ class Solver {
         return false;
     }
 
+    // Difference constraints and signed boxes: an active face fixes offsets
+    // along each connected component. Eliminate these equalities explicitly,
+    // solve in the quotient space and recover multipliers by tree balance.
+    struct Arc { int i,j; double c; };
+    std::vector<Arc> arcs;
+    Vec primal_step, dual_step;
+
+    bool forest_candidate() const {
+        if (n < 128 || m < n || m > 16LL*n || m > 16000000 ||
+            a.val.size() > 2*size_t(m) || p.val.size() > 10*size_t(n)) return false;
+        size_t span = 0;
+        for (int i = 0; i < n; ++i) {
+            int k = p.ptr[i+1]-1;
+            if (k < p.ptr[i] || p.col[k] != i || !(p.val[k] > 0.)) return false;
+            span += i-p.col[p.ptr[i]];
+        }
+        for (int r = 0; r < m; ++r) {
+            int k = a.ptr[r], w = a.ptr[r+1]-k;
+            if (w < 1 || w > 2 || !a.val[k] || (w==2 && a.val[k]!=-a.val[k+1])) return false;
+            if (w==2) span += a.col[k+1]-a.col[k];
+        }
+        return span >= 12*size_t(n);
+    }
+    void prepare_forest() {
+        arcs.resize(m);
+        primal_step.assign(n+1,0.);
+        dual_step.resize(m);
+        for (int i = 0; i < n; ++i)
+            for (int k = p.ptr[i]; k < p.ptr[i+1]; ++k) {
+                double v = .55*std::abs(p.val[k]);
+                primal_step[i] += v;
+                if (p.col[k] != i) primal_step[p.col[k]] += v;
+            }
+        for (int r = 0; r < m; ++r) {
+            int k = a.ptr[r];
+            int i = a.col[k], j = a.ptr[r+1]-k == 1 ? n : a.col[k+1];
+            double c = a.val[k];
+            arcs[r] = {i,j,c};
+            primal_step[i] += std::abs(c);
+            primal_step[j] += std::abs(c);
+            if (diagonal) dual_step[r] = 1./(c*c*(1./diag[i]+(j==n ? 0. : 1./diag[j])));
+            else dual_step[r] = .95/((j==n ? 1. : 2.)*std::abs(c));
+        }
+        for (int i = 0; i < n; ++i) primal_step[i] = .95/primal_step[i];
+        auto bad = [](double v){ return !(v>0.) || !std::isfinite(v); };
+        if (std::any_of(dual_step.begin(),dual_step.end(),bad) ||
+            std::any_of(primal_step.begin(),primal_step.begin()+n,bad)) arcs.clear();
+    }
+
+    bool forest(const Vec& q,const Vec& l,const Vec& u,Result& s) {
+        // The sentinel n is a fixed coordinate of value zero. Singleton
+        // constraints are ordinary arcs to this vertex.
+        Ids head(n+1), next(2*m), parent(n+1), comp(n+1), queue;
+        queue.reserve(n+1);
+        Vec offset(n+1), mass(n+1), r(n+1), z(n+1), d(n+1), w(n+1), x(n+1), y(m), bar(n+1);
+        std::vector<Arc> edges;
+        edges.reserve(p.val.size());
+        if (diagonal)
+            for (int i = 0; i < n; ++i) x[i] = -q[i]/diag[i];
+        auto identify = [&]() {
+            ++s.sweeps;
+            if (!diagonal) {
+                p.symmetric_product(x,grad);
+                for (int t = 0; t < m; ++t) if (y[t]) {
+                    auto [i,j,c] = arcs[t];
+                    grad[i] += c*y[t];
+                    if (j < n) grad[j] -= c*y[t];
+                }
+                for (int i = 0; i < n; ++i) {
+                    double diff = primal_step[i]*(grad[i]+q[i]);
+                    x[i] -= diff;
+                    bar[i] = x[i]-diff;
+                }
+            }
+            for (int t = 0; t < m; ++t) {
+                auto [i,j,c] = arcs[t];
+                const Vec& v = diagonal ? x : bar;
+                double b = c*(v[i]-v[j])+y[t]/dual_step[t];
+                double value = dual_step[t]*(b-std::clamp(b,l[t],u[t]));
+                if (diagonal && value != y[t]) {
+                    double delta = c*(value-y[t]);
+                    x[i] -= delta/diag[i];
+                    if (j < n) x[j] += delta/diag[j];
+                }
+                y[t] = value;
+            }
+        };
+        auto fit = [&]() {
+            ++s.newton;
+            std::fill(head.begin(),head.end(),-1);
+            for (int t = 0; t < m; ++t) if (active[t]) {
+                auto [i,j,c] = arcs[t];
+                next[2*t] = head[i]; head[i] = 2*t;
+                next[2*t+1] = head[j]; head[j] = 2*t+1;
+            }
+            queue.clear();
+            std::fill(comp.begin(),comp.end(),-1);
+            int count = 0;
+            // Breadth first, starting at the anchored component. Record
+            // tree edges; non-tree edges still participate in the KKT check.
+            for (int root = n; root >= 0; --root) if (comp[root] < 0) {
+                int pos = int(queue.size());
+                queue.push_back(root);
+                comp[root] = count++;
+                parent[root] = -1;
+                offset[root] = 0;
+                for (; pos < int(queue.size()); ++pos) {
+                    int i = queue[pos];
+                    for (int h = head[i]; h >= 0; h = next[h]) {
+                        int t = h/2;
+                        const Arc& e = arcs[t];
+                        int j = h%2 ? e.i : e.j;
+                        if (comp[j] >= 0) continue;
+                        double b = active[t] == 1 ? u[t] : l[t];
+                        offset[j] = offset[i]+(h%2 ? b : -b)/e.c;
+                        comp[j] = comp[i];
+                        parent[j] = h;
+                        queue.push_back(j);
+                    }
+                }
+            }
+            // E maps a component displacement to every vertex in it. Form
+            // E' P E as diagonal and edge terms, without materializing E.
+            p.symmetric_product(offset,grad);
+            std::fill_n(r.begin(),count,0.);
+            std::fill_n(mass.begin(),count,0.);
+            edges.clear();
+            for (int i = 0; i < n; ++i) {
+                int a0 = comp[i];
+                if (!a0) continue;
+                r[a0] -= grad[i]+q[i];
+                mass[a0] += diag[i];
+                for (int k = p.ptr[i]; k < p.ptr[i+1]-1; ++k) {
+                    int a1 = comp[p.col[k]];
+                    if (a1 == a0) mass[a0] += 2*p.val[k];
+                    else if (a1) edges.push_back({a0,a1,p.val[k]});
+                }
+            }
+            z[0] = 0.;
+            double rz = 0.;
+            for (int a0 = 1; a0 < count; ++a0) {
+                if (!(mass[a0] > 0.)) return false;
+                mass[a0] = 1./mass[a0];
+                d[a0] = mass[a0]*r[a0];
+                rz += d[a0]*r[a0];
+                z[a0] = edges.empty() ? d[a0] : 0.;
+            }
+            if (!edges.empty()) {
+                Vec main_diag(count);
+                for (int k = 1; k < count; ++k) main_diag[k] = 1./mass[k];
+                for (int pass = 0; pass < 128 && rz > 0; ++pass) {
+                    ++s.krylov;
+                    for (int k = 1; k < count; ++k) w[k] = main_diag[k]*d[k];
+                    for (auto [i,j,c] : edges) {
+                        w[i] += c*d[j];
+                        w[j] += c*d[i];
+                    }
+                    double den = 0.;
+                    for (int k = 1; k < count; ++k) den += d[k]*w[k];
+                    if (!(den > 0.) || !std::isfinite(den)) return false;
+                    double alpha = rz/den, err = 0., nr = 0.;
+                    for (int k = 1; k < count; ++k) {
+                        z[k] += alpha*d[k];
+                        r[k] -= alpha*w[k];
+                        err = std::max(err,std::abs(r[k]));
+                        nr += r[k]*r[k]*mass[k];
+                    }
+                    if (err < .25*opt.abs_tol) break;
+                    double beta = nr/rz;
+                    for (int k = 1; k < count; ++k) d[k] = r[k]*mass[k]+beta*d[k];
+                    rz = nr;
+                }
+            }
+            for (int i = 0; i < n; ++i) s.x[i] = offset[i]+z[comp[i]];
+            p.symmetric_product(s.x,grad);
+            for (int i = 0; i < n; ++i) grad[i] += q[i];
+            std::fill(s.y.begin(),s.y.end(),0.);
+            for (auto it = queue.rbegin(); it != queue.rend(); ++it) {
+                int i = *it, h = parent[i];
+                if (h < 0) continue;
+                const Arc& e = arcs[h/2];
+                int j = h%2 ? e.j : e.i;
+                s.y[h/2] = (h%2 ? -grad[i] : grad[i])/e.c;
+                if (j < n) grad[j] += grad[i];
+            }
+            return true;
+        };
+        for (int warmup : {diagonal ? 2 : 14, diagonal ? 6 : 32, diagonal ? 16 : 80}) {
+            for (int k = 0; k < warmup; ++k) identify();
+            for (int t = 0; t < m; ++t)
+                active[t] = l[t]==u[t] ? 2 : y[t]>0 ? 1 : y[t]<0 ? -1 : 0;
+            for (int attempt = 0; attempt < 4 && s.newton < opt.max_newton; ++attempt) {
+                if (!fit()) break;
+                if (optimal(q,l,u,s)) { s.status = Status::solved; return true; }
+                bool changed = false;
+                for (int t = 0; t < m; ++t) if (active[t]!=2) {
+                    int next_face = active[t];
+                    if (next_face) {
+                        if (s.y[t]*next_face < -.25*opt.abs_tol) next_face = 0;
+                    } else {
+                        next_face = ax[t]>u[t]+.25*opt.abs_tol ? 1 :
+                                    ax[t]<l[t]-.25*opt.abs_tol ? -1 : 0;
+                    }
+                    changed |= next_face != active[t];
+                    active[t] = next_face;
+                }
+                if (!changed) break;
+            }
+            if (s.newton >= opt.max_newton) break;
+        }
+        return false;
+    }
+
     // SPD dense blocks: B=R'R; transform active rows through R only when
     // first needed. Each classification then factors just its Schur block.
     // Upper triangular factors store reciprocal diagonal entries.
@@ -725,14 +938,19 @@ class Solver {
     }
     bool schur(const Vec& q,const Vec& l,const Vec& u,Result& s) {
         Vec base(n), tmp(n), empty, residual(m), dir(m), product(m);
-        if (!h_ready) {
+        if (!diagonal && !h_ready) {
             ++s.factorizations;
             ready = direct_ready = false;
             if (!factor.build(p,a,Ids(m,0),0.,{},opt.max_profile)) return false;
             h_ready = true;
         }
+        auto inverse = [&](Vec& v) {
+            if (diagonal) {
+                for (int i = 0; i < n; ++i) v[i] /= diag[i];
+            } else factor.solve(v,empty);
+        };
         for (int j = 0; j < n; ++j) base[j] = -q[j];
-        factor.solve(base,empty);
+        inverse(base);
         Ids work;
         work.reserve(m);
         for (int step = 1; step <= std::min(8,opt.max_newton); ++step) {
@@ -753,7 +971,7 @@ class Solver {
                 ++s.krylov;
                 std::fill(tmp.begin(),tmp.end(),0.);
                 for (int i : work) a.add(i,dir[i],tmp);
-                factor.solve(tmp,empty);
+                inverse(tmp);
                 double den = 0.;
                 for (int i : work) {
                     product[i] = a.dot(i,tmp);
@@ -774,7 +992,7 @@ class Solver {
             }
             for (int j = 0; j < n; ++j) s.x[j] = -q[j];
             for (int i : work) a.add(i,-s.y[i],s.x);
-            factor.solve(s.x,empty);
+            inverse(s.x);
             if (optimal(q,l,u,s)) { s.status = Status::solved; return true; }
             bool changed = false;
             for (int i = 0; i < m; ++i) if (active[i] != 2) {
@@ -1305,7 +1523,11 @@ public:
             throw std::invalid_argument("invalid dimensions or settings");
         n = p.rows(); m = a.rows();
         p.validate(n,true); a.validate(n,false);
-        if (!matching() && !select_sweep()) order();
+        bool graph = false;
+        if (!matching() && !select_sweep()) {
+            graph = forest_candidate();
+            if (!graph) order();
+        }
         // Bound dot-product growth for both primal and stationarity checks.
         Ids degree(n,1);
         double width = 1;
@@ -1333,7 +1555,8 @@ public:
         }
         if (blocks.empty() && box_row.empty()) {
             dense.select(n,m,p,a,opt.max_profile,diagonal);
-            if (!dense.eligible) select_iterative();
+            if (graph) prepare_forest();
+            if (!dense.eligible && arcs.empty()) select_iterative();
         }
         grad.resize(n); aty.resize(n); ax.resize(m);
         active.assign(m,0);
@@ -1422,6 +1645,12 @@ private:
             else if (!ready || active[i] == 2 || (active[i] == 1 && u[i] == inf) ||
                      (active[i] == -1 && l[i] == -inf)) active[i] = 0;
         }
+        if (!arcs.empty() && opt.max_newton) {
+            if (forest(q,l,u,s)) return s;
+            s.x.assign(n,0.);
+            s.y.assign(m,0.);
+            for (int i = 0; i < m; ++i) active[i] = l[i] == u[i] ? 2 : 0;
+        }
         if (dense.eligible && opt.max_newton) {
             if (condensed(q,l,u,s)) return s;
             s.x.assign(n,0.);
@@ -1470,8 +1699,16 @@ private:
             factor.solve(s.x,s.y);
             if (optimal(q,l,u,s)) { s.status = Status::solved; return s; }
             for (int i = 0; i < m; ++i) if (active[i] != 2) {
-                double z = ax[i] + s.y[i];
-                active[i] = z > u[i] ? 1 : z < l[i] ? -1 : 0;
+                if (diagonal && n >= 128 && eqcount > n/4) {
+                    if (active[i]) {
+                        if (active[i]*s.y[i] < -.1*opt.abs_tol) active[i] = 0;
+                    } else {
+                        active[i] = ax[i]>u[i] ? 1 : ax[i]<l[i] ? -1 : 0;
+                    }
+                } else {
+                    double z = ax[i] + s.y[i];
+                    active[i] = z > u[i] ? 1 : z < l[i] ? -1 : 0;
+                }
             }
             if (warm && step == 1 && eqcount > n/4 && active != cached) {
                 int changed = 0;

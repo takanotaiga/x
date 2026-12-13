@@ -88,6 +88,13 @@ at each tolerance, with no bad entries among returned outcomes. There
 remain 31 and 30 iteration limits and one numerical failure per tolerance.
 See [dense-case experiments](../V8.md) for a separate test of the new path.
 
+## Active incidence-graph snapshot
+
+[The v9 rerun](v9.json) reproduces the v6–v8 adversarial counts:
+359/391 and 360/391 pass all gates, including 79 exact rays at each
+tolerance. See [v9 stress tests](../V9.md) for a separate exercise of
+the new incidence-graph solver on planted problems and its timeouts.
+
 ## Checks
 
 Python fractions represent the **actual binary64 inputs and outputs** exactly.

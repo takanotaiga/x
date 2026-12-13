@@ -353,7 +353,72 @@ static void dense_sequence() {
     }
 }
 
+// A signed incidence graph closes a dependent cycle. The anchored component
+// has a unique primal solution but may have many dual solutions.
+static void constrained_graph() {
+    constexpr int n = 257, m = n+1;
+    Csr p, a;
+    Vec target(n),q(n), b(m);
+    for (int i = 0; i < n; ++i) target[i] = .125*(i%11-5);
+    for (int i = 0; i < n; ++i) {
+        p.col.push_back(i); p.val.push_back(2.);
+        p.ptr.push_back(i+1);
+        int j = (i+103)%n;
+        double c = i%2 ? -2. : .5;
+        a.col.insert(a.col.end(),{std::min(i,j),std::max(i,j)});
+        a.val.insert(a.val.end(),{c,-c});
+        a.ptr.push_back(int(a.col.size()));
+        b[i] = c*(target[std::min(i,j)]-target[std::max(i,j)]);
+    }
+    a.col.push_back(0); a.val.push_back(-2.); a.ptr.push_back(int(a.col.size()));
+    b[n] = -2.*target[0];
+    Options opts;
+    opts.max_profile = 8; // No full-system factor can fit.
+    Solver solver(p,a,opts);
+    auto verify = [&](const Result& s,const Vec& expected) {
+        require(s.status==Status::solved && s.sweeps > 0 && !s.factorizations,"graph solve");
+        near(s.x,expected);
+        Vec residual(n);
+        for (int i = 0; i < n; ++i) residual[i] = 2*s.x[i]+q[i];
+        for (int i = 0; i < m; ++i) a.add(i,s.y[i],residual);
+        near(residual,Vec(n));
+    };
+    verify(solver.solve(q,b,b),target);
+    b[7] += .125;
+    auto bad = solver.solve(q,b,b);
+    require(bad.status!=Status::solved && bad.status!=Status::dual_infeasible,
+            "contradictory cycle must not be accepted");
+    b[7] -= .125;
+    verify(solver.solve(q,b,b),target);
+
+    // Open most arcs, then constrain alternating signs. The free components
+    // require a Krylov solve because of cross-component Hessian entries.
+    Csr h;
+    Vec lo(m),hi(m),y(m);
+    for (int i = 0; i < n; ++i) {
+        if (i) { h.col.push_back(i-1); h.val.push_back(-.3); }
+        h.col.push_back(i); h.val.push_back(2.);
+        h.ptr.push_back(int(h.col.size()));
+    }
+    Solver mixed(h,a,opts);
+    for (int t = 0; t < 4; ++t) {
+        for (int i = 0; i < n; ++i)
+            q[i] = -2*target[i]+.3*((i ? target[i-1] : 0.)+(i+1<n ? target[i+1] : 0.));
+        for (int i = 0; i < m; ++i) {
+            y[i] = (i+t)%8==0 ? -.4 : (i+t)%8==1 ? .5 : 0.;
+            lo[i] = y[i]<0 ? b[i] : b[i]-1.;
+            hi[i] = y[i]>0 ? b[i] : b[i]+1.;
+            a.add(i,-y[i],q);
+        }
+        auto s = mixed.solve(q,lo,hi);
+        require(s.status==Status::solved && s.sweeps>0 && s.krylov>0 &&
+                !s.factorizations,"quotient graph solve");
+        near(s.x,target); near(s.y,y);
+    }
+}
+
 int main() {
+    constrained_graph();
     dense_sequence();
     irregular();
     examples();

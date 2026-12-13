@@ -46,6 +46,9 @@ int main() {
 - [Revision 8](V8.md) adds a blocked dense factor and caches transformed
   constraint rows across changing working sets. The constructor can now
   take ownership of temporary matrices without copying them twice.
+- [Revision 9](V9.md) can eliminate active graph-difference constraints
+  and signed boxes by component offsets, then solve a reduced sparse problem
+  without factoring the entire saddle matrix.
 - General QPs use simultaneous working-set updates. A proximal regularization
   on both blocks of the saddle system permits dependent constraints; the
   residual is checked against the original, unregularized problem. The LDLᵀ
@@ -108,8 +111,12 @@ not establish general superiority over existing solvers.
 the sparse **and** dense PIQP and ProxQP baselines, and four OSQP
 termination settings.
 
-The larger public collection is reported in [v5](holdout/RESULTS.md),
-[v6](holdout/RESULTS-v6.md) and [v7](holdout/RESULTS-v7.md). It includes
-timeouts and failed gates. None of those results establishes a general
-performance advantage. The separate [ordered OQP protocol](oqp/PLAN.md)
-was fixed before running any sequence.
+[Revision 9](V9.md) stress-tests permuted sparse systems up to 4,096
+variables and 24,576 constraints. It separates verified paired timings
+from timeouts and includes all-size rational checks.
+
+Independent public evidence includes [the 96 larger Maros–Mészáros cases
+with v5](holdout/RESULTS.md) and [the candidate-only v6](holdout/RESULTS-v6.md)
+and [v7](holdout/RESULTS-v7.md) reruns. None demonstrates a broad speed
+advantage. The [ordered OQP](oqp/PLAN.md) and [separate QPLIB](fresh/PLAN.md)
+protocols were registered before solving their instances.
