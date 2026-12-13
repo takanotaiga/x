@@ -71,3 +71,17 @@ jobs:
           if [[ "$ISA" != portable ]]; then flags+=(-march=native); fi
           c++ -std=c++20 -O2 "${flags[@]}" -Inearest_neighbor nearest_neighbor/oneshot/check.cpp -o "$RUNNER_TEMP/onecheck"
           "$RUNNER_TEMP/onecheck"
+
+  qp:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check convex QP solutions and certificates without dependencies
+        run: |
+          c++ -std=c++20 -O3 -Wall -Wextra -Werror -pedantic qp/check.cpp -o "$RUNNER_TEMP/xqpcheck"
+          "$RUNNER_TEMP/xqpcheck"
+          c++ -std=c++20 -O1 -fsanitize=undefined -fno-sanitize-recover=all qp/check.cpp -o "$RUNNER_TEMP/xqp-ubsan"
+          "$RUNNER_TEMP/xqp-ubsan"
