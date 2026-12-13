@@ -1,4 +1,7 @@
 #include "exact_nn.hpp"
+#ifdef XNN_CERTIFIED
+#include "certified_grid.hpp"
+#endif
 #include <functional>
 #include <memory>
 #include <string>
@@ -93,6 +96,9 @@ void test() {
         for (unsigned load:{1,5,8,16,64}) verify(FacetGrid(pts,load));
         verify(Flat(pts,8));
         for (unsigned load:{1,4,64}) verify(Atlas(pts,load));
+#ifdef XNN_CERTIFIED
+        for (unsigned load:{1,2,4}) verify(CertifiedGrid(pts,load));
+#endif
     };
     const std::vector<Point> edge={{lower,lower,lower},{upper,upper,upper},
          {lower,upper,lower},{upper,lower,upper},{0,0,0},{0,0,1},{0,0,-1}};
@@ -170,7 +176,9 @@ void benchmark(u32 n,u32 queries,unsigned repeats,u64 seed,std::string_view dist
         runs.push_back({name,ms,cpu_ms,tree->bytes(),[tree,&q](Hit* dst) {
             for(std::size_t i=0;i<q.size();++i) dst[i]=tree->nearest(q[i]);
         },inspect,{},{},{},{}});
-        if constexpr(std::is_same_v<Index,Atlas>) {
+        // Don't time a second identical loop for the non-cached grids.
+        if constexpr(!std::is_same_v<Index,FacetGrid> && !std::is_same_v<Index,Flat> &&
+                     requires(const Index& ix) { ix.nearest_many(q.data(),q.size(),hits.data()); }) {
             runs.push_back({name+"-batch",ms,cpu_ms,tree->bytes(),[tree,&q](Hit* dst) {
                 tree->nearest_many(q.data(),q.size(),dst);
             },inspect,{},{},{},{}});
@@ -181,6 +189,9 @@ void benchmark(u32 n,u32 queries,unsigned repeats,u64 seed,std::string_view dist
     add.operator()<Flat>("flat8",8);
     add.operator()<FacetGrid>("facet8",8);
     add.operator()<Atlas>("atlas4",4);
+#ifdef XNN_CERTIFIED
+    add.operator()<CertifiedGrid>("cert1",1);
+#endif
     runs[0].run(reference.data());
     const std::size_t checked=u64(n)*queries<=2000000?q.size():std::min<std::size_t>(64,q.size());
     for(std::size_t k=0;k<checked;++k)

@@ -1,7 +1,9 @@
 # Exact 3-D 1-NN: what the grid guarantees
 
-For the **uncached FacetGrid traversal** with fixed load, the model below gives
-**O(n) expected build and space, O(1) expected query**. The median-split
+For both **FacetGrid** and **certified Atlas** with fixed load, the
+bounded-density model below gives **O(n) expected build and space, O(1)
+expected query**. A separate **proposed** argument near the end treats
+singular fourth-power skew under extra assumptions. The median-split
 `SimdKdTree` must descend Ω(log n) nodes for a fixed leaf size, even with SIMD
 leaves. This is a difference in traversal cost, not necessarily in the number
 of point distances. It is **not** a new asymptotic record for exact 1-NN:
@@ -83,9 +85,9 @@ Uniform data satisfy this model. So does the idealized clustered generator
 conditional on its centers: the fixed uniform background gives the lower
 bound; each cluster has fixed fractional width, and conditioning on five
 of the six noise summands leaves O(1/W) mass per coordinate value.
-The conclusion need not extend to the fourth-power skew generator, lines,
-planes, narrowing clusters, empty regions of support, sample-dependent
-queries or queries outside the cube.
+This argument alone does not cover the fourth-power skew generator,
+lines, planes, narrowing clusters, empty regions of support,
+sample-dependent queries or queries outside the cube.
 
 ### Build and space
 
@@ -226,8 +228,8 @@ query work**, without assuming any minimum certificate hit rate.
 ## Singular fourth-power skew: build and space only
 
 The following extends the **O(n) expected construction and storage**
-result to both modes for the idealized `skew` generator. It does **not**
-establish constant expected queries there. Take three independent
+result to both modes for the idealized `skew` generator. Query cost
+is treated separately in the next section. Take three independent
 coordinates generated as in the benchmark: uniform integers in `[0,W)`,
 squared, divided by W and floored twice. The resulting coordinate is
 within seven positions of `W U⁴` for a coupled continuous uniform U
@@ -274,6 +276,201 @@ box has probability at most `O((λ/n)(d/h)³)`, including rounding.
 
 The nominal cubes are disjoint, so their λ values sum to at most n.
 The boundary, interior and exceptional cases together prove the claim.
+
+## Proposed bound for singular fourth-power skew: aligned Atlas queries
+
+**Research argument, not a claim of global novelty.** For Atlas with
+refinement enabled, the proposed bound is O(1) expected query work for
+the idealized independent fourth-power sites above and an independent
+query from the same law, under the additional growing-lattice assumption
+`n^(5/3) ≤ W ≤ n^K` for a fixed K. This does not cover arbitrary skew or
+a query chosen after seeing the data.
+
+**The main finite benchmarks do not meet this extra assumption.** With
+`W = 2^26` it requires `n ≤ 49,667`. Neither 65,536 nor 262,144 sites
+qualify. Their skew timings are empirical results only. A 16,384-site
+smoke run clears the lower resolution threshold, but a finite run
+cannot validate the asymptotic argument.
+
+Here is a derivation. Write μ for site probability, N(J) for the sample
+count in a box J, and `λ(J)=n μ(J)`. A **nominal** cell is the full
+pitch cube. Its **effective** part is intersected with all ancestor cells
+and the support cube; this is what counts sites. In particular, an Atlas
+child does not re-fit the occupied extrema.
+
+### Local mass facts
+
+Up to constant factors, a coordinate interval of length d much larger
+than rounding error, within O(d) of coordinate x and contained in the
+support, has mass
+
+```
+(d/W) · ((x+d)/W)^(-3/4).
+```
+
+Integrate the density, treating x ≤ O(d) and x much larger than d
+separately, and shift endpoints by at most seven positions for rounding.
+The same expression is an upper bound up to constants for an interval
+of radius d centered at x, clipped to the support. Consequences:
+
+1. If a box T has sides comparable to s and is within O(s) of q, a
+   cube centered at q of radius `v s`, v ≥ 1, has mass at most
+   `O(v³ μ(T))`.
+2. Inside a box with sides comparable to S, any subbox with all sides
+   much larger than the rounding error has at least a constant times its
+   volume fraction of the box mass. In each coordinate the minimum
+   continuous density is at least one quarter of the interval average.
+3. For a cube of side d between 1 and O(h) anywhere within distance
+   O(v h) of q, its mass is at most
+   `O(v^(9/4) (d/h)^(3/4) μ(T))` if T has side h near q. Per axis, when
+   q is within O(v h) of zero, bound the small interval by O((d/W)^(1/4));
+   otherwise its density is comparable to that at q. Constant shifts
+   from rounding only affect constants for d ≥ 1.
+
+### A polylogarithmic envelope for queries near singular faces
+
+With probability at least `1-O(n^(-5))`, simultaneously for every
+integer box J in the support,
+
+```
+λ(J)/2 - a log n ≤ N(J) ≤ 2 λ(J) + a log n.
+```
+
+Indeed there are at most `(W+1)^6` boxes, and binomial Chernoff bounds
+and a union bound suffice for a large fixed a. Call this event H. In
+particular, the lower and upper missing margins of the occupied root
+box are respectively `O(1+W(log n/n)^4)` and `O(1+W log n/n)` by empty
+face slabs. Off H, even the O(n log W) deterministic query bound is
+negligible in expectation.
+
+Call a directory **large** if its input count k exceeds `B log n`, for
+a sufficiently large constant B depending on K, a and load. Treat the
+root as splitting the support of width W. On H, every child cell of a
+large directory has effective side lengths at least half its pitch s.
+This is the most delicate step: thin cells would invalidate the
+empty-row estimate. It is **not** an unconditional geometric property.
+For example, take load 4, 48,669 copies of (0,0,0) and 16,867 copies
+of (W−4,W−4,W−4) at W=2^26. The origin path has root pitch 2,581,111,
+then 24-way subdivisions with pitches 107,547, 4,482, 187 and 8. The
+last interval at that subdivision has only `187−23·8 = 3` effective
+positions, below half a pitch. This example is outside the resolution
+model. The argument below needs both H and adequate resolution.
+
+- For parent nominal width S, its mass is at most `O((S/W)^(3/4))`.
+  Since k is large, H implies `k ≤ O(n (S/W)^(3/4))`. Hence
+  `s ≥ Ω(S/k^(1/3)) ≥ Ω(W k n^(-4/3))`. This also holds at the root
+  where the sampled span is comparable to W.
+- A subdivision into at most m(k) parts overhangs its parent upper edge
+  by less than m(k) positions per axis, since
+  `m(k) ceil(S/m(k)) - S < m(k)`. Origins never extend below the
+  parent's lower edge. Thus any inherited upper clipping accumulates
+  at most one such loss per ancestor. Along O(log W) levels the sum is
+  `O(n^(1/3) log n)`. The preceding pitch bound and resolution give
+  `s ≥ c B n^(1/3) log n` for a constant c independent of B. Choose
+  B large enough that cumulative rounding is below s/8. The lower
+  missing root margin is o(s).
+- The extra root overhang or missing margin at the **upper** support
+  boundary is at most `O(1+W log n/n)`. Where this can affect a cell,
+  either `S ≥ W/4`, or one parent coordinate lies entirely above W/2.
+  In the latter case its mass is at most `O((S/W)^(3/2))`: one regular
+  and two possibly singular axes. Thus `s ≥ Ω(W n^(-2/3) k^(1/3))`
+  there; in the former case `s ≥ Ω(W n^(-1/3))`. Both dominate this
+  extra margin. The same estimates ensure a clamped home cell on the
+  initial descent lies within O(s) of q.
+
+Follow the home path to the first cell T containing at most `B log n`
+sites, possibly empty. Its parent is large and T has pitch s. Such a
+cell exists: the lower bound on s above precludes reaching unit pitch
+from a large parent. H gives `λ(T)=O(log n)` for the effective box.
+A nonempty T costs at most O(log² n) to traverse and supplies a witness
+within O(s). If T is empty, the large parent has no contiguous run of
+more than O(log n) empty x-cells on its home row: a run of r cells is
+an effective rectangle of volume Ω(r s³), hence expected count Ω(r)
+by local mass fact 2, the parent's expected count Ω(k), and
+`s³/S³ = Ω(1/k)`. H rules out longer runs. If the whole row is empty,
+the entire parent width is O(s log n). Thus the first witness is within
+O(s log n); an existing smaller seed only helps.
+
+Every visited cell of a large directory has **minimum distance** at
+most `D = O(s log² n)` from q, not necessarily diameter O(D).
+Before the first witness this follows from the
+home path and empty-run argument. Afterwards each axis enumeration is
+radius-limited, except for the unconditional home scan and the face
+shortcut, which may carry over a gap in an already clamped coordinate.
+A child directory covers its nominal parent and a chosen neighboring
+face adds at most the incumbent radius to the gap. Even accumulating
+one such increment at each of O(log W) levels gives this D.
+
+There are only polylogarithmically many large directories to process.
+For parent widths S ≥ s, group by depth and dyadic width range. At a
+given depth the effective boxes are disjoint, have volume Ω(S³) and
+lie within O(D+S) of q, so packing gives O((1+D/S)³) per group. For
+S < s, all sites in these parents are within D+O(s) of q, a box with
+only polylogarithmically many sites by fact 1, H and the bound on λ(T).
+Each such site is charged at most once per depth.
+
+Finally, for S ≥ s, fact 1 and H imply
+`k = O(log n · ((D+S)/s)³)`, so child pitch is at least s divided by a
+polylogarithmic factor. Only polylogarithmically many entries and
+partial-axis loop iterations are needed within D. For S < s the entire
+directory has polylogarithmic size. Any small subtree costs O(log² n).
+This proves a uniform polylogarithmic work bound on H for in-support
+queries, including the direct cache walk.
+
+### Constant expectation
+
+The probability q is within A h of any support face, for any fixed
+sufficiently large A, is O(m^(-1/4)). The preceding envelope pays for
+these queries since `m^(-1/4) polylog(n) = o(1)`. It remains to give a
+uniform constant expectation for each fixed q outside these strips.
+
+Let λ denote n times the mass of an h-cube centered at q. It is bounded
+below by a positive constant but need not be bounded above. On H the
+root geometry event G holds. Every root cell near q (say within 8h)
+has a deterministic inner and outer box as in the build proof, with
+expected counts Θ(λ). Only O(1) labels are possible. For all of those
+labels, define F using **only the deterministic boxes**: some inner
+count is below half its mean or some outer count exceeds twice its
+mean. Unconditionally `Pr(F) ≤ C exp(-c λ)` by Chernoff bounds; there
+is no independence assumption after conditioning on H or the observed
+root. On H outside F, nearby counts are between fixed positive multiples
+of λ. Include all outcomes in F if λ is below a fixed threshold,
+enlarging C, so these counts otherwise exceed the refinement threshold.
+
+**On H outside F**, these nearby cells each have an aligned child
+directory of pitch comparable to `u = h/λ^(1/3)`. Their last cell sides
+are also comparable to u: the subdivision overhang is O(n^(1/3)) while
+`u ≥ Ω(h/n^(1/3))`. All nearby densities are comparable to λ/(n h³)
+in the sense of box masses at these scales. The root home cell is
+nonempty, so only a constant number of nearby root cells can be visited
+after scanning it, regardless of any cache seed.
+
+Apply the earlier empty-run proof **inside the root home child**, using
+scale u. Let R count its empty initial x-row cells as before. The pitch
+is random but lies between two fixed multiples of u, so the same
+constant-size deterministic box cover works: choose y,z blocks of a
+sufficiently small fixed fraction of u, and a directed x-interval
+between distances `C' u` and `c' r u` for sufficiently large r. Its
+mass is Ω(r/n). Hence `Pr(H, not F, R≥r) ≤ C exp(-c r)`. The first
+witness bounds all visited second-level cells to distance O((r+1)u);
+the whole-row case again covers the parent. The deterministic enclosing
+box can be intersected with the O(h) neighborhood of q. Its expected
+count is O((r+1)³), and the ordered close-pair bound at t further
+halvings is O((r+1)³ 2^(-3t)). The preceding Atlas Hölder sum now
+applies starting at the second level, giving O(1) expected work.
+
+**On H and F**, use the original root row at scale h. Its tail is still
+exponential in r since the law has a positive density floor at these
+scales. In the enclosing box of radius O((r+1)h), fact 1 gives expected
+count O(λ(r+1)³). Fact 3 gives expected ordered close-pair count at
+distance at most `h 2^(-t) ≥ 1` bounded by
+`O(λ² (r+1)^(21/4) 2^(-3t/4))`. Apply Hölder with exponent four to the
+four factors: enclosing count, indicator of H and the row event,
+indicator of a close pair, and indicator of F. Binomial fourth moments
+are polynomial in λ and r; the probability factors give exponential
+decay in r, t **and λ**. Root loop work is handled by the original row
+tail alone. Summation over r and t is bounded independently of λ.
+Combining the cases proves the stated expected O(1) result.
 
 ## Measurement
 
