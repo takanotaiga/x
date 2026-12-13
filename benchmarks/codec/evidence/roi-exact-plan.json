@@ -1,0 +1,209 @@
+{
+  "scope": "Previously seen demo. Unscaled center crop, first eight frames only. Not a 4K or full-sequence test.",
+  "source_sha256": "2f2dadc34dd92d66dfad60d207edbb9f2924fa2002c5cd400fa7e644d9bcb2fd",
+  "source_geometry": [
+    3840,
+    2160
+  ],
+  "fps": "30/1",
+  "frame_indices": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "crop_xywh": [
+    1792,
+    1008,
+    256,
+    144
+  ],
+  "format": "8-bit I420",
+  "raw_bytes": 442368,
+  "raw_sha256": "eb558b2410e1f2cb004eb1a65326e1b8c4e1de94305bb4f3657c1058823f1a72",
+  "ffmpeg_version": "7.1.6-0+deb13u1",
+  "extract": [
+    "ffmpeg",
+    "-nostdin",
+    "-v",
+    "error",
+    "-xerror",
+    "-threads",
+    "1",
+    "-noautorotate",
+    "-i",
+    "CLEAN_MP4",
+    "-map",
+    "0:v:0",
+    "-an",
+    "-sn",
+    "-dn",
+    "-map_metadata",
+    "-1",
+    "-map_chapters",
+    "-1",
+    "-filter_threads",
+    "1",
+    "-vf",
+    "crop=256:144:1792:1008,format=yuv420p",
+    "-frames:v",
+    "8",
+    "-fps_mode",
+    "passthrough",
+    "-pix_fmt",
+    "yuv420p",
+    "-threads",
+    "1",
+    "-f",
+    "rawvideo",
+    "-n",
+    "INPUT"
+  ],
+  "binary_and_configuration_sha256": {
+    "ffmpeg": "51ed6e2755d9e0a99607670e0783784be02bde417c933e7fc41ec5693b450983",
+    "gal7": "2f4518a2a2f20946f72f518c2bca4b2cd5a53fd7ea97c9323997cecd6be32e91",
+    "gal10": "2bd471e28730d46dc90c0326a85e051ac0e3bdabc4b7923cd69e2b9e8282d3e4",
+    "EncoderApp": "02c3f40102dfbbbf97d4ac97e19b7051178f5d82f43438d68ec4a1cd323cb336",
+    "DecoderApp": "059abb77aaa2beb2711f1538398784aeaea7e4f189484c91ce7f5ea11cb1b1d1",
+    "avmenc": "8f708347a0acebf9ef2aee3b8b0e326f89b4ba8d051e28f58a33a838b0cb2d8e",
+    "avmdec": "89208c3724f507b5b7a2bce4c76830d3594065bf5a2e0e6f8594abddefe59389",
+    "encoder_lowdelay_vtm.cfg": "ee8b7aa309d76245ad746b32011d84f921fa9f3fce9999accd8aaf93c6cb351e",
+    "lossless/lossless.cfg": "cdee9a4d4be234b9a3570448b6eca6517c20ff453775ffb6d547b2a152c0cfc3"
+  },
+  "runner_sha256": "f85686d4c8b22c42ad125d7fa265604f1eb14c2db8622ce4e21845624d2aa519",
+  "order": [
+    "GAL7",
+    "VTM",
+    "AV2",
+    "GAL10"
+  ],
+  "modes": {
+    "GAL7": {
+      "role": "primary",
+      "revision": "68ccb8e2a82d50ec6f84ccb8e5a3e71f4a971321",
+      "encode": [
+        "gal7",
+        "encode-mix",
+        "INPUT",
+        "STREAM",
+        "256",
+        "144",
+        "8",
+        "0"
+      ],
+      "decode": [
+        "gal7",
+        "decode",
+        "STREAM",
+        "OUTPUT"
+      ]
+    },
+    "VTM": {
+      "role": "reference",
+      "version": "JVET VTM 24.0 low-delay + lossless",
+      "encode": [
+        "EncoderApp",
+        "-c",
+        "encoder_lowdelay_vtm.cfg",
+        "-c",
+        "lossless/lossless.cfg",
+        "--InputBitDepth=8",
+        "--InternalBitDepth=8",
+        "--OutputBitDepth=8",
+        "--InputChromaFormat=420",
+        "--TemporalFilter=0",
+        "-wdt",
+        "256",
+        "-hgt",
+        "144",
+        "-fr",
+        "30",
+        "-f",
+        "8",
+        "-i",
+        "INPUT",
+        "-b",
+        "STREAM",
+        "-o",
+        "RECON"
+      ],
+      "decode": [
+        "DecoderApp",
+        "-b",
+        "STREAM",
+        "-o",
+        "OUTPUT"
+      ]
+    },
+    "AV2": {
+      "role": "reference",
+      "version": "AVM 1.0.0 AV2 CPU-used 9, one pass",
+      "encode": [
+        "avmenc",
+        "--codec=av2",
+        "--i420",
+        "--width=256",
+        "--height=144",
+        "--fps=30/1",
+        "--limit=8",
+        "--input-bit-depth=8",
+        "--bit-depth=8",
+        "--passes=1",
+        "--threads=2",
+        "--cpu-used=9",
+        "--end-usage=q",
+        "--qp=0",
+        "--obu",
+        "--disable-warning-prompt",
+        "--lossless=1",
+        "-o",
+        "STREAM",
+        "INPUT"
+      ],
+      "decode": [
+        "avmdec",
+        "--i420",
+        "--output-bit-depth=8",
+        "--threads=2",
+        "-o",
+        "OUTPUT",
+        "STREAM"
+      ]
+    },
+    "GAL10": {
+      "role": "secondary only",
+      "revision": "2f30d28ad7257e4425dc564c6a973f553ea1165c",
+      "encode": [
+        "gal10",
+        "encode-compact",
+        "INPUT",
+        "STREAM",
+        "256",
+        "144",
+        "8",
+        "0"
+      ],
+      "decode": [
+        "gal10",
+        "decode",
+        "STREAM",
+        "OUTPUT"
+      ]
+    }
+  },
+  "limits": {
+    "cpu": 4,
+    "min_idle_fraction": 0.9,
+    "min_available_bytes_exclusive": 6442450944,
+    "per_process_address_space_bytes": 4294967296,
+    "per_mode_wall_seconds": 1200,
+    "serial": true,
+    "retries": 0,
+    "on_failure": "report failure and stop; later modes not run"
+  },
+  "rule": "Entire standalone stream including headers. Exact decoded bytes and SHA-256; also VTM encoder reconstruction. Negative delta means smaller than the named control. Do not select the best candidate."
+}
