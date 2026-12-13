@@ -23,6 +23,12 @@ The encoder and decoder are self-contained C++20 with optional SIMD. They use no
   GAL7 lost to both references. An experimental GAL10 mode selected by
   whole-stream search was slightly smaller on that pilot, which was
   also used to develop it. That is not a general codec advantage.
+  On two predeclared unscaled eight-frame crops from the same demo, GAL7
+  beat the tested exact VTM 24 low-delay and AVM 1.0 CPU9 modes:
+  **16.65%/15.26% fewer bytes** on the [256×144 center crop](benchmarks/codec/README-roi-exact.md)
+  and **23.68%/15.92% fewer bytes** on the [disjoint 512×288 crop](benchmarks/codec/README-roi-spacetime.md),
+  respectively. All decoded samples matched. Neither comparison
+  measures full 4K, ordinary lossy coding or another source.
 - **Bounded error and ordinary lossy are separate:** On the full demo,
   [GAL8 B1](benchmarks/codec/evidence/near-gal8-4k-all.json) is 41.2%
   smaller than the measured x265 slow CRF 0 point and 10.6% smaller than
@@ -54,6 +60,8 @@ Use the stripped video-only demo copy locally or regenerate it with [strip_demo.
   grid in the tested cases. It does **not** consistently beat the fastest
   no-build SIMD scan: see [independent hosted results](nearest_neighbor/oneshot/hosted-first-49133512385.json)
   across three distributions and two sizes, with both wins and losses.
+  [Raw first-answer limits](nearest_neighbor/oneshot/RAW_LIMITS.md)
+  separates the inspection bound from measured runtime.
 - **Low-build and progressive search:** The optional [compact grid](nearest_neighbor/oneshot/PROGRESSIVE.md)
   builds 3.78–5.98× faster than the fastest tested SIMD k-d builds and
   1.62–2.17× faster than the tested exact grid builds, as group medians.

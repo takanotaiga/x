@@ -1,0 +1,68 @@
+{
+  "plan_sha256": "e8ceb900465e28f047022784d6f0457bdfd4331859a36eeb236e8b7883e07851",
+  "points": {
+    "GAL7": {
+      "guard": {
+        "idle_fraction": 0.9833333333333333,
+        "available_bytes": 9523552256
+      },
+      "encode_s": 1.63674,
+      "bytes": 420690,
+      "encoded_sha256": "d3e50c4ec366372b368d93194c95c25e458fd1494fb4df35ee8db436cab78581",
+      "decode_s": 0.543958,
+      "status": "exact",
+      "decoded_sha256": "61a5a6a2129e2925a5ccb43d9f6029734145191557f8e8cf10d1ce4aad39cd67",
+      "decoded_bytes": 1769472
+    },
+    "VTM": {
+      "guard": {
+        "idle_fraction": 0.9983361064891847,
+        "available_bytes": 9525972992
+      },
+      "encode_s": 357.17011,
+      "bytes": 551204,
+      "encoded_sha256": "c63cebb4d6ac52265775973035017dd10bd2a198a8cb7201db5803547de351b1",
+      "recon_sha256": "61a5a6a2129e2925a5ccb43d9f6029734145191557f8e8cf10d1ce4aad39cd67",
+      "decode_s": 0.848913,
+      "status": "exact",
+      "decoded_sha256": "61a5a6a2129e2925a5ccb43d9f6029734145191557f8e8cf10d1ce4aad39cd67",
+      "decoded_bytes": 1769472
+    },
+    "AV2": {
+      "guard": {
+        "idle_fraction": 0.9958402662229617,
+        "available_bytes": 9436893184
+      },
+      "encode_s": 687.896002,
+      "bytes": 500373,
+      "encoded_sha256": "3f2fd4af49ab8214617db89292747e1bafe26fafd5b626b665ecf728c2ea6451",
+      "decode_s": 0.377505,
+      "status": "exact",
+      "decoded_sha256": "61a5a6a2129e2925a5ccb43d9f6029734145191557f8e8cf10d1ce4aad39cd67",
+      "decoded_bytes": 1769472
+    },
+    "GAL10": {
+      "guard": {
+        "idle_fraction": 0.997504159733777,
+        "available_bytes": 9466675200
+      },
+      "encode_s": 3.025105,
+      "bytes": 437995,
+      "encoded_sha256": "127e59fe6fedb0e0f8fee2c27b0759797c11db4230d63d91d5c1a27f81fa264a",
+      "decode_s": 0.41978,
+      "status": "exact",
+      "decoded_sha256": "61a5a6a2129e2925a5ccb43d9f6029734145191557f8e8cf10d1ce4aad39cd67",
+      "decoded_bytes": 1769472
+    }
+  },
+  "rate_delta_pct": {
+    "GAL7": {
+      "VTM": -23.677984920283603,
+      "AV2": -15.924720158761563
+    },
+    "GAL10": {
+      "VTM": -20.5384939151385,
+      "AV2": -12.466300140095488
+    }
+  }
+}
