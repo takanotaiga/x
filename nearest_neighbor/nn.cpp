@@ -1,4 +1,7 @@
 #include "exact_nn.hpp"
+#include <functional>
+#include <memory>
+#include <string>
 #include <chrono>
 #include <cmath>
 #include <iomanip>
@@ -7,6 +10,12 @@
 #include <string_view>
 
 using namespace xnn;
+struct Flat : FacetGrid {
+    explicit Flat(const std::vector<Point>& p,unsigned load):FacetGrid(p,load,false,false){}
+};
+struct Atlas : FacetGrid {
+    explicit Atlas(const std::vector<Point>& p,unsigned load):FacetGrid(p,load,true){}
+};
 namespace {
 using Clock = std::chrono::steady_clock;
 double elapsed(Clock::time_point start) {
@@ -60,11 +69,17 @@ struct Data {
 };
 
 void test() {
-    u64 cases=0;
+    u64 cases=0,batch_cases=0;
     auto check=[&](const std::vector<Point>& pts,const std::vector<Point>& queries){
         std::vector<Hit> truth;
         for (Point q:queries) truth.push_back(brute_force(pts,q));
         auto verify=[&](const auto& index) {
+            if constexpr (requires { index.nearest_many(queries.data(),queries.size(),truth.data()); }) {
+                std::vector<Hit> got(queries.size());
+                index.nearest_many(queries.data(),queries.size(),got.data());
+                batch_cases+=queries.size();
+                if (got!=truth) throw std::runtime_error("batch mismatch");
+            }
             for (std::size_t i=0;i<queries.size();++i) {
                 Count c;
                 if (index.nearest(queries[i],&c)!=truth[i] || index.nearest(queries[i])!=truth[i])
@@ -75,6 +90,8 @@ void test() {
         };
         for (unsigned b:{1,8,32,64}) verify(SimdKdTree(pts,b));
         for (unsigned load:{1,5,8,16,64}) verify(FacetGrid(pts,load));
+        verify(Flat(pts,8));
+        for (unsigned load:{1,4,64}) verify(Atlas(pts,load));
     };
     const std::vector<Point> edge={{lower,lower,lower},{upper,upper,upper},
          {lower,upper,lower},{upper,lower,upper},{0,0,0},{0,0,1},{0,0,-1}};
@@ -108,7 +125,7 @@ void test() {
         try { (void)SimdKdTree(edge).nearest(bad); } catch (const std::out_of_range&) { rejected=true; }
         if (!rejected) throw std::runtime_error("accepted invalid query");
     }
-    std::cout<<"ok: "<<cases<<" brute-force comparisons; "<<isa()<<"\n";
+    std::cout<<"ok: "<<cases<<" scalar-API and "<<batch_cases<<" batch-API brute-force comparisons; "<<isa()<<"\n";
 }
 
 u64 hash_hits(const std::vector<Hit>& hits) {
@@ -116,66 +133,87 @@ u64 hash_hits(const std::vector<Hit>& hits) {
     for(auto a:hits) h=((h^a.id)*1099511628211ull^u64(a.d2))*1099511628211ull;
     return h;
 }
-struct Result {
-    std::string name;
-    double ms;
-    double warm_ns;
-    double fresh_ns;
-    std::size_t bytes;
-    Count c;
-    u64 hash;
-};
 double median(std::vector<double> v) {
     std::sort(v.begin(),v.end());
     return (v[v.size()/2]+v[(v.size()-1)/2])*0.5;
 }
-template<class Index>
-Result measure(std::string name,u32 param,const std::vector<Point>& pts,
-               const std::vector<Point>& q,const unsigned repeats,std::vector<Hit>& reference) {
-    auto t=Clock::now();
-    Index tree(pts,param);
-    double build=elapsed(t)*1e3;
-    std::vector<Hit> hits(q.size());
-    auto pass=[&] {
-        auto begin=Clock::now();
-        for(std::size_t i=0;i<q.size();++i) hits[i]=tree.nearest(q[i]);
-        return elapsed(begin)*1e9/q.size();
-    };
-    // Cache conditioning is deliberately disclosed, not a hardware flush.
-    std::vector<std::uint64_t> evict(128ull*1024*1024/sizeof(u64),1);
-    volatile u64* ptr=evict.data();
-    std::vector<double> warm,cold;
-    for(unsigned i=0;i<repeats;++i) {
-        for(std::size_t j=0;j<evict.size();j+=8) ptr[j]=ptr[j]+1;
-        cold.push_back(pass());
-        if (reference.empty()) {
-            reference=hits;
-            for(std::size_t k=0;k<std::min<std::size_t>(64,q.size());++k)
-                if(brute_force(pts,q[k])!=hits[k]) throw std::runtime_error("oracle mismatch");
-        }
-        if(hits!=reference) throw std::runtime_error("fresh result mismatch: "+name);
-        warm.push_back(pass());
-        if(hits!=reference) throw std::runtime_error("warm result mismatch: "+name);
-    }
-    Count count;
-    for(std::size_t i=0;i<q.size();++i)
-        if(tree.nearest(q[i],&count)!=reference[i]) throw std::runtime_error("instrumented mismatch");
-    return {name,build,median(warm),median(cold),tree.bytes(),count,hash_hits(hits)};
-}
+
+struct Run {
+    std::string name;
+    double build_ms;
+    std::size_t bytes;
+    std::function<void(Hit*)> run;
+    std::function<Count()> inspect;
+    std::vector<double> warm, fresh;
+};
+
 void benchmark(u32 n,u32 queries,unsigned repeats,u64 seed,std::string_view dist) {
     Data data(seed);
-    auto points=data.generate(n,dist);
-    auto q=data.generate(queries,dist);
-    std::vector<Hit> reference;
-    auto row=[&](const Result& r) {
+    auto points=data.generate(n,dist=="off"?"clustered":dist);
+    auto q=data.generate(queries,dist=="off"?"uniform":dist);
+    std::vector<Hit> reference(q.size()),hits(q.size());
+    std::vector<Run> runs;
+    auto add = [&]<class Index>(std::string name,u32 param) {
+        auto t=Clock::now();
+        auto tree=std::make_shared<Index>(points,param);
+        double ms=elapsed(t)*1e3;
+        std::function<Count()> inspect=[tree,&q,&reference] {
+            Count c;
+            for(std::size_t i=0;i<q.size();++i)
+                if(tree->nearest(q[i],&c)!=reference[i])
+                    throw std::runtime_error("instrumented result mismatch");
+            return c;
+        };
+        runs.push_back({name,ms,tree->bytes(),[tree,&q](Hit* dst) {
+            for(std::size_t i=0;i<q.size();++i) dst[i]=tree->nearest(q[i]);
+        },inspect,{},{}});
+        if constexpr(std::is_same_v<Index,Atlas>) {
+            runs.push_back({name+"-batch",ms,tree->bytes(),[tree,&q](Hit* dst) {
+                tree->nearest_many(q.data(),q.size(),dst);
+            },inspect,{},{}});
+        }
+    };
+    for (u32 b:{8,16,32,64,128,256})
+        add.operator()<SimdKdTree>("kd"+std::to_string(b),b);
+    add.operator()<Flat>("flat8",8);
+    add.operator()<FacetGrid>("facet8",8);
+    add.operator()<Atlas>("atlas4",4);
+    runs[0].run(reference.data());
+    const std::size_t checked=u64(n)*queries<=2000000?q.size():std::min<std::size_t>(64,q.size());
+    for(std::size_t k=0;k<checked;++k)
+        if(brute_force(points,q[k])!=reference[k]) throw std::runtime_error("oracle mismatch");
+    auto hash=hash_hits(reference);
+    // Conditioning, not a hardware cache flush. Every method sees exactly
+    // the same point and query arrays. Re-randomize execution order per round.
+    std::vector<u64> evict(128ull*1024*1024/sizeof(u64),1);
+    volatile u64* ptr=evict.data();
+    std::vector<unsigned> order;
+    for(unsigned i=0;i<runs.size();++i) order.push_back(i);
+    std::mt19937_64 rng(seed+1);
+    for(unsigned round=0;round<repeats;++round) {
+        std::shuffle(order.begin(),order.end(),rng);
+        for(auto idx:order) {
+            auto& r=runs[idx];
+            auto pass=[&] {
+                auto start=Clock::now();
+                r.run(hits.data());
+                double ns=elapsed(start)*1e9/queries;
+                if(hits!=reference) throw std::runtime_error("result mismatch: "+r.name);
+                return ns;
+            };
+            for(std::size_t j=0;j<evict.size();j+=8) ptr[j]=ptr[j]+1;
+            r.fresh.push_back(pass());
+            r.warm.push_back(pass());
+        }
+    }
+    for(const auto& r:runs) {
+        const Count c=r.inspect();
         auto per=[queries](u64 k){return double(k)/queries;};
         std::cout<<dist<<','<<n<<','<<queries<<','<<seed<<','<<repeats<<','<<isa()<<','<<r.name<<','
-                 <<std::fixed<<std::setprecision(3)<<r.ms<<','<<r.fresh_ns<<','<<r.warm_ns<<','
-                 <<r.bytes<<','<<per(r.c.nodes)<<','<<per(r.c.cells)<<','<<per(r.c.points)<<','
-                 <<per(r.c.lanes)<<','<<r.hash<<std::endl;
-    };
-    for (u32 b:{8,16,32,64,128}) row(measure<SimdKdTree>("kd"+std::to_string(b),b,points,q,repeats,reference));
-    row(measure<FacetGrid>("facet8",8,points,q,repeats,reference));
+                 <<std::fixed<<std::setprecision(3)<<r.build_ms<<','<<median(r.fresh)<<','
+                 <<median(r.warm)<<','<<r.bytes<<','<<per(c.nodes)<<','<<per(c.cells)<<','
+                 <<per(c.points)<<','<<per(c.lanes)<<','<<per(c.fallback)<<','<<hash<<std::endl;
+    }
 }
 } // namespace
 
@@ -191,7 +229,7 @@ int main(int argc,char** argv) try {
     const unsigned repeats=argc>3?pos(argv[3]):5;
     const u64 seed=argc>4?std::stoull(argv[4]):937;
     std::cout<<"distribution,n,queries,seed,repeats,isa,index,build_ms,evicted_ns,warm_ns,bytes,"
-                "nodes_q,cells_q,points_q,lanes_q,hash\n";
+                "nodes_q,cells_q,points_q,lanes_q,fallback,hash\n";
     if (argc==6) benchmark(n,q,repeats,seed,argv[5]);
     else for(auto dist:{"uniform","clustered","skew"}) benchmark(n,q,repeats,seed,dist);
     return 0;

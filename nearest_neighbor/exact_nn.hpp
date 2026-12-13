@@ -9,7 +9,7 @@
 #include <stdexcept>
 #include <utility>
 #include <vector>
-#if defined(__AVX2__) || defined(__AVX512F__)
+#if defined(__AVX2__) || (defined(__AVX512F__) && defined(__AVX512VL__))
 #include <immintrin.h>
 #endif
 
@@ -42,7 +42,15 @@ struct Hit {
         if (d < d2 || (d == d2 && i < id)) { d2 = d; id = i; }
     }
 };
+inline void prefetch(const void *p) {
+#if defined(__GNUC__) || defined(__clang__)
+    __builtin_prefetch(p,0,3);
+#else
+    (void)p;
+#endif
+}
 struct Count {
+    u64 fallback = 0;    // atlas lookups requiring the full traversal
     u64 nodes = 0;       // directories/kd nodes entered, including kd leaves
     u64 cells = 0;       // terminal directory entries examined
     u64 points = 0;      // logical candidate distances, excluding padding
@@ -94,8 +102,8 @@ class Packed {
     std::vector<Block> blocks;
 public:
     static const char* isa() {
-#if defined(__AVX512F__)
-        return "AVX512F";
+#if (defined(__AVX512F__) && defined(__AVX512VL__))
+        return "AVX512F+VL";
 #elif defined(__AVX2__)
         return "AVX2";
 #else
@@ -103,7 +111,20 @@ public:
 #endif
     }
     std::size_t bytes() const { return blocks.capacity() * sizeof(Block); }
+    void prefetch_blocks(u32 offset,u32 n) const {
+        for (u32 i=0;i<n;i+=8) {
+            const auto *p=&blocks[offset+i/8];
+            prefetch(p); prefetch(&p->z[0]);
+        }
+    }
+    Site site(u32 offset, u32 i) const {
+        const auto& b=blocks[offset+i/8];
+        const u32 j=i%8;
+        return {{b.x[j],b.y[j],b.z[j]},b.id[j]};
+    }
     u32 append(const Site* p, u32 n) {
+        if (blocks.size() + (u64(n)+7)/8 > none)
+            throw std::length_error("too many SIMD packets");
         const auto offset = static_cast<u32>(blocks.size());
         for (u32 i=0; i<n; i+=8) {
             auto& b = blocks.emplace_back();
@@ -120,25 +141,29 @@ public:
     inline void scan(u32 offset, u32 n, Point q, Hit& h, Count* c) const {
         if constexpr(Track) { c->points += n; c->lanes += ((n + 7) & ~u32(7)); }
         const Block* b = blocks.data() + offset;
-#if defined(__AVX512F__)
+#if (defined(__AVX512F__) && defined(__AVX512VL__))
         const auto dx = _mm256_set1_epi32(q.x), dy = _mm256_set1_epi32(q.y), dz = _mm256_set1_epi32(q.z);
         auto term = [] (const i32* p, __m256i v) {
-            auto w = _mm512_cvtepi32_epi64(_mm256_sub_epi32(_mm256_load_si256(
+            auto w = _mm512_maskz_cvtepi32_epi64(0xff,_mm256_sub_epi32(_mm256_load_si256(
                             reinterpret_cast<const __m256i*>(p)),v));
-            return _mm512_mul_epi32(w,w);
+            return _mm512_maskz_mul_epi32(0xff,w,w);
         };
+        auto minima=_mm512_set1_epi64(h.d2);
+        auto winners=_mm256_set1_epi32(std::bit_cast<i32>(h.id));
         for (u32 i=0; i<n; i+=8,++b) {
             auto d = _mm512_add_epi64(_mm512_add_epi64(term(b->x,dx),term(b->y,dy)),term(b->z,dz));
-            auto mask = unsigned(_mm512_cmp_epi64_mask(d,_mm512_set1_epi64(h.d2),_MM_CMPINT_LE));
-            if (!mask) continue;
-            alignas(64) i64 lanes[8];
-            _mm512_store_si512(lanes,d);
-            do {
-                auto j=std::countr_zero(mask);
-                h.offer(lanes[j],b->id[j]);
-                mask &= mask-1;
-            } while (mask);
+            auto ids = _mm256_load_si256(reinterpret_cast<const __m256i*>(b->id));
+            const auto lt=_mm512_cmp_epi64_mask(d,minima,_MM_CMPINT_LT);
+            const auto eq=_mm512_cmpeq_epi64_mask(d,minima);
+            const auto better=lt|(eq&_mm256_cmplt_epu32_mask(ids,winners));
+            winners=_mm256_mask_mov_epi32(winners,better,ids);
+            minima=_mm512_mask_min_epi64(minima,0xff,minima,d);
         }
+        const auto m=_mm512_reduce_min_epi64(minima);
+        const unsigned same=_mm512_cmpeq_epi64_mask(minima,_mm512_set1_epi64(m));
+        alignas(32) u32 win[8];
+        _mm256_store_si256(reinterpret_cast<__m256i*>(win),winners);
+        for(unsigned mask=same; mask; mask&=mask-1) h.offer(m,win[std::countr_zero(mask)]);
 #elif defined(__AVX2__)
         const auto dx = _mm256_set1_epi32(q.x), dy = _mm256_set1_epi32(q.y), dz = _mm256_set1_epi32(q.z);
         auto sub = [] (const i32* p, __m256i v) {
@@ -261,21 +286,164 @@ class FacetGrid {
             return locate(0,p.x) + dim[0]*(locate(1,p.y)+dim[1]*locate(2,p.z));
         }
     };
+    bool refine_ = true;
     std::vector<Grid> grids;
     std::vector<Cell> cells;
     detail::Packed points;
-    u32 fill(detail::Site* p, u32 count, unsigned load) {
+    
+    struct AtlasCell { i64 cutoff=0; u32 offset=0, n=0; };
+    std::vector<AtlasCell> atlas;
+    detail::Packed cache;
+    struct Pool {
+        static constexpr u32 limit=48;
+        struct Item { detail::Site s; i64 d2; };
+        Point low,hi;
+        i64 radius, cutoff;
+        std::array<Item,limit*3> pool;
+        u32 size=0;
+        // Discarded sites all have box distance >= cutoff. On equality
+        // we fall back: an omitted original ID might win the tie.
+        void prune() {
+            if (size<=limit) return;
+            auto middle=pool.begin()+limit;
+            std::nth_element(pool.begin(),middle,pool.begin()+size,
+                [](const Item& a,const Item& b) {
+                    return a.d2 < b.d2 || (a.d2 == b.d2 && a.s.id < b.s.id);
+                });
+            cutoff=std::min(cutoff,middle->d2);
+            size=limit;
+        }
+        void offer(Point p, u32 id) {
+            auto gap=[](i32 a,i32 v,i32 b){return std::max({a-v,v-b,0});};
+            const i64 d=square(gap(low.x,p.x,hi.x))+square(gap(low.y,p.y,hi.y))+
+                        square(gap(low.z,p.z,hi.z));
+            if (d>=cutoff) return;
+            pool[size++]={{p,id},d};
+            if (size==pool.size()) prune();
+        }
+    };
+    // Visit implicitly indexed cell intervals globally, including points in
+    // adjacent coarser/finer directories. The root covers all input points.
+    bool collect(u32 node,Pool& pool,unsigned& budget) const {
+        const auto& g=grids[node];
+        u32 start[3],stop[3];
+        for(int d=0;d<3;++d) {
+            start[d]=g.locate(d,i32(pool.low.axis(d)-pool.radius));
+            stop[d]=g.locate(d,i32(pool.hi.axis(d)+pool.radius));
+        }
+        for (u32 z=start[2]; z<=stop[2]; ++z)
+            for (u32 y=start[1]; y<=stop[1]; ++y) {
+                const u32 row=g.offset+g.dim[0]*(y+g.dim[1]*z);
+                for(u32 x=start[0]; x<=stop[0]; ++x) {
+                    if (!budget) return false;
+                    --budget;
+                    const auto t=cells[row+x];
+                    if (t.n==none) {
+                        if (!collect(t.offset,pool,budget)) return false;
+                    } else {
+                        for (u32 i=0;i<t.n;++i) {
+                            if (!budget) return false;
+                            --budget;
+                            auto s=points.site(t.offset,i);
+                            pool.offer(s.p,s.id);
+                        }
+                    }
+                }
+            }
+        return true;
+    }
+    void compile_atlas() {
+        atlas.resize(cells.size());
+        for(const Grid& g:grids) {
+            const auto nx=g.dim[0],ny=g.dim[1],nz=g.dim[2];
+            for(u32 i=0;i<nx*ny*nz;++i) {
+                const auto cell=cells[g.offset+i];
+                if (cell.n==none) { atlas[g.offset+i]={0,cell.offset,none}; continue; }
+                const auto x=i%nx,y=(i/nx)%ny,z=i/(nx*ny);
+                Point lo{i32(i64(g.lo[0])+x*g.step),i32(i64(g.lo[1])+y*g.step),
+                         i32(i64(g.lo[2])+z*g.step)};
+                auto max_axis=[&](i32 a){return i32(std::min<i64>(upper,i64(a)+g.step-1));};
+                Point hi{max_axis(lo.x),max_axis(lo.y),max_axis(lo.z)};
+                if (lo.x>upper || lo.y>upper || lo.z>upper) continue;
+                Pool pool;
+                pool.low=lo; pool.hi=hi;
+                pool.radius=std::min<i64>(i64(g.step)*(cell.n<=1?2:1),i64(1)<<29);
+                pool.cutoff=square(pool.radius)+1;
+                unsigned budget=2048;
+                if (!collect(0,pool,budget)) continue;
+                pool.prune();
+                if (!pool.size || pool.cutoff<=0) continue;
+                std::array<detail::Site,Pool::limit> p;
+                std::array<Point,9> witnesses;
+                unsigned nw=0;
+                const Point ctr{lo.x+(hi.x-lo.x)/2,lo.y+(hi.y-lo.y)/2,lo.z+(hi.z-lo.z)/2};
+                for(unsigned mask=0;mask<9;++mask) {
+                    Point c=mask==8?ctr:Point{mask&1?hi.x:lo.x,mask&2?hi.y:lo.y,mask&4?hi.z:lo.z};
+                    Hit h;
+                    for (u32 j=0;j<pool.size;++j) h.offer(squared(c,pool.pool[j].s.p),j);
+                    auto w=pool.pool[h.id].s.p;
+                    if(std::find(witnesses.begin(),witnesses.begin()+nw,w)==witnesses.begin()+nw)
+                        witnesses[nw++]=w;
+                }
+                u32 keep=0;
+                for (u32 j=0;j<pool.size;++j) {
+                    const auto u=pool.pool[j].s.p;
+                    bool skip=false;
+                    for(unsigned k=0;k<nw;++k) {
+                        const auto w=witnesses[k];
+                        // The squared distance difference is affine; this
+                        // corner minimizes ||q-u||² - ||q-w||² on the box.
+                        Point c{u.x>w.x?hi.x:lo.x,u.y>w.y?hi.y:lo.y,u.z>w.z?hi.z:lo.z};
+                        if(squared(u,c)>squared(w,c)) { skip=true; break; }
+                    }
+                    if(!skip) p[keep++]=pool.pool[j].s;
+                }
+                atlas[g.offset+i]={pool.cutoff,cache.append(p.data(),keep),keep};
+            }
+        }
+        cache.compact();
+    }
+
+    // Casting negative deltas to unsigned makes them outside the
+    // directory. The caller uses the exact clamped traversal on misses.
+    u32 lookup(u32 node,Point q) const {
+        const auto& g=grids[node];
+        const u32 x=g.index(u32(q.x-g.lo[0]));
+        const u32 y=g.index(u32(q.y-g.lo[1]));
+        const u32 z=g.index(u32(q.z-g.lo[2]));
+        if (x>=g.dim[0] || y>=g.dim[1] || z>=g.dim[2]) return none;
+        return g.offset+x+g.dim[0]*(y+g.dim[1]*z);
+    }
+    template<bool Track>
+    inline bool probe(Point q,Hit& h,Count* c) const {
+        u32 node=0;
+        for (;;) {
+            if constexpr(Track) ++c->nodes;
+            const u32 pos=lookup(node,q);
+            if (pos==none) return false;
+            const auto& a=atlas[pos];
+            if (!a.n) return false;
+            if(a.n!=none) {
+                if constexpr(Track) ++c->cells;
+                cache.scan<Track>(a.offset,a.n,q,h,c);
+                return h.d2<a.cutoff;
+            }
+            node=a.offset;
+        }
+    }
+    u32 fill(detail::Site* p, u32 count, unsigned load, bool certified,
+             Point origin={}, u32 parent=0) {
         const auto b = detail::Bounds(p,p+count);
         const auto widest = b.widest();
-        const u32 span = b.hi[widest] - b.lo[widest] + 1;
+        const u32 span = parent?parent:u32(b.hi[widest] - b.lo[widest] + 1);
         const u32 side = std::max(2u,static_cast<u32>(std::ceil(std::cbrt(double(count)/load))));
         Grid g{};
         g.step = (span+side-1)/side;
         g.inv = ((1ull<<32)+g.step-1)/g.step;
         u32 num=1;
         for (int d=0;d<3;++d) {
-            g.lo[d] = b.lo[d];
-            g.dim[d] = (u32(b.hi[d]-b.lo[d])+g.step)/g.step;
+            g.lo[d] = parent?origin.axis(d):b.lo[d];
+            g.dim[d] = ((parent?parent-1:u32(b.hi[d]-b.lo[d]))+g.step)/g.step;
             num*=g.dim[d];
         }
         if (u64(cells.size())+num > none) throw std::length_error("grid too large");
@@ -295,8 +463,11 @@ class FacetGrid {
             if (!n) continue;
             auto first=ordered.data()+end[i];
             Cell target;
-            if (n>64 && g.step>1) {
-                target={fill(first,n,load),none};
+            if (refine_ && n>(certified?12:64) && g.step>1) {
+                Point child {i32(i64(g.lo[0])+i%g.dim[0]*g.step),
+                             i32(i64(g.lo[1])+i/g.dim[0]%g.dim[1]*g.step),
+                             i32(i64(g.lo[2])+i/g.dim[0]/g.dim[1]*g.step)};
+                target={fill(first,n,load,certified,child,certified?g.step:0),none};
             } else {
                 // At unit pitch all sites coincide. Scatter above reversed
                 // their order, so explicitly preserve the least input index.
@@ -375,24 +546,76 @@ class FacetGrid {
         });
     }
 public:
-    explicit FacetGrid(const std::vector<Point>& data, unsigned load=8) {
+    explicit FacetGrid(const std::vector<Point>& data, unsigned load=8, bool certified=false, bool refine=true)
+        : refine_(refine) {
         if (!load || load>64) throw std::invalid_argument("load outside [1,64]");
         auto p=detail::sites(data);
-        if (!p.empty()) fill(p.data(),static_cast<u32>(p.size()),load);
+        if (!p.empty()) fill(p.data(),static_cast<u32>(p.size()),load,certified);
         grids.shrink_to_fit();
         cells.shrink_to_fit();
         points.compact();
+        if(certified) compile_atlas();
     }
     std::size_t bytes() const {
-        return points.bytes() + grids.capacity()*sizeof(Grid)+cells.capacity()*sizeof(Cell);
+        return points.bytes()+cache.bytes()+atlas.capacity()*sizeof(AtlasCell)+grids.capacity()*sizeof(Grid)+cells.capacity()*sizeof(Cell);
     }
     Hit nearest(Point q,Count* c=nullptr) const {
         validate(q);
         Hit h;
         if (!grids.empty()) {
+            if(!atlas.empty() && (c?probe<true>(q,h,c):probe<false>(q,h,nullptr))) return h;
+            if(c && !atlas.empty()) ++c->fallback;
             if (c) visit<true>(0,q,h,c); else visit<false>(0,q,h,nullptr);
         }
         return h;
+    }
+
+    // Software pipeline: retire all queries with unchanged input/output order.
+    // Location and cache-line fetches for independent points can overlap.
+    void nearest_many(const Point* queries, std::size_t n, Hit* out) const {
+        if (atlas.empty()) {
+            for (std::size_t i=0;i<n;++i) out[i]=nearest(queries[i]);
+            return;
+        }
+        constexpr unsigned chunk=32;
+        std::array<u32,chunk> pos;
+        std::array<u32,chunk> pending;
+        std::array<AtlasCell,chunk> ready;
+        for(std::size_t begin=0; begin<n; begin+=chunk) {
+            const auto count=static_cast<u32>(std::min<std::size_t>(n-begin,chunk));
+            const auto* batch=queries+begin;
+            for(u32 i=0;i<count;++i) {
+                validate(batch[i]);
+                pos[i]=lookup(0,batch[i]);
+                if(pos[i]!=none) prefetch(&atlas[pos[i]]);
+            }
+            unsigned todo=count;
+            bool first=true;
+            while(todo) {
+                unsigned next=0;
+                for(unsigned j=0;j<todo;++j) {
+                    const u32 i=first?j:pending[j];
+                    const auto a=(pos[i]==none)?AtlasCell{}:atlas[pos[i]];
+                    if (a.n==none) {
+                        pos[i]=lookup(a.offset,batch[i]);
+                        if (pos[i]!=none) prefetch(&atlas[pos[i]]);
+                        pending[next++]=i;
+                    } else {
+                        ready[i]=a;
+                        if (a.n) cache.prefetch_blocks(a.offset,a.n);
+                    }
+                }
+                first=false;
+                todo=next;
+            }
+            for(u32 i=0;i<count;++i) {
+                const auto a=ready[i];
+                Hit h;
+                if(a.n) cache.scan<false>(a.offset,a.n,batch[i],h,nullptr);
+                if(h.d2>=a.cutoff) visit<false>(0,batch[i],h,nullptr);
+                out[begin+i]=h;
+            }
+        }
     }
 };
 } // namespace xnn
