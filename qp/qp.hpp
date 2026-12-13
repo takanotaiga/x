@@ -177,10 +177,12 @@ class Solver {
     Vec diag, grad, aty, ax;
     Ids active, cached, zero_rows;
     bool separable = true, ready = false;
+    double accumulation_scale = 0;
 
     // Check primal feasibility and the normal cone together via projection.
     bool optimal(const Vec& q, const Vec& l, const Vec& u, const Result& s) {
-        if (!std::isfinite(detail::norm(s.x)) || !std::isfinite(detail::norm(s.y))) return false;
+        double sx = detail::norm(s.x), sy = detail::norm(s.y);
+        if (!std::isfinite(sx) || !std::isfinite(sy)) return false;
         p.symmetric_product(s.x, grad);
         std::fill(aty.begin(), aty.end(), 0.);
         bool ok = true;
@@ -205,31 +207,104 @@ class Solver {
             double scale = std::max({std::abs(grad[j]),std::abs(aty[j]),std::abs(q[j])});
             if (std::abs(r) > tolerance(scale)) ok = false;
         }
-        return ok;
+        if (!ok) return false;
+        double risk = accumulation_scale*std::max(sx,sy) + detail::norm(q);
+        if (risk*std::numeric_limits<double>::epsilon() > opt.abs_tol/16)
+            return verify_sensitive(q,l,u,s);
+        return true;
     }
-    // Never let an absolute residual threshold erase a nonzero row/column.
-    // Accept only exact zero in wide arithmetic; if the candidate is slightly
-    // noisy, try one dyadic approximation and retest *the returned vector*.
+    // Sum of nonoverlapping floating-point components (smallest first).
+    // Under IEEE round-to-nearest, FMA splits each product and TwoSum splits
+    // each addition without losing small cancellation terms. Reject overflow
+    // or products whose lowest bit might underflow. Do not use -ffast-math.
     struct Sum {
-        long double total = 0, mag = 0;
-        void add(double x, double y) {
-            long double v = static_cast<long double>(x) * y;
-            if ((x && y && v == 0) || !std::isfinite(v)) { mag = inf; return; }
-            total += v;
-            mag += std::abs(v);
+        Vec parts;
+        bool valid = true;
+        void term(double x) {
+            if (!std::isfinite(x)) { valid = false; return; }
+            if (!x || !valid) return;
+            size_t count = 0;
+            for (double b : parts) {
+                double s = x+b;
+                if (!std::isfinite(s)) { valid = false; return; }
+                double z = s-x;
+                double error = (x-(s-z))+(b-z);
+                if (!std::isfinite(error)) { valid = false; return; }
+                if (error) parts[count++] = error;
+                x = s;
+            }
+            parts.resize(count);
+            if (x) parts.push_back(x);
         }
-        bool zero() const { return std::isfinite(mag) && total == 0; }
-        bool negative() const { return std::isfinite(mag) && total < -1e-12L*mag; }
-        bool positive() const { return std::isfinite(mag) && total >  1e-12L*mag; }
+        void add(double x, double y) {
+            if (!std::isfinite(x) || !std::isfinite(y)) { valid = false; return; }
+            if (!x || !y) return;
+            double z = x*y;
+            if (!std::isfinite(z) || std::abs(z) < 0x1p-960) { valid = false; return; }
+            term(std::fma(x,y,-z));
+            term(z);
+        }
+        bool zero() const { return valid && parts.empty(); }
+        bool negative() const { return valid && !parts.empty() && parts.back() < 0; }
+        bool positive() const { return valid && !parts.empty() && parts.back() > 0; }
+        bool near_zero(double tol) const {
+            Sum b = *this;
+            b.term(negative() ? tol : -tol);
+            return b.valid && (negative() ? !b.negative() : !b.positive());
+        }
     };
+    // Fall back to expansion arithmetic only for apparently solved,
+    // high-dynamic-range inputs. A failed check cannot establish optimality.
+    bool verify_sensitive(const Vec& q, const Vec& l, const Vec& u, const Result& s) const {
+        double tol = 2*opt.abs_tol;
+        std::vector<Sum> stationarity(n);
+        for (int i = 0; i < n; ++i) {
+            stationarity[i].term(q[i]);
+            for (int k = p.ptr[i]; k < p.ptr[i+1]; ++k) {
+                int j = p.col[k];
+                stationarity[i].add(p.val[k],s.x[j]);
+                if (i != j) stationarity[j].add(p.val[k],s.x[i]);
+            }
+        }
+        for (int i = 0; i < m; ++i) {
+            Sum z;
+            for (int k = a.ptr[i]; k < a.ptr[i+1]; ++k) {
+                int j = a.col[k];
+                z.add(a.val[k],s.x[j]);
+                stationarity[j].add(a.val[k],s.y[i]);
+            }
+            if (!z.valid) return false;
+            if (std::isfinite(l[i])) {
+                Sum slack = z;
+                slack.term(-l[i]);
+                if (!slack.valid || ((slack.negative() || s.y[i] < -tol) && !slack.near_zero(tol))) return false;
+            } else if (s.y[i] < -tol) return false;
+            if (std::isfinite(u[i])) {
+                z.term(-u[i]);
+                if (!z.valid || ((z.positive() || s.y[i] > tol) && !z.near_zero(tol))) return false;
+            } else if (s.y[i] > tol) return false;
+        }
+        for (const auto& r : stationarity) if (!r.near_zero(tol)) return false;
+        return true;
+    }
     template<class Verify>
     static bool ray(Vec& v, Verify verify) {
         double scale = detail::norm(v);
         if (!(scale > 0) || !std::isfinite(scale)) return false;
         for (auto& t : v) t /= scale;
         if (verify()) return true;
-        for (auto& t : v) t = std::round(t * 0x1p24) * 0x1p-24;
-        return verify();
+        Vec unit = v;
+        // Recover e.g. [3,-1], which cannot survive max-norm normalization.
+        for (double d = 2; d <= 32; ++d) {
+            bool close = true;
+            for (size_t j = 0; j < v.size(); ++j) {
+                v[j] = std::round(unit[j]*d);
+                if (std::abs(unit[j]*d-v[j]) > 1e-6) { close = false; break; }
+            }
+            if (close && verify()) return true;
+        }
+        v.clear();
+        return false;
     }
     bool primal_ray(Vec& v, const Vec& l, const Vec& u) {
         return ray(v,[&] {
@@ -363,6 +438,19 @@ public:
             throw std::invalid_argument("invalid dimensions or settings");
         n = p.rows(); m = a.rows();
         p.validate(n,true); a.validate(n,false);
+        // Bound dot-product growth for both primal and stationarity checks.
+        Ids degree(n,1);
+        double width = 1;
+        for (int i = 0; i < n; ++i)
+            for (int k = p.ptr[i]; k < p.ptr[i+1]; ++k) {
+                ++degree[i];
+                if (p.col[k] != i) ++degree[p.col[k]];
+            }
+        for (int j : a.col) ++degree[j];
+        for (int i = 0; i < m; ++i)
+            width = std::max(width,double(a.ptr[i+1]-a.ptr[i]));
+        for (int d : degree) width = std::max(width,double(d));
+        accumulation_scale = width*width*std::max(detail::norm(p.val),detail::norm(a.val));
         diag.assign(n,0.);
         for (int j = 0; j < n; ++j) for (int k = p.ptr[j]; k < p.ptr[j+1]; ++k) {
             if (p.col[k] != j) separable = false;

@@ -62,10 +62,13 @@ machine epsilon times local scale, to avoid masking a residual in a small
 row with a much larger, unrelated coefficient. These are numerical tests, not an exact optimality proof.
 `primal_infeasible` returns a separating multiplier; `dual_infeasible` returns
 a descent direction in the Hessian nullspace (unbounded objective **if**
-primal feasibility is known). Numerical ray tests require zero nullspace residual
-in extended accumulation, not an absolute cutoff that can erase small nonzero
-coefficients. Inconclusive results may hit the iteration limit. This is not
-exact arithmetic: verify certificates independently for sensitive applications. `limit`, `numerical` and
+primal feasibility is known). Ray verification uses FMA and TwoSum expansions rather than a
+rounded dot product; overflow or possible product underflow is treated as
+inconclusive. An integer candidate can recover rays not representable after
+normalization. Large-coefficient solutions also get a stricter KKT recheck.
+Use IEEE binary64 round-to-nearest, gradual underflow and **no fast-math**.
+Inconclusive results may hit the iteration limit. Verify results independently
+for sensitive applications. `limit`, `numerical` and
 `profile_limit` are **not** proofs of either infeasibility or optimality.
 Bad inputs throw `std::invalid_argument`.
 

@@ -49,7 +49,8 @@ static void examples() {
     near(s.x,{0,1});
     s = Solver(eye,eq).solve({0,0},{1,4},{1,4});
     require(s.status == Status::primal_infeasible, "inconsistent equalities");
-    near(s.certificate,{1,-.5});
+    require(s.certificate.size() == 2 && s.certificate[0] > 0 &&
+            s.certificate[0] == -2*s.certificate[1], "duplicate-row ray");
     // Small absolute residuals do not imply nullspace membership.
     Csr tiny_pd{{0,1,3},{0,0,1},{2e-13,1e-13,2e-13}};
     Csr tiny_row{{0,2},{0,1},{1e-13,1e-13}};
@@ -74,6 +75,34 @@ static void examples() {
     s = Solver(rank_one,{}).solve({-1e9,-999999999},{},{});
     require(s.status != Status::solved && s.status != Status::primal_infeasible,
             "nullspace descent masked by large gradient");
+    Csr lp{{0,0,0,0},{},{}};
+    Csr extreme{{0,3,5,7},{0,1,2,0,2,0,1},{1e22,1,-1e22,1,-1,1,-1}};
+    // Equalities force all coordinates equal and the first row then gives
+    // x[0] <= 0. Ray [1,1,1] is not feasible, even in long-double arithmetic.
+    s = Solver(lp,extreme).solve({-1,-1,-1},{-inf,0,0},{0,0,0});
+    not_ray(s);
+    if (s.status == Status::solved) near(s.x,{0,0,0});
+    Csr eye3{{0,1,2,3},{0,1,2},{1,1,1}};
+    Csr cancel{{0,3},{0,1,2},{1e17,1,-1e17}};
+    for (double lower : {-inf,0.}) {
+        s = Solver(eye3,cancel).solve({-1,-1,-1},{lower},{0});
+        not_ray(s);
+        if (s.status == Status::solved)
+            require(s.x[0] < s.x[2] || s.x[1] <= 2e-7, "lost middle term");
+    }
+    Csr medium{{0,3},{0,1,2},{1e5,1,-1e5}};
+    s = Solver(eye3,medium).solve({-1e5,-5e-7,-1e5},{-inf},{0});
+    not_ray(s);
+    if (s.status == Status::solved)
+        require(s.x[0] < s.x[2] || s.x[1] <= 2e-7, "lost medium term");
+    Csr triple{{0,2,4},{0,1,0,1},{1,1,3,3}};
+    s = Solver(eye,triple).solve({0,0},{1,4},{1,4});
+    require(s.status == Status::primal_infeasible, "integer multiplier recovery");
+    near(s.certificate,{3,-1});
+    Csr rank_three{{0,1,3},{0,0,1},{1,3,9}};
+    s = Solver(rank_three,{}).solve({-3,1},{},{});
+    require(s.status == Status::dual_infeasible, "integer descent recovery");
+    near(s.certificate,{3,-1});
     Options admm; admm.max_newton = 0;
     s = Solver(h,a,admm).solve({1,1},{1,0,0},{1,.7,.7});
     require(s.status == Status::solved && s.admm > 0, "ADMM fallback");
