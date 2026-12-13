@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "schedule": "First all Q20 then Q28 in order FourPeople, strip, BlueSky. Reuse all three frozen Q24 observations. No tuning, no changed controls, no dropped points.",
+  "timeline": [
+    20,
+    24,
+    28
+  ],
+  "cases": [
+    "FourPeople",
+    "strip",
+    "BlueSky"
+  ],
+  "inputs": "Reuse hash-checked inputs, FPS, dimensions, counts, fitted correction decision, model and evaluation tools of ../chroma/cq1-frozen.json and ../chroma/cq1-results.json.",
+  "q24_freeze_sha256": "2de5fc0bdae7615c01317fcabbde37b78d16df060dd762def44cf80163faff09",
+  "q24_results_sha256": "5bc376fa39d7b5082af2d9e383fca7b93166735e13bf83a419e22df2288f1e3c",
+  "base_origin": "a831568528d468ca7ddc7b3b06fdf4c38bfbe7a9",
+  "base_binary_sha256": "83ba502c26a5cfcc5d6be5d15dcb2e2309cf4368823bbd01ca9f5312e7aff807",
+  "capsule_binary_sha256": "f02f0ca7bc0e31e25389daa6b1806cbc021af169a7d01c1c82d82accffe407d7",
+  "rd_py_sha256": "6cba460d4409e27f2bbd3e904994b83349c9326d250656ffc2b5fc7e267146a4",
+  "commands": "GAL11 encode-super Q -> GAL12 refine -> GAL14 repack; standalone decode GAL14; CQA1 fit and standalone decode. Verify exact CRC-checked GAL14 recovery, unchanged Y and all expected lengths. Compare actual file sizes including all metadata.",
+  "guard": "CPU 3, nice 12, one worker, 768 MiB virtual-address cap per codec, at least 6 GiB available at launch.",
+  "external": "Only x265 slow CRF 26/28/30 from REPACK_RESULTS.md on identical I420 inputs: [crf, bytes, PSNR, SSIM]. No x265 on BlueSky, no external VMAF, no AV1 in this experiment.",
+  "x265": {
+    "strip": [
+      [
+        26,
+        404684,
+        41.633596,
+        0.980531
+      ],
+      [
+        28,
+        313675,
+        40.508825,
+        0.975702
+      ],
+      [
+        30,
+        242649,
+        39.378525,
+        0.969672
+      ]
+    ],
+    "FourPeople": [
+      [
+        26,
+        62302,
+        41.142947,
+        0.969668
+      ],
+      [
+        28,
+        50242,
+        40.164908,
+        0.965384
+      ],
+      [
+        30,
+        40369,
+        39.132895,
+        0.959985
+      ]
+    ]
+  },
+  "comparison": "For each clip and metric separately use the intersection of all recorded quality spans, including the x265 ladder if present for that metric. Also report own before/after over both internal curves alone. Integrate log(file bytes) linearly between ordered measured knots and exponentiate the interval-mean difference. No extrapolation, no envelope pruning; mark non-monotone or empty spans unavailable. No joint metric or aggregate over clips.",
+  "screen": "Apply original Q24 internal screen separately at Q20 and Q28. Stop external lane unless CQA1 costs >=5% less than x265 at both matched PSNR and SSIM on both common-input clips. This is a fixed internal research threshold, not statistical inference or promotion. No full native re-encode."
+}

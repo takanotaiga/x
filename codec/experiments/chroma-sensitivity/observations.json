@@ -1,0 +1,403 @@
+{
+  "protocol_sha256": "22f7c2d485b4f1b0df5d2b75445fad408d2ca09d7f6b4954b6ac05ca41ce5912",
+  "results": [
+    {
+      "input": "FourPeople",
+      "q": 20,
+      "source_sha256": "4730e95233db8be382b77cf280a5022db3e0a10bd880f60383bd8e4a19023a24",
+      "bytes": 83065,
+      "base_bytes": 82925,
+      "overhead": 140,
+      "encoded_sha256": "2edf6a5ce76d4b749f5f4ac5a7f0939848ac22b921fad3febc5794998160bf64",
+      "decoded_sha256": "a486922f1f3d0a17a3856425e775c993e78b2d17e7f1bfd8146c5d8645bbced1",
+      "base_sha256": "2280e3f8a9ffcb1afda617b9816f8c502ae1d3ce2114ca2fa53dfb83e9df5f94",
+      "base_decoded_sha256": "4a7a3e52928323f6312c1f54f6013ff1b285580899c18535becec4ea39282ac1",
+      "recovered_sha256": "2280e3f8a9ffcb1afda617b9816f8c502ae1d3ce2114ca2fa53dfb83e9df5f94",
+      "luma_sha256": "1b3053d4ec41d04715c94c7cfef7b2ecef810ca4e4326430f2e30e5bc6c1bec7",
+      "before": {
+        "psnr_y": 40.545918,
+        "psnr": 41.580522,
+        "ssim_y": 0.968718,
+        "ssim": 0.971039,
+        "vmaf": 93.705416
+      },
+      "after": {
+        "psnr_y": 40.545918,
+        "psnr": 41.670633,
+        "ssim_y": 0.968718,
+        "ssim": 0.972037,
+        "vmaf": 93.705416
+      },
+      "times": {
+        "encode_super": {
+          "wall_s": 8.438,
+          "peak_rss_KiB": 11712
+        },
+        "refine": {
+          "wall_s": 4.025,
+          "peak_rss_KiB": 21572
+        },
+        "repack": {
+          "wall_s": 0.687,
+          "peak_rss_KiB": 18472
+        },
+        "decode_base": {
+          "wall_s": 4.01,
+          "peak_rss_KiB": 29000
+        },
+        "fit": {
+          "wall_s": 4.573,
+          "peak_rss_KiB": 75660
+        },
+        "standalone": {
+          "wall_s": 6.119,
+          "peak_rss_KiB": 97672
+        }
+      }
+    },
+    {
+      "input": "FourPeople",
+      "q": 28,
+      "source_sha256": "4730e95233db8be382b77cf280a5022db3e0a10bd880f60383bd8e4a19023a24",
+      "bytes": 60288,
+      "base_bytes": 60145,
+      "overhead": 143,
+      "encoded_sha256": "899a619aa9bc44bdd882b48366b9fab498a08e8e37493c6ea4d63d6d3fddd53e",
+      "decoded_sha256": "6ae2c99540afd86d1891e424c36dac3a48bc236633640cbc4816aa038863ecfd",
+      "base_sha256": "d15765738ec8badd4bab34b0efd92ab6e052899a805d21c66c847b793d167ec9",
+      "base_decoded_sha256": "dfd7434bba2a36d55698872ce3e6c71ace0ecac09835924345838d054cbba4c4",
+      "recovered_sha256": "d15765738ec8badd4bab34b0efd92ab6e052899a805d21c66c847b793d167ec9",
+      "luma_sha256": "3528a66fa8db0341e11c6f58727cbe40e7483571a2ac25cbf20d08c8b7c30296",
+      "before": {
+        "psnr_y": 39.048654,
+        "psnr": 40.134596,
+        "ssim_y": 0.961649,
+        "ssim": 0.964447,
+        "vmaf": 90.964165
+      },
+      "after": {
+        "psnr_y": 39.048654,
+        "psnr": 40.222866,
+        "ssim_y": 0.961649,
+        "ssim": 0.965731,
+        "vmaf": 90.964165
+      },
+      "times": {
+        "encode_super": {
+          "wall_s": 11.51,
+          "peak_rss_KiB": 14684
+        },
+        "refine": {
+          "wall_s": 6.17,
+          "peak_rss_KiB": 21552
+        },
+        "repack": {
+          "wall_s": 0.699,
+          "peak_rss_KiB": 18476
+        },
+        "decode_base": {
+          "wall_s": 3.953,
+          "peak_rss_KiB": 28972
+        },
+        "fit": {
+          "wall_s": 4.577,
+          "peak_rss_KiB": 75584
+        },
+        "standalone": {
+          "wall_s": 5.989,
+          "peak_rss_KiB": 98248
+        }
+      }
+    },
+    {
+      "input": "strip",
+      "q": 20,
+      "source_sha256": "49aa6c8367663b84c31b596e2d91fcc1af99e45867c5d2e2a1523abe45cf2097",
+      "bytes": 381673,
+      "base_bytes": 381524,
+      "overhead": 149,
+      "encoded_sha256": "68ecbbe878fb25a02cc33e9571c9b7211430223b3b3276daa7775f417d264e6a",
+      "decoded_sha256": "38db7228ecbd141efc7620819b5279b42e94f4058dd153410d59328eddf2c9ec",
+      "base_sha256": "8bf0bafd6a2012544a5d9e2f8f25f3d7dffa7e45eea76418e633c5c51cabb0f1",
+      "base_decoded_sha256": "ceeecd16abe90b4a389b16865eaf57f7d6d730097393bab8ebbac024bf352e9f",
+      "recovered_sha256": "8bf0bafd6a2012544a5d9e2f8f25f3d7dffa7e45eea76418e633c5c51cabb0f1",
+      "luma_sha256": "d84360f88bb1c725d22d18d48877ce2c73de137ce3ce6537ca70071ef7bd460e",
+      "before": {
+        "psnr_y": 40.167028,
+        "psnr": 41.554083,
+        "ssim_y": 0.973737,
+        "ssim": 0.978186,
+        "vmaf": 97.395608
+      },
+      "after": {
+        "psnr_y": 40.167028,
+        "psnr": 41.621247,
+        "ssim_y": 0.973737,
+        "ssim": 0.979155,
+        "vmaf": 97.395608
+      },
+      "times": {
+        "encode_super": {
+          "wall_s": 20.948,
+          "peak_rss_KiB": 14332
+        },
+        "refine": {
+          "wall_s": 7.914,
+          "peak_rss_KiB": 26948
+        },
+        "repack": {
+          "wall_s": 1.752,
+          "peak_rss_KiB": 20712
+        },
+        "decode_base": {
+          "wall_s": 8.478,
+          "peak_rss_KiB": 34084
+        },
+        "fit": {
+          "wall_s": 8.48,
+          "peak_rss_KiB": 133552
+        },
+        "standalone": {
+          "wall_s": 11.948,
+          "peak_rss_KiB": 170900
+        }
+      }
+    },
+    {
+      "input": "strip",
+      "q": 28,
+      "source_sha256": "49aa6c8367663b84c31b596e2d91fcc1af99e45867c5d2e2a1523abe45cf2097",
+      "bytes": 262591,
+      "base_bytes": 262433,
+      "overhead": 158,
+      "encoded_sha256": "d857356306c7041b03fbf1c54ec45de2d8389324092a800e4dfe5a7c3cb3b027",
+      "decoded_sha256": "f3d54caf7849ca76558eb72e6532bd44950a0126d726a8a93c06138145c749a6",
+      "base_sha256": "9354d2da6f8e96d591e07966f6dc3b026690553421f854f7d311fc3bd158c27a",
+      "base_decoded_sha256": "9e5940eec64af33ddb18a8d017ea3f7cf36ba65b50736a5452021c57897e74ab",
+      "recovered_sha256": "9354d2da6f8e96d591e07966f6dc3b026690553421f854f7d311fc3bd158c27a",
+      "luma_sha256": "78d372f64793ed1dd8d7b45b248b35ca8f844bc78ef4db7b6065c555a1666095",
+      "before": {
+        "psnr_y": 38.33625,
+        "psnr": 39.758212,
+        "ssim_y": 0.96099,
+        "ssim": 0.968485,
+        "vmaf": 92.628124
+      },
+      "after": {
+        "psnr_y": 38.33625,
+        "psnr": 39.814598,
+        "ssim_y": 0.96099,
+        "ssim": 0.969673,
+        "vmaf": 92.628124
+      },
+      "times": {
+        "encode_super": {
+          "wall_s": 16.151,
+          "peak_rss_KiB": 14688
+        },
+        "refine": {
+          "wall_s": 7.265,
+          "peak_rss_KiB": 26904
+        },
+        "repack": {
+          "wall_s": 1.507,
+          "peak_rss_KiB": 20628
+        },
+        "decode_base": {
+          "wall_s": 7.889,
+          "peak_rss_KiB": 34100
+        },
+        "fit": {
+          "wall_s": 8.24,
+          "peak_rss_KiB": 133300
+        },
+        "standalone": {
+          "wall_s": 11.887,
+          "peak_rss_KiB": 170668
+        }
+      }
+    },
+    {
+      "input": "BlueSky",
+      "q": 20,
+      "source_sha256": "f58f206c00b2c2d69d7b7d39cb283054078bef65a57e19dee3db85fc3db78404",
+      "bytes": 294229,
+      "base_bytes": 294089,
+      "overhead": 140,
+      "encoded_sha256": "816338006f503dfbcb38cd781085f89625100806ce0b52a249f21ce1bf5377c9",
+      "decoded_sha256": "a9352cf03ffd1936dd59e1398fd56ff153206e14b251de68b6d76d21fe7a5ddf",
+      "base_sha256": "a458f17653c5ff5033bcf3ea7e3e771a989d1ab982b01e697bbcd1a46425455c",
+      "base_decoded_sha256": "dfaa7ff662d0f1e91b82e3d42f9e45d7bf3081cc669f298935282ca06666c5ce",
+      "recovered_sha256": "a458f17653c5ff5033bcf3ea7e3e771a989d1ab982b01e697bbcd1a46425455c",
+      "luma_sha256": "ce07a735e23571f374c54b5603e93aaca025730be16ab393c72c74f3356e4b16",
+      "before": {
+        "psnr_y": 41.511811,
+        "psnr": 41.850391,
+        "ssim_y": 0.974584,
+        "ssim": 0.97537,
+        "vmaf": 99.720038
+      },
+      "after": {
+        "psnr_y": 41.511811,
+        "psnr": 42.025588,
+        "ssim_y": 0.974584,
+        "ssim": 0.976365,
+        "vmaf": 99.720038
+      },
+      "times": {
+        "encode_super": {
+          "wall_s": 29.183,
+          "peak_rss_KiB": 23204
+        },
+        "refine": {
+          "wall_s": 8.26,
+          "peak_rss_KiB": 45648
+        },
+        "repack": {
+          "wall_s": 1.996,
+          "peak_rss_KiB": 28308
+        },
+        "decode_base": {
+          "wall_s": 12.655,
+          "peak_rss_KiB": 51924
+        },
+        "fit": {
+          "wall_s": 9.641,
+          "peak_rss_KiB": 165488
+        },
+        "standalone": {
+          "wall_s": 19.976,
+          "peak_rss_KiB": 215460
+        }
+      }
+    },
+    {
+      "input": "BlueSky",
+      "q": 28,
+      "source_sha256": "f58f206c00b2c2d69d7b7d39cb283054078bef65a57e19dee3db85fc3db78404",
+      "bytes": 203260,
+      "base_bytes": 203109,
+      "overhead": 151,
+      "encoded_sha256": "1ca3b186aff77deebb84d734441851b48cac6fd83f0c1bda1d69e292d9024710",
+      "decoded_sha256": "be5198fc82090006bd369f910aefdce786e2ed99ae5c6d0cc7f8a1f5460c30c7",
+      "base_sha256": "885f754b4ff58e0883d302edede2ef15ae320f771160f7de645cdc814f1e5827",
+      "base_decoded_sha256": "ba1c1f49e2d58f59f0af73d66515c50077bb07c5d6f911468d1e486365de975a",
+      "recovered_sha256": "885f754b4ff58e0883d302edede2ef15ae320f771160f7de645cdc814f1e5827",
+      "luma_sha256": "b6f86c483bf97ed9cc67a89540d3e98e740e6b619007103f2b8bba308d41fb7c",
+      "before": {
+        "psnr_y": 40.151065,
+        "psnr": 40.378652,
+        "ssim_y": 0.9708,
+        "ssim": 0.969589,
+        "vmaf": 99.340392
+      },
+      "after": {
+        "psnr_y": 40.151065,
+        "psnr": 40.556015,
+        "ssim_y": 0.9708,
+        "ssim": 0.970908,
+        "vmaf": 99.340392
+      },
+      "times": {
+        "encode_super": {
+          "wall_s": 26.668,
+          "peak_rss_KiB": 23284
+        },
+        "refine": {
+          "wall_s": 10.432,
+          "peak_rss_KiB": 45604
+        },
+        "repack": {
+          "wall_s": 3.143,
+          "peak_rss_KiB": 28300
+        },
+        "decode_base": {
+          "wall_s": 10.194,
+          "peak_rss_KiB": 51964
+        },
+        "fit": {
+          "wall_s": 9.55,
+          "peak_rss_KiB": 165312
+        },
+        "standalone": {
+          "wall_s": 13.182,
+          "peak_rss_KiB": 215300
+        }
+      }
+    }
+  ],
+  "packet_bytes": {
+    "FourPeople": {
+      "20": {
+        "intra": 43910,
+        "anchor": 21211,
+        "bidirectional": 15217,
+        "filter": 2571
+      },
+      "24": {
+        "intra": 37825,
+        "anchor": 16512,
+        "bidirectional": 12728,
+        "filter": 2493
+      },
+      "28": {
+        "intra": 33288,
+        "anchor": 13523,
+        "bidirectional": 11270,
+        "filter": 2048
+      }
+    },
+    "strip": {
+      "20": {
+        "intra": 64081,
+        "anchor": 132245,
+        "bidirectional": 179637,
+        "filter": 5545
+      },
+      "24": {
+        "intra": 54992,
+        "anchor": 107647,
+        "bidirectional": 143599,
+        "filter": 5556
+      },
+      "28": {
+        "intra": 48203,
+        "anchor": 89489,
+        "bidirectional": 118910,
+        "filter": 5815
+      }
+    },
+    "BlueSky": {
+      "20": {
+        "intra": 92683,
+        "anchor": 123861,
+        "bidirectional": 73626,
+        "filter": 3903
+      },
+      "24": {
+        "intra": 79223,
+        "anchor": 102335,
+        "bidirectional": 56947,
+        "filter": 3914
+      },
+      "28": {
+        "intra": 69139,
+        "anchor": 83792,
+        "bidirectional": 46296,
+        "filter": 3866
+      }
+    }
+  },
+  "control_bitstream_sha256": {
+    "FourPeople": {
+      "26": "b733a48826a56e778d835ee9124fe1a28ae9a06297251a03684821cb4adeb32d",
+      "28": "7858aaa6cd6f6c739438546184c5922d2af94a465a5a94897eb897e7db3486a5",
+      "30": "74b0135d7298013711a4b92da3e3075657f1f87a577fee542a127ed59a2cc131"
+    },
+    "strip": {
+      "26": "ab4b929715c3d1204381075bda9d962f9e9b5db63e542fb586b746f356da48b1",
+      "28": "a8c9f774e0185737792fec699c0abca7860f5d7dcc38a9ed6d1a1273d25bf36d",
+      "30": "3908d1f4bee9f68b16de508780781e6d2cc8f790b7c87e52884374f896604cce"
+    }
+  }
+}

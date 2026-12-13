@@ -1,0 +1,151 @@
+{
+  "own": {
+    "FourPeople": {
+      "psnr": {
+        "status": "ok",
+        "support": [
+          40.222866,
+          41.580522
+        ],
+        "cqa_vs_base_pct": -1.778818
+      },
+      "ssim": {
+        "status": "ok",
+        "support": [
+          0.965731,
+          0.971039
+        ],
+        "cqa_vs_base_pct": -5.334769
+      },
+      "vmaf": {
+        "status": "ok",
+        "support": [
+          90.964165,
+          93.705416
+        ],
+        "cqa_vs_base_pct": 0.202881
+      }
+    },
+    "strip": {
+      "psnr": {
+        "status": "ok",
+        "support": [
+          39.814598,
+          41.554083
+        ],
+        "cqa_vs_base_pct": -1.277275
+      },
+      "ssim": {
+        "status": "ok",
+        "support": [
+          0.969673,
+          0.978186
+        ],
+        "cqa_vs_base_pct": -4.251067
+      },
+      "vmaf": {
+        "status": "ok",
+        "support": [
+          92.628124,
+          97.395608
+        ],
+        "cqa_vs_base_pct": 0.050301
+      }
+    },
+    "BlueSky": {
+      "psnr": {
+        "status": "ok",
+        "support": [
+          40.556015,
+          41.850391
+        ],
+        "cqa_vs_base_pct": -4.289819
+      },
+      "ssim": {
+        "status": "ok",
+        "support": [
+          0.970908,
+          0.97537
+        ],
+        "cqa_vs_base_pct": -7.267195
+      },
+      "vmaf": {
+        "status": "ok",
+        "support": [
+          99.340392,
+          99.720038
+        ],
+        "cqa_vs_base_pct": 0.065357
+      }
+    }
+  },
+  "external": {
+    "FourPeople": {
+      "psnr": {
+        "status": "ok",
+        "support": [
+          40.222866,
+          41.142947
+        ],
+        "cqa_vs_base_pct": -1.731992,
+        "base_vs_x265_pct": 20.19208,
+        "cqa_vs_x265_pct": 18.110364
+      },
+      "ssim": {
+        "status": "ok",
+        "support": [
+          0.965731,
+          0.969668
+        ],
+        "cqa_vs_base_pct": -5.363162,
+        "base_vs_x265_pct": 23.984375,
+        "cqa_vs_x265_pct": 17.334892
+      }
+    },
+    "strip": {
+      "psnr": {
+        "status": "ok",
+        "support": [
+          39.814598,
+          41.554083
+        ],
+        "cqa_vs_base_pct": -1.277275,
+        "base_vs_x265_pct": -2.54142,
+        "cqa_vs_x265_pct": -3.786235
+      },
+      "ssim": {
+        "status": "ok",
+        "support": [
+          0.969673,
+          0.978186
+        ],
+        "cqa_vs_base_pct": -4.251067,
+        "base_vs_x265_pct": 9.936546,
+        "cqa_vs_x265_pct": 5.26307
+      }
+    }
+  },
+  "screen": {
+    "20": {
+      "clips_at_least_0.001_ssim": [],
+      "passed": false
+    },
+    "24": {
+      "clips_at_least_0.001_ssim": [
+        "FourPeople",
+        "strip",
+        "BlueSky"
+      ],
+      "passed": true
+    },
+    "28": {
+      "clips_at_least_0.001_ssim": [
+        "FourPeople",
+        "strip",
+        "BlueSky"
+      ],
+      "passed": true
+    }
+  },
+  "external_passed": false
+}
