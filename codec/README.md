@@ -73,6 +73,11 @@ proposals using its estimate of the evolving binary contexts. One state
 survives per candidate position; this is an approximate rate-distortion
 optimization, not a globally optimal search.
 
+Version 3 adds encoder-only multi-scale motion proposal search and in-loop
+luma restoration whose parameters are carried in the bitstream. Older
+streams remain decodable. This is a lossy research checkpoint, not a
+verified equal-quality win over AV1 or HEVC.
+
 ## Framing and validity
 
 The 16-byte header contains `GAL`, a version byte, little-endian 16-bit

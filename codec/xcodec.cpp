@@ -284,7 +284,7 @@ int mv_penalty(Vec mv) {
 }
 struct Estimate { Vec mv{}; int score = 1 << 30; };
 
-Estimate search(const Plane& src, const Plane& ref, int x, int y, Vec pred, Vec global, int q) {
+Estimate search(const Plane& src, const Plane& ref, int x, int y, Vec pred, Vec global, int q, const Vec* extra=nullptr) {
     const auto* input = src.row(y) + x;
     Estimate best;
     auto check = [&](Vec v) {
@@ -304,6 +304,7 @@ Estimate search(const Plane& src, const Plane& ref, int x, int y, Vec pred, Vec 
         if (score < best.score) best = {v, score};
     };
     check(pred);
+    if (extra) check(*extra);
     check(global);
     check({});
     if (best.score < 8 * q) return best;
@@ -320,6 +321,49 @@ Estimate search(const Plane& src, const Plane& ref, int x, int y, Vec pred, Vec 
     }
     return best;
 }
+// Propagate 16x16 search seeds down an encoder-only pyramid.
+// Use coarse luma blocks to bridge large object motion and parallax; the
+// signalled vectors still use the original spatial median prediction.
+struct Seeds {
+    int cols=0;
+    std::vector<Vec> mv;
+    Vec get(int x,int y) const {
+        return cols ? mv[(y/32)*cols + x/32] : Vec{};
+    }
+    static Plane shrink(const Plane& p) {
+        Plane r((p.w+1)/2,(p.h+1)/2);
+        for (int y=0;y<r.h;++y) {
+            auto* dst=r.row(y);
+            const auto* a=p.row(y*2);
+            const auto* b=p.row(min(y*2+1,p.h-1));
+            for(int x=0;x<r.w;++x) {
+                const int z=2*x,k=min(z+1,p.w-1);
+                dst[x]=Byte((a[z]+b[z]+a[k]+b[k]+2)>>2);
+            }
+            std::fill(dst+r.w,dst+r.stride,dst[r.w-1]);
+        }
+        for (int y=r.h;y<((r.h+15)&~15);++y)
+            std::memcpy(r.row(y),r.row(r.h-1),r.stride);
+        return r;
+    }
+    void fit(const Plane& src, const Plane& ref, Vec global, int depth=3) {
+        if (!depth || min(src.w,src.h)<32) return;
+        Plane a=shrink(src), b=shrink(ref);
+        Seeds parent;
+        Vec g=temporal(global,1,2);
+        parent.fit(a,b,g,depth-1);
+        cols=(a.w+15)/16;
+        mv.reserve(size_t(cols)*((a.h+15)/16));
+        for (int y=0;y<a.h;y+=16)
+            for (int x=0;x<a.w;x+=16) {
+                Vec p=parent.cols ? parent.get(x,y) : g;
+                Vec h=x?mv.back():g;
+                Vec v=search(a,b,x,y,p,g,2,&h).mv;
+                mv.push_back(v+v);
+            }
+    }
+};
+
 Motion select_motion(const Plane& src, const Plane& dst, const Picture* a, const Picture* b,
                      int x, int y, Motion pred, Motion global, int q, int da, int db) {
     Motion choice;
@@ -543,7 +587,7 @@ int quantize_rd(const Models& model, Coeff& c, int base, int near, int q16, int 
 // with the real evolving contexts. No decisions need decoder side data.
 Motion select_motion_rd(const Models& model, const Picture& src, const Picture& cur,
                      const Picture* a, const Picture* b, int x, int y, Motion pred,
-                     Motion global, int q16, int da, int db, int type, int initial) {
+                     Motion global, Motion seeds, int q16, int da, int db, int type, int initial) {
     const int q = (q16 + 8) / 16;
     Motion choice;
     double best = std::numeric_limits<double>::infinity();
@@ -585,10 +629,10 @@ Motion select_motion_rd(const Models& model, const Picture& src, const Picture& 
         if (cost<best) { choice=m; best=cost; }
     };
     if (a) {
-        auto f=search(src.p[0],a->p[0],x,y,pred.a,global.a,q);
+        auto f=search(src.p[0],a->p[0],x,y,pred.a,global.a,q,&seeds.a);
         int value=f.score;
         if (b) {
-            auto g=search(src.p[0],b->p[0],x,y,pred.b,global.b,q);
+            auto g=search(src.p[0],b->p[0],x,y,pred.b,global.b,q,&seeds.b);
             value=min(value,g.score);
             score({7,pred.a,pred.b});
             score({7,f.mv,temporal(f.mv,-db,da)});
@@ -657,19 +701,115 @@ int residual_code(IO& io, Plane& dst, const Plane* src, int x, int y, const Byte
     return count;
 }
 
+// GAL3 luma restoration. Each coded picture carries its own small linear
+// correction in the payload. Use clipped differences to preserve strong
+// edges and separate terms across the 8x8 transform seams. Both sides
+// filter the same reconstructed plane before using it as a reference.
+namespace restoration {
+constexpr int terms=14;
+using Weights=array<int,terms>;
+inline Weights features(const Plane& r,int x,int y,int t,int u) {
+    const auto* p=r.row(y)+x;
+    const int s=r.stride, c=*p;
+    const int l=p[-1]-c, h=p[1]-c, a=p[-s]-c, b=p[s]-c;
+    const int l2=p[-2]-c, h2=p[2]-c, a2=p[-2*s]-c, b2=p[2*s]-c;
+    const int d1=p[-s-1]-c, d2=p[-s+1]-c, d3=p[s-1]-c, d4=p[s+1]-c;
+    const int edge_x=(x%8==0)?l:(x%8==7?h:0), edge_y=(y%8==0)?a:(y%8==7?b:0);
+    Weights f;
+    for (int i=0; i<2; ++i) {
+        const int limit=i?u:t;
+        auto clip=[&](int v){return clamp(v,-limit,limit);};
+        f[6*i]=clip(l)+clip(h);
+        f[6*i+1]=clip(a)+clip(b);
+        f[6*i+2]=clip(edge_x);
+        f[6*i+3]=clip(edge_y);
+        f[6*i+4]=clip(d1)+clip(d2)+clip(d3)+clip(d4);
+        f[6*i+5]=clip(a2)+clip(b2)+clip(l2)+clip(h2);
+    }
+    f[12]=l+h; f[13]=a+b;
+    return f;
+}
+template<class IO> void signal(IO& io,Weights& w) {
+    for(int i=0;i<terms;++i) {
+        int& v=w[i];
+        if (io.bit(3600+i,v!=0))
+            v=sign(io,3620+i,magnitude(io,3650,std::abs(v)),v);
+        require(std::abs(v)<=127,"invalid restoration coefficient");
+    }
+}
+Weights fit(const Models& model,const Plane& y,const Plane& r,int t,int u,int q16) {
+    double m[terms][terms+1]{};
+    const int step=max(1,(r.w*r.h/65536)|1);
+    int count=0;
+    for(int k=0; k<r.w*r.h; k+=step) {
+        const int i=k%r.w,j=k/r.w;
+        if (i<2 || j<2 || i+2>=r.w || j+2>=r.h) continue;
+        auto f=features(r,i,j,t,u);
+        const int d=int(y.row(j)[i])-r.row(j)[i];
+        ++count;
+        for (int a=0;a<terms;++a) {
+            for (int b=0;b<=a;++b) m[a][b]+=f[a]*f[b];
+            m[a][terms]+=f[a]*d;
+        }
+    }
+    if (count<128) return {};
+    double target[terms];
+    for(int a=0;a<terms;++a) {
+        m[a][a]+=64.0+count*0.005;
+        target[a]=m[a][terms];
+        for (int b=0;b<a;++b) m[b][a]=m[a][b];
+    }
+    for(int a=0;a<terms;++a) {
+        double scale=1.0/m[a][a];
+        for(int b=a;b<=terms;++b) m[a][b]*=scale;
+        for(int j=0;j<terms;++j) if(j!=a) {
+            const double v=m[j][a];
+            for (int b=a;b<=terms;++b) m[j][b]-=m[a][b]*v;
+        }
+    }
+    Weights w;
+    double gain=0;
+    for (int i=0;i<terms;++i) {
+        w[i]=int(std::round(clamp(128*m[i][terms],-127.,127.)));
+        gain+=target[i]*m[i][terms];
+    }
+    Rate price{model};
+    signal(price,w);
+    if (gain*step*256<rd_lambda(q16)*price.bits) return {};
+    return w;
+}
+template<class IO> void run(IO& io,Plane& out,const Plane* src,int q16) {
+    const int t=max(2,(q16+80)/160), u=max(5,(q16+16)/32);
+    Weights w{};
+    if constexpr (IO::encoding) w=fit(io.model,*src,out,t,u,q16);
+    if (!io.bit(3599,w!=Weights{})) return;
+    signal(io,w);
+    const Plane r=out;
+    for (int y=2;y+2<r.h;++y) for (int x=2;x+2<r.w;++x) {
+        const auto f=features(r,x,y,t,u);
+        int delta=64;
+        for(int i=0;i<terms;++i) delta+=w[i]*f[i];
+        out.row(y)[x]=Byte(clamp(r.row(y)[x]+(delta>>7),0,255));
+    }
+}
+} // namespace restoration
+
 template<class IO>
 void picture_code(IO& io, Picture& cur, const Picture* src, const Picture* prev,
-                  const Picture* next, int da, int db, int q16) {
+                  const Picture* next, int da, int db, int q16, bool restore) {
     int cols = (cur.p[0].w + 15)/16, rows = (cur.p[0].h + 15)/16;
     Motion global;
+    Seeds forward, backward;
     if constexpr (IO::encoding) {
         if (prev) {
             auto mv = global_motion(src->p[0], prev->p[0]);
             global.a = {mv[0],mv[1]};
+            forward.fit(src->p[0],prev->p[0],global.a);
         }
         if (next) {
             auto mv = global_motion(src->p[0], next->p[0]);
             global.b = {mv[0],mv[1]};
+            backward.fit(src->p[0],next->p[0],global.b);
         }
     }
     std::vector<Motion> above(cols);
@@ -691,6 +831,7 @@ void picture_code(IO& io, Picture& cur, const Picture* src, const Picture* prev,
             Motion mv;
             if constexpr (IO::encoding)
                 mv = select_motion_rd(io.model,*src,cur,prev,next,16*i,16*j,pred,global,
+                                   {0,forward.get(i*16,j*16),backward.get(i*16,j*16)},
                                    q16,da,db,type,near);
             mv = motion_code(io, pred,mv,prev!=nullptr,next!=nullptr,da,db,type);
             left = above[i] = mv;
@@ -710,6 +851,7 @@ void picture_code(IO& io, Picture& cur, const Picture* src, const Picture* prev,
             recent = activity[i] = int(std::bit_width(unsigned(total / 3)));
         }
     }
+    if (restore) restoration::run(io,cur.p[0],src?&src->p[0]:nullptr,q16);
 }
 
 // Q0: exact sample coding. Motion is a conditioning variable, not a
@@ -1056,7 +1198,7 @@ struct Format {
         Byte b[12];
         read_bytes(in,b,sizeof(b));
         require(get32(in) == checksum(b,sizeof(b)), "header CRC mismatch");
-        require(b[0]=='G' && b[1]=='A' && b[2]=='L' && (b[3]==1 || b[3]==2), "unsupported bitstream");
+        require(b[0]=='G' && b[1]=='A' && b[2]=='L' && (b[3]>=1 && b[3]<=3), "unsupported bitstream");
         Format f{b[4]+256*b[5],b[6]+256*b[7],b[8]+256*b[9]+65536*b[10],b[11],b[3]};
         f.check();
         return f;
@@ -1078,12 +1220,12 @@ template<bool encode> class Sequence {
             Picture src(f.w,f.h);
             src.read(in);
             Writer coder(contexts);
-            if (f.q) picture_code(coder,cur,&src,prev,next,da,db,step);
+            if (f.q) picture_code(coder,cur,&src,prev,next,da,db,step,true);
             else exact::picture(coder,cur,&src,prev,next,da,db,true);
             coder.finish(out);
         } else {
             Reader coder(contexts,in,f.frame_bytes()*8+32768);
-            if (f.q) picture_code(coder,cur,nullptr,prev,next,da,db,step);
+            if (f.q) picture_code(coder,cur,nullptr,prev,next,da,db,step,f.version>=3);
             else exact::picture(coder,cur,nullptr,prev,next,da,db,f.version>=2);
             coder.finish();
         }
@@ -1148,6 +1290,7 @@ int main(int argc, char** argv) {
         f.check();
         std::ofstream out(argv[3],std::ios::binary);
         require(bool(out),"cannot open output");
+        if (enc && f.q) f.version=3;
         if (enc) Sequence<true>(f,in,out).run();
         else Sequence<false>(f,in,out).run();
         return 0;
