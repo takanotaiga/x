@@ -290,6 +290,20 @@ weights with integer arithmetic. Chroma, base predictions and the
 reference frames used for motion compensation are not modified. This
 costs extra decoding time and memory as well as the filter payload.
 
+### Bit-identical SSE2 interpolation
+
+The luma and chroma subpixel filters also use SSE2 on supported x86
+builds, with the existing integer scalar fallback. This does not change
+the stream or decoded samples. The following direct-oracle test covers
+subpixel phases, edges and padded inputs for both implementations:
+
+```sh
+g++ -std=c++20 -O3 -ffp-contract=off codec/test_phase.cpp -o phase-check
+./phase-check
+g++ -std=c++20 -O3 -ffp-contract=off -DXCODEC_PORTABLE codec/test_phase.cpp -o phase-portable
+./phase-portable
+```
+
 ## Framing and validity
 
 The 16-byte header contains `GAL`, a version byte, little-endian 16-bit

@@ -1758,6 +1758,50 @@ template<int N> void fine_sample(Block& b, const Plane& ref, int x, int y, Vec v
     constexpr int shift=N==16?3:4;
     auto h=taps[(v.x*(N/8))&15], k=taps[(v.y*(N/8))&15];
     const int ox=x+(v.x>>shift), oy=y+(v.y>>shift);
+#if defined(__SSE2__) && !defined(XCODEC_PORTABLE)
+    if(ox>=2 && ox+N+3<=ref.w) {
+        // Center samples before horizontal filtering. Every row of taps
+        // sums to 128 and has L1 norm <= 198, so even a partial sum fits
+        // signed 16 bits. The vertical pass keeps full 32-bit precision.
+        __m128i sx[6],sy[3],rows[N+5][N/8];
+        for(int i=0;i<6;++i) sx[i]=_mm_set1_epi16(short(h[i]));
+        for(int i=0;i<3;++i) {
+            const short a=short(k[2*i]), c=short(k[2*i+1]);
+            sy[i]=_mm_set_epi16(c,a,c,a,c,a,c,a);
+        }
+        const auto center=_mm_set1_epi16(128);
+        for(int r=0;r<N+5;++r) {
+            const auto* row=ref.row(clamp(oy+r-2,0,ref.h-1))+ox-2;
+            auto lo=_mm_setzero_si128(),hi=_mm_setzero_si128();
+            for(int t=0;t<6;++t) {
+                auto p=reinterpret_cast<const __m128i*>(row+t);
+                __m128i u;
+                if constexpr(N==16) u=_mm_loadu_si128(p);
+                else u=_mm_loadl_epi64(p);
+                auto a=_mm_sub_epi16(_mm_unpacklo_epi8(u,_mm_setzero_si128()),center);
+                lo=_mm_add_epi16(lo,_mm_mullo_epi16(a,sx[t]));
+                if constexpr(N==16) {
+                    auto c=_mm_sub_epi16(_mm_unpackhi_epi8(u,_mm_setzero_si128()),center);
+                    hi=_mm_add_epi16(hi,_mm_mullo_epi16(c,sx[t]));
+                }
+            }
+            rows[r][0]=lo;
+            if constexpr(N==16) rows[r][1]=hi;
+        }
+        for(int r=0;r<N;++r) for(int j=0;j<N/8;++j) {
+            auto lo=_mm_set1_epi32((128<<14)+8192),hi=lo;
+            for(int i=0;i<3;++i) {
+                auto a=rows[r+2*i][j],c=rows[r+2*i+1][j];
+                lo=_mm_add_epi32(lo,_mm_madd_epi16(_mm_unpacklo_epi16(a,c),sy[i]));
+                hi=_mm_add_epi32(hi,_mm_madd_epi16(_mm_unpackhi_epi16(a,c),sy[i]));
+            }
+            auto v16=_mm_packs_epi32(_mm_srai_epi32(lo,14),_mm_srai_epi32(hi,14));
+            _mm_storel_epi64(reinterpret_cast<__m128i*>(b.data()+16*r+8*j),
+                             _mm_packus_epi16(v16,v16));
+        }
+        return;
+    }
+#endif
     int tmp[N+5][N];
     for(int r=0;r<N+5;++r) {
         const auto* row=ref.row(clamp(oy+r-2,0,ref.h-1));
