@@ -1,0 +1,45 @@
+name: Native-column first-answer holdout
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/columns-holdout.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  native-columns:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        slot: [1, 2]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check exactness and run prespecified seeds on one CPU
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/column-results"
+          mkdir -p "$out"
+          { lscpu; c++ --version; git rev-parse HEAD; } > "$out/environment.txt"
+          cpu=$(awk '/Cpus_allowed_list/ {split($2, a, /[,-]/); print a[1]}' /proc/self/status)
+          cd nearest_neighbor/oneshot
+          c++ -std=c++20 -O3 -march=native -I.. col.cpp -o "$RUNNER_TEMP/col"
+          taskset -c "$cpu" "$RUNNER_TEMP/col" | tee "$out/correctness.txt"
+          for s in 560827 922021 721439; do
+            for n in 262144 1000003; do
+              taskset -c "$cpu" "$RUNNER_TEMP/col" "$n" 11 "$s" > "$out/n${n}_s${s}.csv"
+            done
+          done
+          python3 column_report.py "$out"/*.csv | tee "$out/summary.md"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: native-columns-slot-${{ matrix.slot }}
+          path: ${{ runner.temp }}/column-results/
+          if-no-files-found: error
