@@ -164,6 +164,12 @@ and whole-sequence wall times. Cold solves often lose to external controls.
 inputs, including genuinely singular dense quadratics. It separates
 the new route's gains, bypasses and losses to stronger external controls.
 
+The [Autoware-shaped lateral MPC replay](lateral/README.md) measures 120
+supplementary synthetic QPs with fixed or changing Hessians, including
+conversion and setup. Stock xqp wins five of six fully verified median
+comparisons; dense ProxQP wins the changing sweep with API reuse.
+This is an offline application-shaped comparison, not a stock controller run.
+
 See [Maros–Mészáros](holdout/RESULTS-v7.md), [ordered OQP](oqp/RESULTS-v8.md)
 and [QPLIB](fresh/RESULTS-v9.md) for independent public comparisons,
 including [the v13 repeat](fresh/RESULTS-v13.md) with unchanged QPLIB
