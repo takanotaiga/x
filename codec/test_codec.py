@@ -77,6 +77,29 @@ def test(executable, folder):
     run("encode", src, alias, w, h, n, 0, ok=False)
     if src.read_bytes() != clip:
         raise AssertionError("input truncated")
+    # GAL6: enumerate all samples, including intermediate references.
+    # The small-picture interval schedule guarantees non-anchor frames.
+    for w, h, n in ((2, 2, 1), (18, 30, 5), (64, 48, 11), (158, 110, 7)):
+        frame = w*h*3//2
+        data = bytes(rng.getrandbits(8) for _ in range(frame*n))
+        for bound in (1, 2, 7, 16):
+            src.write_bytes(data)
+            run("encode-near", src, stream, w, h, n, bound)
+            payload = stream.read_bytes()
+            if payload[:4] != b"GAL\x06" or payload[11] != bound:
+                raise AssertionError("missing bounded-error profile")
+            src.unlink()
+            run("decode", stream, decoded)
+            restored = decoded.read_bytes()
+            if (len(restored) != len(data) or restored[:frame] != data[:frame]
+                    or restored[-frame:] != data[-frame:]):
+                raise AssertionError("bad near-lossless anchor or length")
+            peak = max(abs(a-b) for a, b in zip(data, restored))
+            if peak > bound or (n > 1 and w*h < 16384 and peak != bound):
+                raise AssertionError(("sample bound", w, h, n, bound, peak))
+    src.write_bytes(data)
+    for bound in (0, 17, 256):
+        run("encode-near", src, stream, w, h, n, bound, ok=False)
     print("Gale tests passed: lossless, best search, repeatability, padding, bad streams.")
 
 

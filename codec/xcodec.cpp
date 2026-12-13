@@ -1171,7 +1171,11 @@ template<class IO> Filters coefficients(IO& io, const Plane& y, const Plane& mc,
 }
 
 template<class IO> void plane_code(IO& io, Plane& out, const Plane* y, const Plane& mc,
-                                   bool inter, bool chroma) {
+                                   bool inter, bool chroma, int bound) {
+    // A zero bound selects the original reversible syntax. Otherwise
+    // round to the nearest multiple of 2*bound, ties toward zero: the
+    // central cell has 2*bound+1 levels, with more mass on zero.
+    const int stride = bound ? 2*bound : 1;
     auto filters=coefficients(io,y ? *y : out,mc,inter);
     std::vector<int> error(out.w+2,0);
     for (int r=0;r<out.h;++r) {
@@ -1184,7 +1188,10 @@ template<class IO> void plane_code(IO& io, Plane& out, const Plane* y, const Pla
             prediction = clamp(prediction,0,255*512);
             const int p=(prediction+256)>>9, frac=prediction-512*p;
             int delta=0;
-            if constexpr (IO::encoding) delta=y->row(r)[x]-p;
+            if constexpr (IO::encoding) {
+                const int d=y->row(r)[x]-p;
+                delta=((std::abs(d)+(stride-1)/2)/stride)*(d<0?-1:1);
+            }
             const int north=error[x+1];
             const int a=min(11,log2p(2*(west+north)+nw+error[x+2]));
             const int spatial=min(7,log2p(obs.spatial));
@@ -1197,8 +1204,9 @@ template<class IO> void plane_code(IO& io, Plane& out, const Plane* y, const Pla
                 bool negative=io.bit(ctx+13+frac_bin,(delta<0) != (frac<0));
                 delta=(negative != (frac<0)) ? -v : v;
             }
-            require(p+delta>=0 && p+delta<=255,"sample out of range");
-            out.row(r)[x]=Byte(p+delta);
+            const int reconstructed=p+delta*stride;
+            require(reconstructed>=-bound && reconstructed<=255+bound,"sample out of range");
+            out.row(r)[x]=Byte(clamp(reconstructed,0,255));
             nw=north;
             west=error[x+1]=std::abs(delta);
         }
@@ -1206,7 +1214,7 @@ template<class IO> void plane_code(IO& io, Plane& out, const Plane* y, const Pla
 }
 
 template<class IO> void picture(IO& io, Picture& cur, const Picture* src,
-                                const Picture* prev, const Picture* next, int da, int db, bool quarter) {
+                                const Picture* prev, const Picture* next, int da, int db, bool quarter, int bound) {
     const int width=cur.p[0].w, height=cur.p[0].h;
     Picture mc(width,height);
     if (prev) {
@@ -1255,13 +1263,14 @@ template<class IO> void picture(IO& io, Picture& cur, const Picture* src,
         }
     }
     for (int p=0;p<3;++p)
-        plane_code(io,cur.p[p],src?&src->p[p]:nullptr,mc.p[p],prev!=nullptr,p!=0);
+        plane_code(io,cur.p[p],src?&src->p[p]:nullptr,mc.p[p],prev!=nullptr,p!=0,next?bound:0);
 }
 
 // A shortest path through possible display-time anchor positions. Score a
 // candidate edge by sampling motion-compensated errors of the endpoint
-// and each of its recursive interior pictures. Source pictures can be
-// used as reconstructed references here only because Q=0 is reversible.
+// and each of its recursive interior pictures. Originals are used only as
+// estimates during search. GAL6 codes anchors exactly; intermediate
+// references used by the actual codec are always reconstructions.
 // The decoder gets the chosen intervals, not these estimates.
 std::vector<Byte> anchors(std::istream& in, int w, int h, int n) {
     std::vector<Byte> path(n);
@@ -1338,6 +1347,7 @@ struct Format {
                 "dimensions must be even, at most 8192 per side and 36 MP");
         require(frames>0 && frames<=1000000, "bad frame count");
         require(q>=0 && q<=255, "quantizer must be in [0,255]");
+        if (version==6) require(q>=1 && q<=16, "near-lossless bound must be in [1,16]");
     }
     U64 frame_bytes() const { return U64(w)*h*3/2; }
     void write(std::ostream& out) const {
@@ -1350,7 +1360,7 @@ struct Format {
         Byte b[12];
         read_bytes(in,b,sizeof(b));
         require(get32(in) == checksum(b,sizeof(b)), "header CRC mismatch");
-        require(b[0]=='G' && b[1]=='A' && b[2]=='L' && (b[3]>=1 && b[3]<=5), "unsupported bitstream");
+        require(b[0]=='G' && b[1]=='A' && b[2]=='L' && (b[3]>=1 && b[3]<=6), "unsupported bitstream");
         Format f{b[4]+256*b[5],b[6]+256*b[7],b[8]+256*b[9]+65536*b[10],b[11],b[3]};
         f.check();
         return f;
@@ -1385,14 +1395,14 @@ template<bool encode> class Sequence {
             src.read(in);
             Writer coder(contexts);
             interval(coder,da,end);
-            if (f.q) picture_code(coder,cur,&src,prev,next,da,db,step,f.version);
-            else exact::picture(coder,cur,&src,prev,next,da,db,f.version>=2);
+            if (f.q && f.version!=6) picture_code(coder,cur,&src,prev,next,da,db,step,f.version);
+            else exact::picture(coder,cur,&src,prev,next,da,db,f.version>=2,f.q);
             coder.finish(out);
         } else {
             Reader coder(contexts,in,f.frame_bytes()*8+32768);
             interval(coder,da,end);
-            if (f.q) picture_code(coder,cur,nullptr,prev,next,da,db,step,f.version);
-            else exact::picture(coder,cur,nullptr,prev,next,da,db,f.version>=2);
+            if (f.q && f.version!=6) picture_code(coder,cur,nullptr,prev,next,da,db,step,f.version);
+            else exact::picture(coder,cur,nullptr,prev,next,da,db,f.version>=2,f.q);
             coder.finish();
         }
         return cur;
@@ -1416,12 +1426,12 @@ public:
             f.write(out);
         }
         std::vector<Byte> steps;
-        const bool variable=!f.q && f.version>=4;
+        const bool variable=(!f.q && f.version>=4) || f.version==6;
         if constexpr (encode) if (variable) steps=exact::anchors(in,f.w,f.h,f.frames);
         auto frame = code(0,nullptr,nullptr,1,1,11);
         if constexpr (!encode) frame.write(out);
         for (int t = 0; t < f.frames-1; ) {
-            int last = min(t+(f.q ? 8 : 4),f.frames-1);
+            int last = min(t+(f.q && f.version!=6 ? 8 : 4),f.frames-1);
             if constexpr (encode) if (variable) last=t+steps[t];
             auto anchor = code(last,&frame,nullptr,last-t,1,11,variable?&last:nullptr);
             interpolate(t,last,frame,anchor);
@@ -1473,11 +1483,13 @@ int main(int argc, char** argv) {
     using namespace gale;
     try {
         bool best = argc==8 && std::string_view(argv[1])=="encode-best";
-        bool enc = best || (argc==8 && std::string_view(argv[1])=="encode");
+        bool near = argc==8 && std::string_view(argv[1])=="encode-near";
+        bool enc = near || best || (argc==8 && std::string_view(argv[1])=="encode");
         bool dec = argc==4 && std::string_view(argv[1])=="decode";
         if (!enc && !dec) {
             std::cerr << "xcodec encode INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES Q\n"
                          "xcodec encode-best INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES 0\n"
+                         "xcodec encode-near INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES BOUND\n"
                          "xcodec decode INPUT.x OUTPUT.yuv\n";
             return 2;
         }
@@ -1486,10 +1498,11 @@ int main(int argc, char** argv) {
         require(bool(in),"cannot open input");
         auto f = enc ? Format{number(argv[4]),number(argv[5]),number(argv[6]),number(argv[7])}
                      : Format::read(in);
+        if (near) f.version=6;
         f.check();
         require(!std::filesystem::exists(argv[3]) || !std::filesystem::equivalent(argv[2],argv[3]),
                 "input and output must differ");
-        if (enc) f.version=best?best_lossless(f,in):(f.q?5:4);
+        if (enc && !near) f.version=best?best_lossless(f,in):(f.q?5:4);
         std::ofstream out(argv[3],std::ios::binary);
         require(bool(out),"cannot open output");
         if (enc) Sequence<true>(f,in,out).run();

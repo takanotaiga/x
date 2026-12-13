@@ -106,6 +106,36 @@ Run `python3 codec/test_legacy.py ./xcodec` to check decoded samples from
 six fixed synthetic streams spanning versions 1–5. These tests do not
 require any external media.
 
+## GAL6: bounded-error predictive coding
+
+```sh
+./xcodec encode-near clip.yuv near.x 3840 2160 104 1
+./xcodec decode near.x restored.yuv
+```
+
+The last parameter is an **absolute sample error bound** B (1 through 16),
+not a target CRF or transform Q. A bound of 1 guarantees that every decoded
+8-bit Y, U and V sample differs from its source by at most one level. Use
+`encode ... 0` for exact lossless coding.
+
+The encoder searches variable anchor intervals as in the exact profile.
+Anchor pictures are coded reversibly, preserving high-quality references
+for subsequent motion prediction. If the scheduler places anchors at
+every frame the result can be exact even with a positive bound. Interior
+pictures are coded from quarter-pixel motion and fitted filters. With
+integer prediction p, the signed correction is rounded to the nearest
+multiple of 2B, ties toward zero. The zero cell spans [-B, B] and the
+maximum rounding error is B; clipping to [0, 255] cannot increase it.
+Both sides use the same reconstructed spatial and temporal history,
+including previously coded interior pictures. Thus the pointwise bound
+does not accumulate across frames.
+
+Version 6 stores B in the header's Q field. All filters, motion,
+interval choices, range-coded residuals and framing count toward file
+size. The decoder uses neither source footage nor a pre-trained model.
+This is a distinct high-fidelity operating regime; compare decoded
+metrics and file sizes rather than assuming a bound specifies a PSNR.
+
 ## Framing and validity
 
 The 16-byte header contains `GAL`, a version byte, little-endian 16-bit
