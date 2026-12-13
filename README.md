@@ -24,9 +24,11 @@ The encoder and decoder are self-contained C++20 with optional SIMD. They use no
   also used to develop it. That is not a general codec advantage.
 - **Bounded error and ordinary lossy are separate:** On the full demo,
   [GAL8 B1](benchmarks/codec/evidence/near-gal8-4k-all.json) is 41.2%
-  smaller than the measured x265 slow CRF 0 point, with higher PSNR and
-  SSIM and at most one level of error per sample. This is one paired
-  high-fidelity operating point. The [ordinary lossy full-clip GAL9 test](benchmarks/codec/evidence/targets-gal9-4k-all.json)
+  smaller than the measured x265 slow CRF 0 point and 10.6% smaller than
+  the measured [x264 veryslow CRF 1 point](benchmarks/codec/evidence/near-extra-4k-all.json),
+  with higher PSNR and SSIM and at most one level of error per sample.
+  These are paired high-fidelity points, not full same-quality curves.
+  The [ordinary lossy full-clip GAL9 test](benchmarks/codec/evidence/targets-gal9-4k-all.json)
   is dominated by a measured HEVC point.
 
 Use the stripped video-only demo copy locally or regenerate it with [strip_demo.sh](benchmarks/codec/strip_demo.sh). Audio and auxiliary metadata are outside the experiment; source captures, credentials, and raw frames are not part of the repository.
@@ -54,11 +56,12 @@ Use the stripped video-only demo copy locally or regenerate it with [strip_demo.
 
 ## Convex quadratic programming
 
-The from-scratch CPU solver is in development. Against the fastest of
-four tested OSQP termination intervals per group, it was 6.54× faster
-for native setup plus first solve and 19.95× for warm updates and solves
-on 54 [synthetic benchmark groups](qp/PUBLIC.md). Those medians do not
-generalize: on the [42 small public problems](qp/PUBLIC.md), the same
-solver revision passed 27, versus 31 for OSQP. See the
-[QP correctness and timing contract](docs/qp-acceptance.md) and the
-[independent adversarial correctness audit](qp/audit/README.md).
+The from-scratch CPU solver is in development. On the [42 public problems
+used in small-instance development](qp/V5.md), v5 passed all 42 at the
+verification gates; OSQP passed 31. On those 31 common passes, native
+setup plus solve was 3.72× faster at the median (27 wins, 4 losses).
+It was 5.95× faster cold and 17.97× faster for warm updates on 54
+synthetic groups against the strongest of four tested OSQP termination
+intervals per group. Held-out large sparse performance is not established.
+The [v4 public failures](qp/PUBLIC.md) and
+[independent correctness audit](qp/audit/README.md) remain available.
