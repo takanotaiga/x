@@ -65,13 +65,23 @@ def test(executable, folder):
     run("decode", stream, decoded)
     if decoded.read_bytes() != clip:
         raise AssertionError("adaptive exact reconstruction")
+    run("encode-mix", src, stream, w, h, n, 0)
+    mix = stream.read_bytes()
+    if mix[:4] != b"GAL\x07":
+        raise AssertionError("missing adaptive entropy profile")
+    src.unlink()
+    run("decode", stream, decoded)
+    if decoded.read_bytes() != clip:
+        raise AssertionError("adaptive entropy reconstruction")
+    src.write_bytes(clip)
     run("encode-best", src, stream, w, h, n, 0)
-    if stream.stat().st_size > len(base):
+    if stream.stat().st_size > min(len(base), len(mix)):
         raise AssertionError("best search regressed size")
     run("decode", stream, decoded)
     if decoded.read_bytes() != clip:
         raise AssertionError("best exact reconstruction")
     run("encode-best", src, stream, w, h, n, 1, ok=False)
+    run("encode-mix", src, stream, w, h, n, 1, ok=False)
     alias = folder / "alias.yuv"
     alias.hardlink_to(src)
     run("encode", src, alias, w, h, n, 0, ok=False)
@@ -82,6 +92,11 @@ def test(executable, folder):
     for w, h, n in ((2, 2, 1), (18, 30, 5), (64, 48, 11), (158, 110, 7)):
         frame = w*h*3//2
         data = bytes(rng.getrandbits(8) for _ in range(frame*n))
+        src.write_bytes(data)
+        run("encode-mix", src, stream, w, h, n, 0)
+        run("decode", stream, decoded)
+        if decoded.read_bytes() != data:
+            raise AssertionError(("adaptive entropy random round trip", w, h, n))
         for bound in (1, 2, 7, 16):
             src.write_bytes(data)
             run("encode-near", src, stream, w, h, n, bound)
@@ -108,5 +123,6 @@ if __name__ == "__main__":
         raise SystemExit("usage: python3 test_codec.py ./xcodec")
     with tempfile.TemporaryDirectory() as tmp:
         test(Path(sys.argv[1]).resolve(), Path(tmp))
+
 
 

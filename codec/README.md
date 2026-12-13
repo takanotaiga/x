@@ -13,7 +13,7 @@ python3 codec/test_codec.py ./xcodec
 ./xcodec encode clip.yuv lossless.x 3840 2160 104 0
 ./xcodec decode lossless.x restored.yuv
 cmp clip.yuv restored.yuv
-# Optional exhaustive comparison of three exact profiles:
+# Optional exhaustive comparison of four exact profiles:
 ./xcodec encode-best clip.yuv smallest.x 3840 2160 104 0
 ./xcodec encode clip.yuv lossy.x 3840 2160 104 20
 ./xcodec decode lossy.x preview.yuv
@@ -72,12 +72,25 @@ claim based on high PSNR: verify with `cmp` or SHA-256 after a separate
 decode. Floating point is used to fit the filters, not to reconstruct
 samples. The decoder accepts previous versions too.
 
-With Q=0, plain `encode` uses version 4. The slower `encode-best` instead
-counts the complete encoded bytes of three alternatives: version 4, fixed
-interval quarter-pixel version 2, and fixed interval bilinear half-pixel
-version 1. It repeats the smallest encoding to write the result without
-caching whole streams. Use an unchanged input file for all four passes.
-The decoder reads the chosen format directly from the header.
+### Optional integer probability mixer (version 7)
+
+```sh
+./xcodec encode-mix clip.yuv mixed.x 3840 2160 104 0
+./xcodec decode mixed.x restored.yuv
+cmp clip.yuv restored.yuv
+```
+
+`encode-mix` keeps the version 4 exact prediction and anchor search, but
+models the nonzero flag, magnitude-greater-than-one flag and sign of each
+sample correction with an online sum of log odds. Its integer updates
+use observed bits and already reconstructed neighborhoods. Encoder and
+decoder both start at zero; there are no weights to ship separately.
+This mode adds decoding work. The default `encode ... 0` remains version 4.
+
+The optional `encode-best` measures whole-stream sizes for all four exact
+profiles (7, 4, 2, 1), then encodes the smallest again. Keep the source
+unchanged for all five passes. This comparison includes headers, frame
+checksums and all coded model coefficients.
 
 ## Q = 1..255: transform coding
 

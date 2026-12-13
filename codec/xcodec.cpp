@@ -67,8 +67,65 @@ U32 get32(std::istream& in) {
     return U32(b[0]) | U32(b[1]) << 8 | U32(b[2]) << 16 | U32(b[3]) << 24;
 }
 
+// Online additive probability model for selected residual bins. Each bit
+// is predicted by a sum of signed integer log odds. Update active bins
+// after each observed bit. The decoder follows the same integer-only
+// trajectory, so this model costs no external data or floating point.
+struct Blend {
+    std::vector<int> weights;
+    static int probability(int z) {
+        // Positive z favors 1. The table returns P(0) in units of
+        // 1/4096. Advance odds by 64132/65536, close to 2^(-1/32).
+        static const auto table=[] {
+            array<int,513> a{};
+            U64 odds=1<<28;
+            for(int i=0;i<=512;++i) {
+                U64 den=(1<<28)+odds;
+                a[i]=clamp(int((odds*4096+den/2)/den),2,2048);
+                odds=(odds*64132+32768)>>16;
+            }
+            return a;
+        }();
+        int i=clamp((z+8)>>4,-512,512);
+        return i>=0 ? table[i] : 4096-table[-i];
+    }
+    template<class IO> bool predict(IO& io,bool value,int type,
+                    int plane,int a,int spatial,int temporal,int frac,
+                    int group,int phase,int motion,int sign,int near,
+                    int neighborhood,int agreeing,int edge) {
+        if(weights.empty()) weights.resize(3*16384);
+        auto* w=weights.data()+16384*type;
+        const int s=plane*12+a;
+        // Each term occupies a disjoint bank within its symbol type.
+        // Bounds: s < 24, group < 64, phase and both neighbor masks
+        // < 16, edge < 8. The largest index is 12555.
+        array<int,12> bins{
+            s,
+            64 + s*8+spatial,
+            320 + s*8+temporal,
+            576 + ((s*8+spatial)*8+temporal)*2+(frac>=2),
+            4000 + s*4+frac,
+            4200 + group*24+a+12*plane,
+            5800 + (temporal*16+phase)*8+motion,
+            6900 + ((temporal*8+motion)*4+frac)*2+sign,
+            7500 + ((s*8+motion)*4+frac)*4+near,
+            10600 + (neighborhood*8+temporal)*4+near,
+            11200 + ((agreeing*8+temporal)*2+sign)*4+frac,
+            12300 + (edge*8+motion)*4+frac
+        };
+        int z=0;
+        for(int k:bins) z+=w[k];
+        int p=probability(z/768);
+        bool bit=io.fixed(p,value);
+        int error=p-(bit?0:4096);
+        for(int k:bins) w[k]=clamp(w[k]+error,-4194304,4194304);
+        return bit;
+    }
+};
+
 // A byte-normalized binary range coder. Contexts adapt across pictures.
 struct Models {
+    Blend blend;
     array<std::uint16_t, 32768> zero;
     Models() { zero.fill(2048); }
     void update(int index, bool bit) {
@@ -98,10 +155,14 @@ struct Writer {
         low = a << 8;
     }
     bool bit(int ctx, bool v) {
-        const U32 left = (range >> 12) * model.zero[ctx];
+        bool b=fixed(model.zero[ctx],v);
+        model.update(ctx,b);
+        return b;
+    }
+    bool fixed(U32 p, bool v) {
+        const U32 left = (range >> 12) * p;
         if (v) { low += left; range -= left; }
         else range = left;
-        model.update(ctx, v);
         while (range < (1u << 24)) { range <<= 8; flush_byte(); }
         return v;
     }
@@ -133,11 +194,15 @@ struct Reader {
         for (int i = 0; i < 4; ++i) code = code << 8 | next();
     }
     bool bit(int ctx, bool) {
-        const U32 left = (range >> 12) * model.zero[ctx];
+        bool b=fixed(model.zero[ctx],false);
+        model.update(ctx,b);
+        return b;
+    }
+    bool fixed(U32 p, bool) {
+        const U32 left = (range >> 12) * p;
         bool v = code >= left;
         if (v) { code -= left; range -= left; }
         else range = left;
-        model.update(ctx, v);
         while (range < (1u << 24)) { range <<= 8; code = code << 8 | next(); }
         return v;
     }
@@ -1171,7 +1236,7 @@ template<class IO> Filters coefficients(IO& io, const Plane& y, const Plane& mc,
 }
 
 template<class IO> void plane_code(IO& io, Plane& out, const Plane* y, const Plane& mc,
-                                   bool inter, bool chroma, int bound) {
+                                   bool inter, bool chroma, int bound, bool mixed) {
     // A zero bound selects the original reversible syntax. Otherwise
     // round to the nearest multiple of 2*bound, ties toward zero: the
     // central cell has 2*bound+1 levels, with more mass on zero.
@@ -1198,7 +1263,38 @@ template<class IO> void plane_code(IO& io, Plane& out, const Plane* y, const Pla
             const int temporal=inter ? min(7,log2p(obs.temporal)) : 7;
             const int ctx = 4096 + (((int(chroma)*12 + a)*8+spatial)*8+temporal)*16;
             const int frac_bin=std::abs(frac) >= 128;
-            if (io.bit(ctx+frac_bin,delta!=0)) {
+            if (mixed) {
+                const int dmc=inter?mc.row(r)[x]-p:0;
+                const int feature=min(3,std::abs(frac)>>6);
+                const int phase=min(x&7,7-(x&7))*4+min(r&7,7-(r&7));
+                const int motion=min(7,log2p(std::abs(dmc)));
+                // W, N, NW and NE are causal in raster order. The two
+                // masks describe exact temporal matches and correction
+                // direction relative to the fractional prediction.
+                int neighborhood=0,agreeing=0;
+                for(int j=0;j<4;++j) {
+                    int d=obs.x[11+j]-obs.x[10];
+                    neighborhood+=int(d==0)<<j;
+                    agreeing+=int((d<0)!=(frac<0))<<j;
+                }
+                auto code=[&](int type,bool val,int magnitude_value=0) {
+                    int near=int(!west)+2*int(!north);
+                    if(type==2) near=int(std::abs(dmc)==magnitude_value)+2*int(magnitude_value==1);
+                    const int edge=int(obs.x[0]+obs.base==p)+2*int(obs.x[1]+obs.base==p)
+                                    +4*int(std::abs(dmc)==magnitude_value);
+                    return io.model.blend.predict(io,val,type,int(chroma),a,spatial,temporal,
+                                             feature,obs.group,phase,motion,(dmc<0)!=(frac<0),near,
+                                             neighborhood,agreeing,edge);
+                };
+                if (code(0,delta!=0)) {
+                    int v=1;
+                    if (code(1,std::abs(delta)>1))
+                        v+=magnitude(io,ctx+2,std::abs(delta)-1);
+                    require(v<256,"sample residual out of range");
+                    bool negative=code(2,(delta<0)!=(frac<0),v);
+                    delta=(negative!=(frac<0))?-v:v;
+                }
+            } else if (io.bit(ctx+frac_bin,delta!=0)) {
                 const int v=magnitude(io,ctx+2,std::abs(delta));
                 require(v<256,"sample residual out of range");
                 bool negative=io.bit(ctx+13+frac_bin,(delta<0) != (frac<0));
@@ -1214,7 +1310,8 @@ template<class IO> void plane_code(IO& io, Plane& out, const Plane* y, const Pla
 }
 
 template<class IO> void picture(IO& io, Picture& cur, const Picture* src,
-                                const Picture* prev, const Picture* next, int da, int db, bool quarter, int bound) {
+                                const Picture* prev, const Picture* next, int da, int db,
+                                bool quarter, int bound, bool mixed) {
     const int width=cur.p[0].w, height=cur.p[0].h;
     Picture mc(width,height);
     if (prev) {
@@ -1263,7 +1360,7 @@ template<class IO> void picture(IO& io, Picture& cur, const Picture* src,
         }
     }
     for (int p=0;p<3;++p)
-        plane_code(io,cur.p[p],src?&src->p[p]:nullptr,mc.p[p],prev!=nullptr,p!=0,next?bound:0);
+        plane_code(io,cur.p[p],src?&src->p[p]:nullptr,mc.p[p],prev!=nullptr,p!=0,next?bound:0,mixed);
 }
 
 // A shortest path through possible display-time anchor positions. Score a
@@ -1347,6 +1444,7 @@ struct Format {
                 "dimensions must be even, at most 8192 per side and 36 MP");
         require(frames>0 && frames<=1000000, "bad frame count");
         require(q>=0 && q<=255, "quantizer must be in [0,255]");
+        if (version==7) require(q==0,"adaptive entropy profile requires Q=0");
         if (version==6) require(q>=1 && q<=16, "near-lossless bound must be in [1,16]");
     }
     U64 frame_bytes() const { return U64(w)*h*3/2; }
@@ -1360,7 +1458,7 @@ struct Format {
         Byte b[12];
         read_bytes(in,b,sizeof(b));
         require(get32(in) == checksum(b,sizeof(b)), "header CRC mismatch");
-        require(b[0]=='G' && b[1]=='A' && b[2]=='L' && (b[3]>=1 && b[3]<=6), "unsupported bitstream");
+        require(b[0]=='G' && b[1]=='A' && b[2]=='L' && (b[3]>=1 && b[3]<=7), "unsupported bitstream");
         Format f{b[4]+256*b[5],b[6]+256*b[7],b[8]+256*b[9]+65536*b[10],b[11],b[3]};
         f.check();
         return f;
@@ -1396,13 +1494,13 @@ template<bool encode> class Sequence {
             Writer coder(contexts);
             interval(coder,da,end);
             if (f.q && f.version!=6) picture_code(coder,cur,&src,prev,next,da,db,step,f.version);
-            else exact::picture(coder,cur,&src,prev,next,da,db,f.version>=2,f.q);
+            else exact::picture(coder,cur,&src,prev,next,da,db,f.version>=2,f.q,f.version==7);
             coder.finish(out);
         } else {
             Reader coder(contexts,in,f.frame_bytes()*8+32768);
             interval(coder,da,end);
             if (f.q && f.version!=6) picture_code(coder,cur,nullptr,prev,next,da,db,step,f.version);
-            else exact::picture(coder,cur,nullptr,prev,next,da,db,f.version>=2,f.q);
+            else exact::picture(coder,cur,nullptr,prev,next,da,db,f.version>=2,f.q,f.version==7);
             coder.finish();
         }
         return cur;
@@ -1462,7 +1560,7 @@ int best_lossless(Format f, std::istream& in) {
     require(f.q==0,"encode-best is for Q=0");
     U64 best=std::numeric_limits<U64>::max();
     int selected=4;
-    for(int version : {4,2,1}) {
+    for(int version : {7,4,2,1}) {
         f.version=version;
         Counter counter;
         std::ostream discard(&counter);
@@ -1482,12 +1580,14 @@ int number(std::string_view v) {
 int main(int argc, char** argv) {
     using namespace gale;
     try {
+        bool mix = argc==8 && std::string_view(argv[1])=="encode-mix";
         bool best = argc==8 && std::string_view(argv[1])=="encode-best";
         bool near = argc==8 && std::string_view(argv[1])=="encode-near";
-        bool enc = near || best || (argc==8 && std::string_view(argv[1])=="encode");
+        bool enc = mix || near || best || (argc==8 && std::string_view(argv[1])=="encode");
         bool dec = argc==4 && std::string_view(argv[1])=="decode";
         if (!enc && !dec) {
             std::cerr << "xcodec encode INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES Q\n"
+                         "xcodec encode-mix INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES 0\n"
                          "xcodec encode-best INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES 0\n"
                          "xcodec encode-near INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES BOUND\n"
                          "xcodec decode INPUT.x OUTPUT.yuv\n";
@@ -1498,11 +1598,12 @@ int main(int argc, char** argv) {
         require(bool(in),"cannot open input");
         auto f = enc ? Format{number(argv[4]),number(argv[5]),number(argv[6]),number(argv[7])}
                      : Format::read(in);
+        if (mix) f.version=7;
         if (near) f.version=6;
         f.check();
         require(!std::filesystem::exists(argv[3]) || !std::filesystem::equivalent(argv[2],argv[3]),
                 "input and output must differ");
-        if (enc && !near) f.version=best?best_lossless(f,in):(f.q?5:4);
+        if (enc && !near && !mix) f.version=best?best_lossless(f,in):(f.q?5:4);
         std::ofstream out(argv[3],std::ios::binary);
         require(bool(out),"cannot open output");
         if (enc) Sequence<true>(f,in,out).run();
@@ -1513,5 +1614,4 @@ int main(int argc, char** argv) {
         return 1;
     }
 }
-
 
