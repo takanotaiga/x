@@ -26,8 +26,10 @@ jobs:
           c++ -std=c++20 -O2 -ffp-contract=off -Wall -Wextra -Wpedantic codec/xcodec.cpp -o "$RUNNER_TEMP/xcodec"
           python3 tests/codec_smoke.py "$RUNNER_TEMP/xcodec"
           python3 codec/test_codec.py "$RUNNER_TEMP/xcodec"
+          python3 codec/test_legacy.py "$RUNNER_TEMP/xcodec"
           c++ -std=c++20 -O2 -DXCODEC_PORTABLE -ffp-contract=off -Wall -Wextra -Wpedantic codec/xcodec.cpp -o "$RUNNER_TEMP/xcodec-portable"
           python3 tests/codec_smoke.py "$RUNNER_TEMP/xcodec-portable"
+          python3 codec/test_legacy.py "$RUNNER_TEMP/xcodec-portable"
           c++ -std=c++20 -O2 -Wall -Wextra -Werror -Icodec tests/codec_global_motion_smoke.cpp -o "$RUNNER_TEMP/motion-test"
           "$RUNNER_TEMP/motion-test"
       - name: Rate-distortion pipeline smoke test
@@ -45,7 +47,7 @@ jobs:
     timeout-minutes: 10
     strategy:
       matrix:
-        isa: [portable, native]
+        isa: [portable, native, certified]
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -55,7 +57,8 @@ jobs:
           ISA: ${{ matrix.isa }}
         run: |
           flags=()
-          if [[ "$ISA" == native ]]; then flags+=(-march=native); fi
+          if [[ "$ISA" != portable ]]; then flags+=(-march=native); fi
+          if [[ "$ISA" == certified ]]; then flags+=(-DXNN_CERTIFIED -DXNN_KD_BATCH); fi
           c++ -std=c++20 -O3 -Wall -Wextra -Wpedantic "${flags[@]}" nearest_neighbor/nn.cpp -o "$RUNNER_TEMP/nn"
           "$RUNNER_TEMP/nn" --test
           "$RUNNER_TEMP/nn" 16384 8192 2 937
