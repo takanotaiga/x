@@ -11,8 +11,15 @@ verified checkpoints, not claims that the expanded targets are met.
 The encoder and decoder are self-contained C++20 with optional SIMD. They use no existing video-codec library. FFmpeg, Python and VMAF are independent benchmark tools, not codec dependencies.
 
 - [Build, encode and decode](codec/README.md) · [Rate-distortion protocol](benchmarks/codec/README.md) · [Raw evidence](benchmarks/codec/evidence/)
-- **Verified 4K lossless:** GAL4 recreated every decoded I420 sample of the 104-frame demo. Its elementary stream is [171,705,558 bytes](benchmarks/codec/evidence/lossless-gal4-4k-all.json), 45.49% smaller than x265 slow lossless. Full-clip AV1 comparison is still pending.
-- **Stronger reference settings on a prefix:** For the first eight frames, [GAL2](benchmarks/codec/evidence/lossless-gal2-4k-first8-thorough.json) is 29.93% smaller than x265 veryslow and 30.45% smaller than libaom CPU-used 1 at exact reconstruction. A prefix is not a full-clip result.
+- **Verified full-clip 4K lossless:** GAL7 reconstructed every decoded I420
+  sample of the 104-frame demo. Its [164,160,475-byte stream](benchmarks/codec/evidence/lossless-gal7-4k-all.json)
+  is 47.89% smaller than x265 slow lossless and 47.34% smaller than libaom
+  CPU-used 3 lossless on those same samples.
+- **Broader exact prefix controls:** On the [first eight 4K frames](benchmarks/codec/evidence/exact-table-4k-first8.json),
+  GAL7 is 38.42% smaller than x265 veryslow, 38.87% smaller than libaom
+  CPU-used 1, 35.57% smaller than x264 veryslow, 43.61% smaller than FFV1,
+  and 55.50% smaller than the VP9 control. The additional codecs still
+  need full-clip evidence; this is not an equal-quality lossy result.
 - **Lossy:** The [initial lossy pilots](benchmarks/codec/evidence/) are behind AV1 and HEVC. Bounded-error and ordinary lossy results must be reported separately from exact reconstruction.
 
 Use the stripped video-only demo copy locally or regenerate it with [strip_demo.sh](benchmarks/codec/strip_demo.sh). Audio and auxiliary metadata are outside the experiment; source captures, credentials, and raw frames are not part of the repository.
