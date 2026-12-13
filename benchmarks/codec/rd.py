@@ -1,0 +1,239 @@
+#!/usr/bin/env python3
+"""One-source, verified decode and rate-distortion benchmark. No codec dependencies."""
+import argparse
+import hashlib
+import json
+import math
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+import time
+
+from compare import compare
+
+PROFILES = {"probe": ("fast", 7), "slow": ("slow", 3), "thorough": ("veryslow", 1)}
+FORMATS = {"hevc": "hevc", "aom": "obu", "x": "x"}
+FF = ["ffmpeg", "-nostdin", "-v", "error", "-xerror", "-threads", "1"]
+MAP = ["-map", "0:v:0", "-an", "-sn", "-dn"]
+OUTPUT = ["-fps_mode", "passthrough", "-pix_fmt", "yuv420p"]
+
+
+def run(cmd):
+    return subprocess.run(list(map(str, cmd)), check=True, text=True, stdout=subprocess.PIPE).stdout
+
+
+def sha(path):
+    with path.open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def put(path, doc):
+    tmp = path.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(doc, indent=2, allow_nan=False) + "\n")
+    tmp.replace(path)
+
+
+def prepare(src, out, size=None, frames=None):
+    probe = json.loads(run(["ffprobe", "-v", "error", "-select_streams", "v:0",
+                            "-show_entries", "stream=codec_name,width,height,pix_fmt,color_range,color_space,"
+                            "avg_frame_rate,r_frame_rate,time_base,nb_frames:frame=best_effort_timestamp",
+                            "-of", "json", src]))
+    stream = probe["streams"][0]
+    pts = [f["best_effort_timestamp"] for f in probe["frames"]]
+    if not pts or (frames is not None and not 1 <= frames <= len(pts)):
+        raise ValueError("invalid number of source frames")
+    pts = pts[:frames]
+    changes = {b - a for a, b in zip(pts, pts[1:])}
+    if len(changes) > 1 or any(d <= 0 for d in changes):
+        raise ValueError("only constant-cadence input is supported")
+    w, h = map(int, size.split("x")) if size else (stream["width"], stream["height"])
+    if min(w, h) < 16 or w % 2 or h % 2:
+        raise ValueError("expected even dimensions of at least 16")
+    raw = out / "ref.yuv"
+    filters = (f"scale={w}:{h}:flags=lanczos," if size else "") + "format=yuv420p"
+    meta = {"source_sha256": sha(src), "stream": stream, "width": w, "height": h,
+            "frames": len(pts), "fps": stream["avg_frame_rate"], "filter": filters,
+            "native_full_clip": not size and not frames and stream["pix_fmt"] == "yuv420p",
+            "first_timestamp": pts[0], "pts_step": next(iter(changes), None),
+            "ffmpeg": run(["ffmpeg", "-version"]).splitlines()[0]}
+    stamp = out / "source.json"
+    if stamp.exists():
+        old = json.loads(stamp.read_text())
+        if {**meta, "raw_sha256": sha(raw)} != old:
+            raise ValueError("input/parameters changed; choose a different output directory")
+        return old
+    command = FF + ["-noautorotate", "-i", src] + MAP + ["-filter_threads", "1", "-vf", filters]
+    if frames:
+        command += ["-frames:v", frames]
+    with tempfile.TemporaryDirectory(dir=out) as tmp:
+        tmpref = Path(tmp) / "ref.yuv"
+        run(command + OUTPUT + ["-threads", "1", "-f", "rawvideo", "-n", tmpref])
+        if tmpref.stat().st_size != w * h * 3 // 2 * len(pts):
+            raise ValueError("reference extraction produced an incorrect frame count")
+        meta["raw_sha256"] = sha(tmpref)
+        if raw.exists() and sha(raw) != meta["raw_sha256"]:
+            raise ValueError("refusing to overwrite a different reference")
+        tmpref.replace(raw)
+    put(stamp, meta)
+    return meta
+
+
+def raw_input(meta, path):
+    return ["-f", "rawvideo", "-pix_fmt", "yuv420p", "-s:v", f'{meta["width"]}x{meta["height"]}',
+            "-framerate", meta["fps"], "-i", path]
+
+
+def encode_command(c, q, meta, raw, bitstream, profile, codec, lossless=False):
+    if c == "x":
+        return [codec, "encode", raw, bitstream, meta["width"], meta["height"], meta["frames"], q]
+    slow, speed = PROFILES[profile]
+    if c == "hevc":
+        # Omit optional encoder-version text from the HEVC SEI, not required headers.
+        extra = "lossless=1:" if lossless else ""
+        options = ["-c:v", "libx265", "-preset", slow, "-x265-params",
+                   extra + "pools=2:frame-threads=1:log-level=error:info=0"]
+    else:
+        options = ["-c:v", "libaom-av1", "-threads", "3", "-cpu-used", speed, "-b:v", "0",
+                   "-row-mt", "1", "-lag-in-frames", "35"]
+    if not (lossless and c == "hevc"):
+        options += ["-crf", q]
+    return FF + raw_input(meta, raw) + MAP + OUTPUT + options + ["-f", FORMATS[c], "-n", bitstream]
+
+
+def quality(meta, raw, decoded, vmaf, model):
+    if decoded.stat().st_size != raw.stat().st_size:
+        raise ValueError("decoded frame count or geometry differs")
+    graph = ("[0:v]split=2[r][s];[1:v]split=2[d][e];"
+             "[d][r]psnr=shortest=1:repeatlast=0[p];[e][s]ssim=shortest=1:repeatlast=0[t]")
+    cmd = ["ffmpeg", "-nostdin", "-nostats", "-hide_banner", "-xerror", "-threads", "1"]
+    cmd += raw_input(meta, raw) + raw_input(meta, decoded)
+    cmd += ["-filter_complex_threads", "1", "-filter_complex", graph,
+            "-map", "[p]", "-map", "[t]", "-f", "null", "-"]
+    msg = subprocess.run(list(map(str, cmd)), check=True, text=True, stderr=subprocess.PIPE).stderr
+    psnr = re.search(r"\bPSNR y:(\S+).*? average:(\S+)", msg)
+    ssim = re.search(r"\bSSIM Y:(\S+).*? All:(\S+)", msg)
+    if not (psnr and ssim):
+        raise ValueError("FFmpeg did not produce both metrics")
+    values = {"psnr_y": float(psnr[1]), "psnr": float(psnr[2]),
+              "ssim_y": float(ssim[1]), "ssim": float(ssim[2])}
+    if not all(math.isfinite(v) for v in values.values()):
+        raise ValueError("non-finite score; use a lossy, non-degenerate test point")
+    if vmaf:
+        report = decoded.with_suffix(".json")
+        run([vmaf, "-r", raw, "-d", decoded, "-w", meta["width"], "-h", meta["height"],
+             "-p", "420", "-b", "8", "--threads", "2", "--json", "-m",
+             "version=" + model + ":name=score", "-o", report])
+        doc = json.loads(report.read_text())
+        if [f["frameNum"] for f in doc["frames"]] != list(range(meta["frames"])):
+            raise ValueError("VMAF did not score all frames")
+        values["vmaf"] = float(doc["pooled_metrics"]["score"]["mean"])
+    return values
+
+
+def measure(c, q, meta, raw, bitstream, codec, vmaf, model, seconds, lossless=False):
+    with tempfile.TemporaryDirectory(dir=raw.parent) as tmp:
+        decoded = Path(tmp) / "decoded.yuv"
+        if c == "x":
+            command = [codec, "decode", bitstream, decoded]
+        else:
+            command = FF + ["-f", FORMATS[c], "-i", bitstream] + MAP + OUTPUT
+            command += ["-threads", "1", "-f", "rawvideo", "-n", decoded]
+        start = time.monotonic()
+        run(command)
+        elapsed = time.monotonic() - start
+        if bitstream.stat().st_size == 0:
+            raise ValueError("empty bitstream")
+        decoded_sha = sha(decoded)
+        if lossless:
+            if decoded_sha != meta["raw_sha256"]:
+                raise ValueError(f"{c} did not reconstruct all input bytes")
+            scores = {"lossless": True}
+        else:
+            scores = quality(meta, raw, decoded, vmaf, model)
+        return {"encoder": c, "q": q, "bytes": bitstream.stat().st_size,
+                "encoded_sha256": sha(bitstream), "decoded_sha256": decoded_sha,
+                "encode_s": round(seconds, 6), "decode_s": round(elapsed, 6), **scores}
+
+
+def ladder(s):
+    values = [int(x) for x in s.split(",")]
+    if not values or len(values) != len(set(values)):
+        raise argparse.ArgumentTypeError("specify distinct integers")
+    return values
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("input", type=Path)
+    p.add_argument("out", type=Path)
+    p.add_argument("--size", help="optional WxH Lanczos pilot; default native raster")
+    p.add_argument("--frames", type=int, help="prefix pilot; default entire clip")
+    p.add_argument("--profile", choices=PROFILES, default="slow")
+    p.add_argument("--only", nargs="+", choices=FORMATS, default=["hevc", "aom", "x"])
+    p.add_argument("--hevc", type=ladder, default="28,20,36,24,32", help="HEVC CRF ladder")
+    p.add_argument("--aom", type=ladder, default="34,24,44,29,39", help="AV1 CRF ladder")
+    p.add_argument("--x", type=ladder, default="4,8,12,20,32,52,80", help="X quantizers")
+    p.add_argument("--xcodec", type=Path)
+    p.add_argument("--lossless", action="store_true", help="override ladders, require exact decoded SHA-256")
+    p.add_argument("--vmaf-bin", type=Path, help="optional Netflix VMAF CLI with built-in models")
+    args = p.parse_args()
+    if "x" in args.only and not args.xcodec:
+        p.error("specify --xcodec EXECUTABLE or --only hevc aom")
+    if args.lossless and args.vmaf_bin:
+        p.error("use a separate lossy run for --vmaf-bin")
+    out = args.out.resolve()
+    out.mkdir(exist_ok=True, parents=True)
+    meta = prepare(args.input.resolve(), out, args.size, args.frames)
+    raw = out / "ref.yuv"
+    model = "vmaf_4k_v0.6.1" if (meta["width"], meta["height"]) == (3840, 2160) else "vmaf_v0.6.1"
+    vmaf = args.vmaf_bin.resolve() if args.vmaf_bin else None
+    codec = args.xcodec.resolve() if args.xcodec else None
+    config = {"source": meta, "profile": args.profile, "presets": list(PROFILES[args.profile]),
+              "vmaf_model": model if vmaf else None, "vmaf_sha256": sha(vmaf) if vmaf else None}
+    if args.lossless:
+        config["lossless"] = True
+    dest = out / "results.json"
+    result = json.loads(dest.read_text()) if dest.is_file() else {"config": config, "points": []}
+    if result["config"] != config:
+        p.error("configuration changed, choose a fresh output directory")
+    if "x" in args.only:
+        digest = sha(codec)
+        if result.setdefault("codec_sha256", digest) != digest:
+            p.error("different X executable; choose a fresh output directory")
+    for c in args.only:
+        for q in ([0] if args.lossless else getattr(args, c)):
+            if not args.lossless and not (1 <= q <= {"hevc": 51, "aom": 63, "x": 255}[c]):
+                p.error(f"out-of-range {c} quantizer {q}")
+            tag = f"{c}-{q}"
+            path = out / (tag + "." + FORMATS[c])
+            prior = next((v for v in result["points"] if v["encoder"] == c and v["q"] == q), None)
+            if prior:
+                if prior["encoded_sha256"] != sha(path):
+                    raise ValueError(f"bitstream changed: {tag}")
+                continue
+            if path.exists():
+                raise FileExistsError(f"untracked {path.name}; use a clean output directory")
+            print(f"Encoding {tag}", flush=True)
+            with tempfile.TemporaryDirectory(dir=out) as tmp:
+                bitstream = Path(tmp) / path.name
+                if c == "x" and sha(codec) != result["codec_sha256"]:
+                    raise ValueError("X executable changed between points")
+                command = encode_command(c, q, meta, raw, bitstream, args.profile, codec, args.lossless)
+                start = time.monotonic()
+                run(command)
+                point = measure(c, q, meta, raw, bitstream, codec, vmaf, model,
+                                time.monotonic() - start, args.lossless)
+                if c == "x" and sha(codec) != result["codec_sha256"]:
+                    raise ValueError("X executable changed while scoring")
+                bitstream.replace(path)
+            result["points"].append(point)
+            result["comparison"] = compare(result["points"])
+            put(dest, result)
+            print(json.dumps(point, allow_nan=False), flush=True)
+    print(json.dumps(result["comparison"], indent=2))
+
+
+if __name__ == "__main__":
+    main()
+

@@ -76,8 +76,12 @@ inline bool precedes(const Trial& a, const Trial& b) {
 
 template<class Plane>
 Trial search(const Plane& a, const Plane& b, Trial coarse, bool first) {
-    const int limx = a.w / 3, limy = a.h / 3;
-    const int step = std::max(1, std::min(a.w, a.h) / (first ? 24 : 64));
+    // Bound exhaustive work even for pathological panoramas where a
+    // near-zero height prevents additional 2x2 pyramid reductions.
+    const int limx = first ? std::min(64, a.w / 3) : a.w / 3;
+    const int limy = first ? std::min(64, a.h / 3) : a.h / 3;
+    const int step = std::max({1, std::min(a.w, a.h) / (first ? 24 : 64),
+                              std::max(a.w, a.h) / 256});
     Trial best{0, 0, cost<false>(a, b, 0, 0, step)};
     if (best.cost == 0) return best;
     const int radius = 3;
