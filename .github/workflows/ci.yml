@@ -1,0 +1,58 @@
+name: Research CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  codec:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Compile and test codec
+        run: |
+          c++ -std=c++20 -O2 -ffp-contract=off -Wall -Wextra -Wpedantic codec/xcodec.cpp -o "$RUNNER_TEMP/xcodec"
+          python3 tests/codec_smoke.py "$RUNNER_TEMP/xcodec"
+          c++ -std=c++20 -O2 -Wall -Wextra -Werror -Icodec tests/codec_global_motion_smoke.cpp -o "$RUNNER_TEMP/motion-test"
+          "$RUNNER_TEMP/motion-test"
+      - name: Rate-distortion pipeline smoke test
+        run: |
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          ffmpeg -nostdin -v error -f lavfi -i testsrc2=size=96x64:rate=12 -frames:v 6 -pix_fmt yuv420p "$RUNNER_TEMP/input.y4m"
+          python3 -m unittest discover -s benchmarks/codec -p test_rd.py
+          python3 benchmarks/codec/rd.py "$RUNNER_TEMP/input.y4m" "$RUNNER_TEMP/rd-smoke" --profile probe --hevc 27 --aom 35 --x 8 --xcodec "$RUNNER_TEMP/xcodec"
+
+  exact-nearest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        isa: [portable, native]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Compile and test exact search
+        env:
+          ISA: ${{ matrix.isa }}
+        run: |
+          flags=()
+          if [[ "$ISA" == native ]]; then flags+=(-march=native); fi
+          c++ -std=c++20 -O3 -Wall -Wextra -Wpedantic "${flags[@]}" nearest_neighbor/nn.cpp -o "$RUNNER_TEMP/nn"
+          "$RUNNER_TEMP/nn" --test
+          "$RUNNER_TEMP/nn" 16384 8192 2 937
