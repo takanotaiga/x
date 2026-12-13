@@ -1,0 +1,947 @@
+{
+  "plan_sha256": "914065a209775109f7ac1b1d287ba1f14900676a7c5050201ea34494d0054d42",
+  "binary_sha256": {
+    "X": "f0e87f7ef02747dbbdbbe00e555a896240a73168bc8c7a0f9388a9315e545624",
+    "ffmpeg": "51ed6e2755d9e0a99607670e0783784be02bde417c933e7fc41ec5693b450983",
+    "avmenc": "8f708347a0acebf9ef2aee3b8b0e326f89b4ba8d051e28f58a33a838b0cb2d8e",
+    "avmdec": "89208c3724f507b5b7a2bce4c76830d3594065bf5a2e0e6f8594abddefe59389"
+  },
+  "pinned_binaries": true,
+  "cases": {
+    "FourPeople_1280x720_60": {
+      "raw_sha256": "3e03f0929e3e37a2e0317a2e27bae8e06607b8348c0f1fd49f271e6114dd155b",
+      "fps": "60/1",
+      "points": [
+        {
+          "encoder": "x",
+          "q": 1,
+          "encode": [
+            "X",
+            "encode-near-mix",
+            "INPUT",
+            "STREAM",
+            128,
+            96,
+            5,
+            1
+          ],
+          "decode": [
+            "X",
+            "decode",
+            "STREAM",
+            "OUTPUT"
+          ],
+          "encode_s": 0.132316,
+          "bytes": 24971,
+          "encoded_sha256": "bdab4bfe036f0da380fba40b01c490b8b7f8693cdacabcb57d56dbb00ab105a8",
+          "decode_s": 0.032465,
+          "decoded_sha256": "96bebdf5188c042159b1fd96e5f72ea5f9cf98adef43ed2f260d64f10e83500b",
+          "frame_sse_peak": [
+            [
+              0,
+              0
+            ],
+            [
+              9014,
+              1
+            ],
+            [
+              8971,
+              1
+            ],
+            [
+              9104,
+              1
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "sse": 27089,
+          "peak": 1,
+          "psnr": 53.448299,
+          "ssim": 0.997135,
+          "status": "ok",
+          "elapsed_s": 0.356744
+        },
+        {
+          "encoder": "x",
+          "q": 2,
+          "encode": [
+            "X",
+            "encode-near-mix",
+            "INPUT",
+            "STREAM",
+            128,
+            96,
+            5,
+            2
+          ],
+          "decode": [
+            "X",
+            "decode",
+            "STREAM",
+            "OUTPUT"
+          ],
+          "encode_s": 0.124916,
+          "bytes": 21455,
+          "encoded_sha256": "79e722b327361c679e98ecc65fdb376fb95b06becbbb4bf30a960b88c6af908f",
+          "decode_s": 0.048961,
+          "decoded_sha256": "e5b7693ac57504d3dc4c079dbc5055d26a8a45bfe6a995cfe6da8e785d4946dd",
+          "frame_sse_peak": [
+            [
+              0,
+              0
+            ],
+            [
+              23455,
+              2
+            ],
+            [
+              18929,
+              2
+            ],
+            [
+              23128,
+              2
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "sse": 65512,
+          "peak": 2,
+          "psnr": 49.61302,
+          "ssim": 0.993817,
+          "status": "ok",
+          "elapsed_s": 0.339522
+        },
+        {
+          "encoder": "x",
+          "q": 4,
+          "encode": [
+            "X",
+            "encode-near-mix",
+            "INPUT",
+            "STREAM",
+            128,
+            96,
+            5,
+            4
+          ],
+          "decode": [
+            "X",
+            "decode",
+            "STREAM",
+            "OUTPUT"
+          ],
+          "encode_s": 0.110046,
+          "bytes": 19205,
+          "encoded_sha256": "10c2db3d4ec91b01bf5a618886ccd0ee7f1f8b97d232a900717f376aedee7edc",
+          "decode_s": 0.044682,
+          "decoded_sha256": "4c910038da6f72c2b00d4a6704bf2d046b9a8cecb2eeebd9023a0183ff56893d",
+          "frame_sse_peak": [
+            [
+              0,
+              0
+            ],
+            [
+              46962,
+              4
+            ],
+            [
+              27533,
+              4
+            ],
+            [
+              49191,
+              4
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "sse": 123686,
+          "peak": 4,
+          "psnr": 46.853023,
+          "ssim": 0.990209,
+          "status": "ok",
+          "elapsed_s": 0.301976
+        },
+        {
+          "encoder": "av2",
+          "q": 4,
+          "encode": [
+            "avmenc",
+            "--codec=av2",
+            "--i420",
+            "--width=128",
+            "--height=96",
+            "--fps=60/1",
+            "--limit=5",
+            "--input-bit-depth=8",
+            "--bit-depth=8",
+            "--passes=1",
+            "--threads=1",
+            "--cpu-used=9",
+            "--end-usage=q",
+            "--qp=4",
+            "--obu",
+            "--disable-warning-prompt",
+            "-o",
+            "STREAM",
+            "INPUT"
+          ],
+          "decode": [
+            "avmdec",
+            "--i420",
+            "--output-bit-depth=8",
+            "--threads=1",
+            "-o",
+            "OUTPUT",
+            "STREAM"
+          ],
+          "encode_s": 44.251983,
+          "bytes": 31732,
+          "encoded_sha256": "d5b70f8707a2189d7833dfc345a75dd7abf0fe6f0f2944fecb06113821f65c0d",
+          "decode_s": 0.329417,
+          "decoded_sha256": "ab480ccfd520c657b0603112704bf3b65ad7cb1c1e852195e70fe6f90b18c894",
+          "frame_sse_peak": [
+            [
+              0,
+              0
+            ],
+            [
+              302,
+              1
+            ],
+            [
+              120,
+              1
+            ],
+            [
+              106,
+              1
+            ],
+            [
+              83,
+              1
+            ]
+          ],
+          "sse": 611,
+          "peak": 1,
+          "psnr": 69.915816,
+          "ssim": 0.999945,
+          "status": "ok",
+          "elapsed_s": 44.787741
+        },
+        {
+          "encoder": "av2",
+          "q": 40,
+          "encode": [
+            "avmenc",
+            "--codec=av2",
+            "--i420",
+            "--width=128",
+            "--height=96",
+            "--fps=60/1",
+            "--limit=5",
+            "--input-bit-depth=8",
+            "--bit-depth=8",
+            "--passes=1",
+            "--threads=1",
+            "--cpu-used=9",
+            "--end-usage=q",
+            "--qp=40",
+            "--obu",
+            "--disable-warning-prompt",
+            "-o",
+            "STREAM",
+            "INPUT"
+          ],
+          "decode": [
+            "avmdec",
+            "--i420",
+            "--output-bit-depth=8",
+            "--threads=1",
+            "-o",
+            "OUTPUT",
+            "STREAM"
+          ],
+          "encode_s": 33.587291,
+          "bytes": 17229,
+          "encoded_sha256": "152ce954062c8219b435c012388746d1ca4e7fa78f031a6779224249b64d5420",
+          "decode_s": 0.068568,
+          "decoded_sha256": "338d951371c538303c03dcea9cfa62ddecd5e3c051912decdd811609be37db5a",
+          "frame_sse_peak": [
+            [
+              0,
+              0
+            ],
+            [
+              7306,
+              2
+            ],
+            [
+              7224,
+              2
+            ],
+            [
+              7632,
+              3
+            ],
+            [
+              7536,
+              2
+            ]
+          ],
+          "sse": 29698,
+          "peak": 3,
+          "psnr": 53.048956,
+          "ssim": 0.996811,
+          "status": "ok",
+          "elapsed_s": 33.791173
+        },
+        {
+          "encoder": "av2",
+          "q": 16,
+          "encode": [
+            "avmenc",
+            "--codec=av2",
+            "--i420",
+            "--width=128",
+            "--height=96",
+            "--fps=60/1",
+            "--limit=5",
+            "--input-bit-depth=8",
+            "--bit-depth=8",
+            "--passes=1",
+            "--threads=1",
+            "--cpu-used=9",
+            "--end-usage=q",
+            "--qp=16",
+            "--obu",
+            "--disable-warning-prompt",
+            "-o",
+            "STREAM",
+            "INPUT"
+          ],
+          "decode": [
+            "avmdec",
+            "--i420",
+            "--output-bit-depth=8",
+            "--threads=1",
+            "-o",
+            "OUTPUT",
+            "STREAM"
+          ],
+          "encode_s": 37.694471,
+          "bytes": 29366,
+          "encoded_sha256": "6092ea1166ce4fa9278a2f5a4a2a5668a790fa15230d906a3a5943b9d1104a28",
+          "decode_s": 0.186624,
+          "decoded_sha256": "aa115e5e077d3ac3cb56bd0856d77dbb5a788858ed81e97e41b75ef06fa1187d",
+          "frame_sse_peak": [
+            [
+              0,
+              0
+            ],
+            [
+              975,
+              1
+            ],
+            [
+              604,
+              1
+            ],
+            [
+              500,
+              1
+            ],
+            [
+              464,
+              1
+            ]
+          ],
+          "sse": 2543,
+          "peak": 1,
+          "psnr": 63.722765,
+          "ssim": 0.999733,
+          "status": "ok",
+          "elapsed_s": 38.070428
+        },
+        {
+          "encoder": "av2",
+          "q": 80,
+          "encode": [
+            "avmenc",
+            "--codec=av2",
+            "--i420",
+            "--width=128",
+            "--height=96",
+            "--fps=60/1",
+            "--limit=5",
+            "--input-bit-depth=8",
+            "--bit-depth=8",
+            "--passes=1",
+            "--threads=1",
+            "--cpu-used=9",
+            "--end-usage=q",
+            "--qp=80",
+            "--obu",
+            "--disable-warning-prompt",
+            "-o",
+            "STREAM",
+            "INPUT"
+          ],
+          "decode": [
+            "avmdec",
+            "--i420",
+            "--output-bit-depth=8",
+            "--threads=1",
+            "-o",
+            "OUTPUT",
+            "STREAM"
+          ],
+          "encode_s": 9.977385,
+          "bytes": 4976,
+          "encoded_sha256": "4c9c2cc023502c926b599068e04c6522b3738fc479fe09d0c11d790ce78cba11",
+          "decode_s": 0.076297,
+          "decoded_sha256": "d89463e3f3a649d6ed4513fe2fcbaf09020010d9f2a4cdaf76b9f6267d447e5b",
+          "frame_sse_peak": [
+            [
+              5307,
+              2
+            ],
+            [
+              35611,
+              8
+            ],
+            [
+              30406,
+              8
+            ],
+            [
+              37700,
+              8
+            ],
+            [
+              36143,
+              9
+            ]
+          ],
+          "sse": 145167,
+          "peak": 9,
+          "psnr": 46.157549,
+          "ssim": 0.988011,
+          "status": "ok",
+          "elapsed_s": 10.141445
+        }
+      ],
+      "comparisons": {
+        "primary": {
+          "psnr": {
+            "range": [
+              49.61302,
+              53.448299
+            ],
+            "x_rate_delta_pct": 77.10589558466904
+          },
+          "ssim": {
+            "range": [
+              0.993817,
+              0.997135
+            ],
+            "x_rate_delta_pct": 62.093036339998
+          }
+        },
+        "sensitivity": {
+          "psnr": {
+            "range": [
+              46.853023,
+              53.448299
+            ],
+            "x_rate_delta_pct": 114.73024400202296
+          },
+          "ssim": {
+            "range": [
+              0.990209,
+              0.997135
+            ],
+            "x_rate_delta_pct": 95.33778478541373
+          }
+        }
+      }
+    },
+    "blue_sky_1080p25": {
+      "raw_sha256": "993e8cbb83a9f13e831141b0719b3fb0c39f197de1d82b4fc184675f9f439cbf",
+      "fps": "25/1",
+      "points": [
+        {
+          "encoder": "x",
+          "q": 1,
+          "encode": [
+            "X",
+            "encode-near-mix",
+            "INPUT",
+            "STREAM",
+            128,
+            96,
+            5,
+            1
+          ],
+          "decode": [
+            "X",
+            "decode",
+            "STREAM",
+            "OUTPUT"
+          ],
+          "encode_s": 0.116645,
+          "bytes": 17586,
+          "encoded_sha256": "8d6c3e380ef0ff58d5dccdf4ce648f796d80097ecb4b38589da9146b270170ee",
+          "decode_s": 0.043088,
+          "decoded_sha256": "7a279b316a2b1c0f1bde3b82c647733374007cf7ab9312335ec9e6aea2e0dfab",
+          "frame_sse_peak": [
+            [
+              0,
+              0
+            ],
+            [
+              8344,
+              1
+            ],
+            [
+              8425,
+              1
+            ],
+            [
+              8409,
+              1
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "sse": 25178,
+          "peak": 1,
+          "psnr": 53.766016,
+          "ssim": 0.995984,
+          "status": "ok",
+          "elapsed_s": 0.317922
+        },
+        {
+          "encoder": "x",
+          "q": 2,
+          "encode": [
+            "X",
+            "encode-near-mix",
+            "INPUT",
+            "STREAM",
+            128,
+            96,
+            5,
+            2
+          ],
+          "decode": [
+            "X",
+            "decode",
+            "STREAM",
+            "OUTPUT"
+          ],
+          "encode_s": 0.1371,
+          "bytes": 14689,
+          "encoded_sha256": "70f4e94a5ee976b1bd9daea780b2b99234346ad8d59a379de0a2e53a27ca76db",
+          "decode_s": 0.021304,
+          "decoded_sha256": "937f2475d3f2004510fbb96a94f59cedf0fc7b166bec9a5564e1e2caf25c7b18",
+          "frame_sse_peak": [
+            [
+              0,
+              0
+            ],
+            [
+              22143,
+              2
+            ],
+            [
+              20581,
+              2
+            ],
+            [
+              22363,
+              2
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "sse": 65087,
+          "peak": 2,
+          "psnr": 49.641286,
+          "ssim": 0.990765,
+          "status": "ok",
+          "elapsed_s": 0.344877
+        },
+        {
+          "encoder": "x",
+          "q": 4,
+          "encode": [
+            "X",
+            "encode-near-mix",
+            "INPUT",
+            "STREAM",
+            128,
+            96,
+            5,
+            4
+          ],
+          "decode": [
+            "X",
+            "decode",
+            "STREAM",
+            "OUTPUT"
+          ],
+          "encode_s": 0.145184,
+          "bytes": 13386,
+          "encoded_sha256": "38596d33ab3950394c1db9ce224a247b1e4a74dade19f56d87ecb55dfd3f62f5",
+          "decode_s": 0.037314,
+          "decoded_sha256": "ffd81376260fffc2833503d9de4e5aa65353e3228b3072d25d2843ccee79f893",
+          "frame_sse_peak": [
+            [
+              0,
+              0
+            ],
+            [
+              44447,
+              4
+            ],
+            [
+              37242,
+              4
+            ],
+            [
+              38615,
+              4
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "sse": 120304,
+          "peak": 4,
+          "psnr": 46.973428,
+          "ssim": 0.985126,
+          "status": "ok",
+          "elapsed_s": 0.390115
+        },
+        {
+          "encoder": "av2",
+          "q": 4,
+          "encode": [
+            "avmenc",
+            "--codec=av2",
+            "--i420",
+            "--width=128",
+            "--height=96",
+            "--fps=25/1",
+            "--limit=5",
+            "--input-bit-depth=8",
+            "--bit-depth=8",
+            "--passes=1",
+            "--threads=1",
+            "--cpu-used=9",
+            "--end-usage=q",
+            "--qp=4",
+            "--obu",
+            "--disable-warning-prompt",
+            "-o",
+            "STREAM",
+            "INPUT"
+          ],
+          "decode": [
+            "avmdec",
+            "--i420",
+            "--output-bit-depth=8",
+            "--threads=1",
+            "-o",
+            "OUTPUT",
+            "STREAM"
+          ],
+          "encode_s": 49.240831,
+          "bytes": 21478,
+          "encoded_sha256": "e75a68c8d05caf283e884c6f49ea409f5118353e31329b57d6f87fa90232c7db",
+          "decode_s": 0.173269,
+          "decoded_sha256": "4b2efadbdd6893be00f7212a53bc3cfa06eca50c13af10583478267ec07b42d5",
+          "frame_sse_peak": [
+            [
+              0,
+              0
+            ],
+            [
+              81,
+              1
+            ],
+            [
+              78,
+              1
+            ],
+            [
+              65,
+              1
+            ],
+            [
+              5306,
+              3
+            ]
+          ],
+          "sse": 5530,
+          "peak": 3,
+          "psnr": 60.348977,
+          "ssim": 0.999061,
+          "status": "ok",
+          "elapsed_s": 49.536498
+        },
+        {
+          "encoder": "av2",
+          "q": 40,
+          "encode": [
+            "avmenc",
+            "--codec=av2",
+            "--i420",
+            "--width=128",
+            "--height=96",
+            "--fps=25/1",
+            "--limit=5",
+            "--input-bit-depth=8",
+            "--bit-depth=8",
+            "--passes=1",
+            "--threads=1",
+            "--cpu-used=9",
+            "--end-usage=q",
+            "--qp=40",
+            "--obu",
+            "--disable-warning-prompt",
+            "-o",
+            "STREAM",
+            "INPUT"
+          ],
+          "decode": [
+            "avmdec",
+            "--i420",
+            "--output-bit-depth=8",
+            "--threads=1",
+            "-o",
+            "OUTPUT",
+            "STREAM"
+          ],
+          "encode_s": 93.810285,
+          "bytes": 14163,
+          "encoded_sha256": "28b3fcb19fbb45ebf303c7a7bb6bd859e337fa33368b0846a5c5e0672f4d8084",
+          "decode_s": 0.28503,
+          "decoded_sha256": "494b6b6a79ed400ec9ea6ce82f325a6385b07b352ff48d9343a544bdf770a4a8",
+          "frame_sse_peak": [
+            [
+              0,
+              0
+            ],
+            [
+              5737,
+              3
+            ],
+            [
+              2835,
+              2
+            ],
+            [
+              5737,
+              3
+            ],
+            [
+              5775,
+              3
+            ]
+          ],
+          "sse": 20084,
+          "peak": 3,
+          "psnr": 54.747726,
+          "ssim": 0.996492,
+          "status": "ok",
+          "elapsed_s": 94.224579
+        },
+        {
+          "encoder": "av2",
+          "q": 16,
+          "encode": [
+            "avmenc",
+            "--codec=av2",
+            "--i420",
+            "--width=128",
+            "--height=96",
+            "--fps=25/1",
+            "--limit=5",
+            "--input-bit-depth=8",
+            "--bit-depth=8",
+            "--passes=1",
+            "--threads=1",
+            "--cpu-used=9",
+            "--end-usage=q",
+            "--qp=16",
+            "--obu",
+            "--disable-warning-prompt",
+            "-o",
+            "STREAM",
+            "INPUT"
+          ],
+          "decode": [
+            "avmdec",
+            "--i420",
+            "--output-bit-depth=8",
+            "--threads=1",
+            "-o",
+            "OUTPUT",
+            "STREAM"
+          ],
+          "encode_s": 31.859204,
+          "bytes": 20836,
+          "encoded_sha256": "22d59a7bf50fac20ef37eda93dd1daf76581f3f7f67363a52824c7e448333d79",
+          "decode_s": 0.14626,
+          "decoded_sha256": "43398bc6308d739266f70c39ab7455ea0f4c01c7274c87d89c6e28180cd00a3d",
+          "frame_sse_peak": [
+            [
+              0,
+              0
+            ],
+            [
+              262,
+              1
+            ],
+            [
+              96,
+              1
+            ],
+            [
+              263,
+              1
+            ],
+            [
+              5306,
+              3
+            ]
+          ],
+          "sse": 5927,
+          "peak": 3,
+          "psnr": 60.047879,
+          "ssim": 0.998989,
+          "status": "ok",
+          "elapsed_s": 32.092352
+        },
+        {
+          "encoder": "av2",
+          "q": 80,
+          "encode": [
+            "avmenc",
+            "--codec=av2",
+            "--i420",
+            "--width=128",
+            "--height=96",
+            "--fps=25/1",
+            "--limit=5",
+            "--input-bit-depth=8",
+            "--bit-depth=8",
+            "--passes=1",
+            "--threads=1",
+            "--cpu-used=9",
+            "--end-usage=q",
+            "--qp=80",
+            "--obu",
+            "--disable-warning-prompt",
+            "-o",
+            "STREAM",
+            "INPUT"
+          ],
+          "decode": [
+            "avmdec",
+            "--i420",
+            "--output-bit-depth=8",
+            "--threads=1",
+            "-o",
+            "OUTPUT",
+            "STREAM"
+          ],
+          "encode_s": 12.53234,
+          "bytes": 2569,
+          "encoded_sha256": "dd06957a0db891accd1cfce45d6c5563185a64e01b313f3c992e55538bbdac61",
+          "decode_s": 0.069616,
+          "decoded_sha256": "b00ec0d5b0863c6e30d96d58a857d0047e6163b064ae7e41823bd11e3c296430",
+          "frame_sse_peak": [
+            [
+              4267,
+              2
+            ],
+            [
+              19355,
+              5
+            ],
+            [
+              17699,
+              5
+            ],
+            [
+              18306,
+              4
+            ],
+            [
+              17261,
+              5
+            ]
+          ],
+          "sse": 76888,
+          "peak": 5,
+          "psnr": 48.917643,
+          "ssim": 0.986606,
+          "status": "ok",
+          "elapsed_s": 12.681961
+        }
+      ],
+      "comparisons": {
+        "primary": {
+          "psnr": {
+            "range": [
+              49.641286,
+              53.766016
+            ],
+            "x_rate_delta_pct": 176.71245440072084
+          },
+          "ssim": {
+            "range": [
+              0.990765,
+              0.995984
+            ],
+            "x_rate_delta_pct": 94.40988210722867
+          }
+        },
+        "sensitivity": {
+          "psnr": {
+            "range": [
+              48.917643,
+              53.766016
+            ],
+            "x_rate_delta_pct": 202.96306485849192
+          },
+          "ssim": {
+            "range": [
+              0.986606,
+              0.995984
+            ],
+            "x_rate_delta_pct": 163.4730351573746
+          }
+        }
+      }
+    }
+  },
+  "elapsed_s": 318.081392
+}
