@@ -1,0 +1,515 @@
+{
+  "config": {
+    "source": {
+      "source_sha256": "65e6f6e368caafe940f29426eac0c5edb8b7b59060ab896322ab31a0a761698d",
+      "stream": {
+        "codec_name": "h264",
+        "width": 3840,
+        "height": 2160,
+        "pix_fmt": "yuv420p",
+        "color_range": "tv",
+        "color_space": "bt709",
+        "r_frame_rate": "30/1",
+        "avg_frame_rate": "30/1",
+        "time_base": "1/19200",
+        "nb_frames": "104",
+        "side_data_list": [
+          {}
+        ]
+      },
+      "width": 640,
+      "height": 360,
+      "frames": 104,
+      "fps": "30/1",
+      "filter": "scale=640:360:flags=lanczos,format=yuv420p",
+      "native_full_clip": false,
+      "first_timestamp": 0,
+      "pts_step": 640,
+      "ffmpeg": "ffmpeg version 7.1.6-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers",
+      "raw_sha256": "d46704410566c2613e5c44a337978229d335f29efbf170d8701ebf5c94847419"
+    },
+    "profile": "slow",
+    "presets": [
+      "slow",
+      3
+    ],
+    "vmaf_model": "vmaf_v0.6.1",
+    "vmaf_sha256": "55e2eeff3ecefe8585467afc215d25ab27dcba109bc03f65e71a77ea4e634cdd"
+  },
+  "points": [
+    {
+      "encoder": "aom",
+      "q": 34,
+      "bytes": 962810,
+      "encoded_sha256": "ccc9e659afeba0173c486bda54e66f8963ededf498fc3c354d994705dfcf79d2",
+      "decoded_sha256": "4792e0040e39e42d7b50a3827b5dbd2648ef7f9b7460e71e57466faf326446c0",
+      "encode_s": 75.219449,
+      "decode_s": 0.581099,
+      "psnr_y": 34.39312,
+      "psnr": 35.790376,
+      "ssim_y": 0.96539,
+      "ssim": 0.962801,
+      "vmaf": 98.81374
+    },
+    {
+      "encoder": "hevc",
+      "q": 28,
+      "bytes": 708272,
+      "encoded_sha256": "71c0159bd40e34478e3cf0ee6652d255434338c6b001b228c0f110829ac05ef5",
+      "decoded_sha256": "f01b199c7d9b43ec637c3a2a1d421232e8fc47e7261fd8f6557ac917af7d69a2",
+      "encode_s": 6.76543,
+      "decode_s": 0.454013,
+      "psnr_y": 31.611266,
+      "psnr": 33.074904,
+      "ssim_y": 0.936116,
+      "ssim": 0.936553,
+      "vmaf": 95.93405
+    },
+    {
+      "encoder": "x",
+      "q": 32,
+      "bytes": 873532,
+      "encoded_sha256": "d6bb0c8b04cc08196b6f12ba0edb49f9c80a877b9f4dae3259eb5b1dd7b58ceb",
+      "decoded_sha256": "2879439eabf5791aa4d6535c5eaef56e45a7521eeebc39c4fb256195e65aff73",
+      "encode_s": 2.659445,
+      "decode_s": 0.313699,
+      "psnr_y": 30.124521,
+      "psnr": 31.676631,
+      "ssim_y": 0.899041,
+      "ssim": 0.911734,
+      "vmaf": 91.966206
+    },
+    {
+      "encoder": "x",
+      "q": 52,
+      "bytes": 443415,
+      "encoded_sha256": "d04728e933e1ed21f05579744258e529899e63e714609ef6a3b07e5999ddbaab",
+      "decoded_sha256": "1c2646b69058431f5cb10f5da05321b5e2a273c654ab97a54bc10a7b88f98849",
+      "encode_s": 2.397354,
+      "decode_s": 0.367442,
+      "psnr_y": 27.723716,
+      "psnr": 29.312941,
+      "ssim_y": 0.830367,
+      "ssim": 0.858849,
+      "vmaf": 81.552345
+    },
+    {
+      "encoder": "x",
+      "q": 20,
+      "bytes": 1609101,
+      "encoded_sha256": "4a6648434b88e498238b1dd27e125d6f5fac08f64db2acac92dc8a84ce014105",
+      "decoded_sha256": "0934a2c5a47681dfdbe05852c535d897c9687ee75267b71d1baa0c1b8f6845b1",
+      "encode_s": 4.807416,
+      "decode_s": 0.430372,
+      "psnr_y": 32.744282,
+      "psnr": 34.244541,
+      "ssim_y": 0.942476,
+      "ssim": 0.946748,
+      "vmaf": 97.192121
+    },
+    {
+      "encoder": "x",
+      "q": 80,
+      "bytes": 238066,
+      "encoded_sha256": "e067925346893232bce58d76c7a39459dc07723805a004d93fed21f5c4990ca3",
+      "decoded_sha256": "15e51d9a46d65fd22f0ae39314bc54ce64c785effeb9827dba5d551b5d7d9ec5",
+      "encode_s": 5.083672,
+      "decode_s": 0.194144,
+      "psnr_y": 25.821581,
+      "psnr": 27.432407,
+      "ssim_y": 0.745872,
+      "ssim": 0.79549,
+      "vmaf": 68.507212
+    },
+    {
+      "encoder": "x",
+      "q": 12,
+      "bytes": 2860633,
+      "encoded_sha256": "c7d3856b76e2f5866cea494cc45c4938eed7ab139db003e7833dfa21ee16d915",
+      "decoded_sha256": "3452363f9d2dab810d69510da7fec04908366e02320f1e80c54e6f93c088979e",
+      "encode_s": 4.007781,
+      "decode_s": 0.525083,
+      "psnr_y": 35.967206,
+      "psnr": 37.37477,
+      "ssim_y": 0.970846,
+      "ssim": 0.970486,
+      "vmaf": 99.147865
+    },
+    {
+      "encoder": "x",
+      "q": 8,
+      "bytes": 4222192,
+      "encoded_sha256": "b5be0d0574a793b285cff375c6dc4ee4f3e5e029eb1e96e849dc4bec00fddacf",
+      "decoded_sha256": "4790fb762626b43ccced43f6a6c637ebce57f4bb065d193d32b09850a7e2a2df",
+      "encode_s": 3.128972,
+      "decode_s": 0.584168,
+      "psnr_y": 38.810185,
+      "psnr": 40.11131,
+      "ssim_y": 0.983963,
+      "ssim": 0.982167,
+      "vmaf": 99.734126
+    },
+    {
+      "encoder": "x",
+      "q": 4,
+      "bytes": 7230906,
+      "encoded_sha256": "efa7cc3d378ddba846ec78040420c0cfaf79c77471c059d355efcdf47cb1040f",
+      "decoded_sha256": "ac9556801c9a006556ea267b64d144e7e71cdb9d20cfcbe061e2900f7162c306",
+      "encode_s": 4.369352,
+      "decode_s": 0.962103,
+      "psnr_y": 43.988454,
+      "psnr": 44.958723,
+      "ssim_y": 0.994718,
+      "ssim": 0.992607,
+      "vmaf": 99.9631
+    },
+    {
+      "encoder": "hevc",
+      "q": 20,
+      "bytes": 2081855,
+      "encoded_sha256": "7466eb35e464cd53eb1344dda44df9d9845aa245c7145785f57e7c9d9c263e60",
+      "decoded_sha256": "9091372fc3a5bfc922f0f6ec692baba5bc4e87b2b18b095abb95568c040fccfd",
+      "encode_s": 9.760126,
+      "decode_s": 0.530056,
+      "psnr_y": 37.355532,
+      "psnr": 38.645935,
+      "ssim_y": 0.982414,
+      "ssim": 0.978371,
+      "vmaf": 99.646258
+    },
+    {
+      "encoder": "hevc",
+      "q": 36,
+      "bytes": 178878,
+      "encoded_sha256": "a0bd757d45ac631b6f6f71f402e3ea07414626d3c512a766aa190296acbdc427",
+      "decoded_sha256": "b08f79769b3e94fe32679d8df9b7d82d28963c23c09e439a089defd8b763c0c8",
+      "encode_s": 4.477515,
+      "decode_s": 0.290682,
+      "psnr_y": 26.594291,
+      "psnr": 28.171716,
+      "ssim_y": 0.800374,
+      "ssim": 0.832167,
+      "vmaf": 75.443456
+    },
+    {
+      "encoder": "hevc",
+      "q": 24,
+      "bytes": 1251843,
+      "encoded_sha256": "09bb87ba9bf1379fc7ab3a31e86298dec2bed8685d3106ccb30aace49787cae3",
+      "decoded_sha256": "bb68981053be23fc425f9007ce0274e2a92f13848ba049d112d52a42beb59e17",
+      "encode_s": 8.368677,
+      "decode_s": 0.595733,
+      "psnr_y": 34.419839,
+      "psnr": 35.804977,
+      "ssim_y": 0.966228,
+      "ssim": 0.962739,
+      "vmaf": 98.564201
+    },
+    {
+      "encoder": "hevc",
+      "q": 32,
+      "bytes": 370176,
+      "encoded_sha256": "98133acfbf1af29576cc78a0bcd56a2d0d01a9e75673017a40d3eefa1a58221d",
+      "decoded_sha256": "71fedf669aac378e5822ab0b70a1cd23cacc603ca9c40ac5fd6cab5d8728b098",
+      "encode_s": 5.287711,
+      "decode_s": 0.27756,
+      "psnr_y": 28.96064,
+      "psnr": 30.49354,
+      "ssim_y": 0.882918,
+      "ssim": 0.894633,
+      "vmaf": 88.255152
+    },
+    {
+      "encoder": "aom",
+      "q": 44,
+      "bytes": 491669,
+      "encoded_sha256": "84993a64a5ef8a7f10c67b209d4983085a529f5547783f1addcd7947708fc35c",
+      "decoded_sha256": "13160eee75da9a379213d235b48dd9f30fb18c4958c7c4b79981729b5ee8538d",
+      "encode_s": 87.756142,
+      "decode_s": 0.429462,
+      "psnr_y": 31.372143,
+      "psnr": 32.861824,
+      "ssim_y": 0.933607,
+      "ssim": 0.936385,
+      "vmaf": 95.64166
+    },
+    {
+      "encoder": "aom",
+      "q": 24,
+      "bytes": 1835946,
+      "encoded_sha256": "d15829094a6baf6d4f3a70e73cbf16bfcf1d3bcc2ad7df4f35f3122921e9a972",
+      "decoded_sha256": "ef6007efc7ea72f125577d2e76964467ef51c961deeb2b50a7ff26ec1b78749c",
+      "encode_s": 105.140951,
+      "decode_s": 0.899236,
+      "psnr_y": 37.851227,
+      "psnr": 39.085259,
+      "ssim_y": 0.982226,
+      "ssim": 0.978115,
+      "vmaf": 99.797543
+    },
+    {
+      "encoder": "aom",
+      "q": 39,
+      "bytes": 683806,
+      "encoded_sha256": "53d0c8a7d3d87a010ae9be24a07a051d02a41b95a61c3cb61c46ad26317bc426",
+      "decoded_sha256": "fe64c827897cdcbad22c4a95cc8695ef4f5bdcf800d41db3cf194bbf37d02fa4",
+      "encode_s": 94.244922,
+      "decode_s": 0.632603,
+      "psnr_y": 32.781136,
+      "psnr": 34.232407,
+      "ssim_y": 0.951339,
+      "ssim": 0.950874,
+      "vmaf": 97.666507
+    },
+    {
+      "encoder": "aom",
+      "q": 29,
+      "bytes": 1337602,
+      "encoded_sha256": "1c99a783331efab1705d313b0183f666618d6f5be90668899d77e169e2617e63",
+      "decoded_sha256": "4b6a24b20362b6206ceda9f5985904e116762a2342fe67ae32b6ff02d62eee3d",
+      "encode_s": 127.541754,
+      "decode_s": 0.872188,
+      "psnr_y": 36.053091,
+      "psnr": 37.37745,
+      "ssim_y": 0.974906,
+      "ssim": 0.971204,
+      "vmaf": 99.523239
+    }
+  ],
+  "comparison": {
+    "status": "measured",
+    "metrics": {
+      "psnr": {
+        "range": [
+          32.861824,
+          38.645935
+        ],
+        "x_rate_delta_pct": {
+          "hevc": 72.49770475379277,
+          "aom": 122.44564272788911
+        },
+        "estimated_bytes": [
+          {
+            "quality": 32.861824,
+            "x": 1158050.3246122692,
+            "hevc": 671335.2092078811,
+            "aom": 491669.0
+          },
+          {
+            "quality": 33.074904,
+            "x": 1218265.272552665,
+            "hevc": 708272.0,
+            "aom": 517541.28157968767
+          },
+          {
+            "quality": 34.232407,
+            "x": 1604462.8892451532,
+            "hevc": 901720.7020646918,
+            "aom": 683806.0
+          },
+          {
+            "quality": 34.244541,
+            "x": 1609101.0,
+            "hevc": 904006.1893366138,
+            "aom": 685630.7941344532
+          },
+          {
+            "quality": 35.790376,
+            "x": 2137881.7859954913,
+            "hevc": 1248035.637981394,
+            "aom": 962810.0000000001
+          },
+          {
+            "quality": 35.804977,
+            "x": 2143627.159388739,
+            "hevc": 1251843.0,
+            "aom": 965726.656443617
+          },
+          {
+            "quality": 37.37477,
+            "x": 2860633.0,
+            "hevc": 1658097.9512866293,
+            "aom": 1336859.5858249052
+          },
+          {
+            "quality": 37.37745,
+            "x": 2861723.875427683,
+            "hevc": 1658893.7385231464,
+            "aom": 1337602.0
+          },
+          {
+            "quality": 38.645935,
+            "x": 3427681.612534461,
+            "hevc": 2081854.9999999998,
+            "aom": 1692311.6146860973
+          }
+        ]
+      },
+      "ssim": {
+        "range": [
+          0.936385,
+          0.978115
+        ],
+        "x_rate_delta_pct": {
+          "hevc": 83.95272404195764,
+          "aom": 144.5874383322686
+        },
+        "estimated_bytes": [
+          {
+            "quality": 0.936385,
+            "x": 1342956.1895696635,
+            "hevc": 706432.6363178971,
+            "aom": 491669.0
+          },
+          {
+            "quality": 0.936553,
+            "x": 1346898.2775503204,
+            "hevc": 708272.0,
+            "aom": 493553.1496361829
+          },
+          {
+            "quality": 0.946748,
+            "x": 1609101.0,
+            "hevc": 884098.8209574217,
+            "aom": 622496.7031458055
+          },
+          {
+            "quality": 0.950874,
+            "x": 1778344.023642683,
+            "hevc": 967106.9601144836,
+            "aom": 683806.0
+          },
+          {
+            "quality": 0.962739,
+            "x": 2370899.218011336,
+            "hevc": 1251843.0,
+            "aom": 961098.9140512195
+          },
+          {
+            "quality": 0.962801,
+            "x": 2374464.814471629,
+            "hevc": 1254371.0040280847,
+            "aom": 962810.0000000001
+          },
+          {
+            "quality": 0.970486,
+            "x": 2860633.0,
+            "hevc": 1610738.766710049,
+            "aom": 1300548.1520363032
+          },
+          {
+            "quality": 0.971204,
+            "x": 2929913.414184024,
+            "hevc": 1648812.9533689017,
+            "aom": 1337602.0
+          },
+          {
+            "quality": 0.978115,
+            "x": 3688821.004565125,
+            "hevc": 2064585.4526691602,
+            "aom": 1835946.0
+          }
+        ]
+      },
+      "vmaf": {
+        "range": [
+          95.64166,
+          99.646258
+        ],
+        "x_rate_delta_pct": {
+          "hevc": 83.94636194861327,
+          "aom": 165.17238746337887
+        },
+        "estimated_bytes": [
+          {
+            "quality": 95.64166,
+            "x": 1342365.9115312612,
+            "hevc": 690987.6165004942,
+            "aom": 491669.0
+          },
+          {
+            "quality": 95.93405,
+            "x": 1389039.845124747,
+            "hevc": 708272.0,
+            "aom": 515655.5903081539
+          },
+          {
+            "quality": 97.192121,
+            "x": 1609101.0,
+            "hevc": 930066.5834869352,
+            "aom": 632950.2747504885
+          },
+          {
+            "quality": 97.666507,
+            "x": 1850094.917271193,
+            "hevc": 1030687.8929226566,
+            "aom": 683806.0
+          },
+          {
+            "quality": 98.564201,
+            "x": 2409291.5427797446,
+            "hevc": 1251843.0,
+            "aom": 893750.6511559546
+          },
+          {
+            "quality": 98.81374,
+            "x": 2592818.4937787848,
+            "hevc": 1407644.3670326315,
+            "aom": 962810.0000000001
+          },
+          {
+            "quality": 99.147865,
+            "x": 2860633.0,
+            "hevc": 1647040.0384134396,
+            "aom": 1124043.4018157145
+          },
+          {
+            "quality": 99.523239,
+            "x": 3670445.9145318,
+            "hevc": 1964881.209933214,
+            "aom": 1337602.0
+          },
+          {
+            "quality": 99.646258,
+            "x": 3982879.092697894,
+            "hevc": 2081854.9999999998,
+            "aom": 1541726.283594981
+          }
+        ]
+      }
+    },
+    "joint_matched_points": [
+      {
+        "x_q": 20,
+        "x_bytes": 1609101,
+        "baseline_brackets_bytes": {
+          "hevc": [
+            708272,
+            1251843
+          ],
+          "aom": [
+            683806,
+            962810
+          ]
+        }
+      },
+      {
+        "x_q": 12,
+        "x_bytes": 2860633,
+        "baseline_brackets_bytes": {
+          "hevc": [
+            1251843,
+            2081855
+          ],
+          "aom": [
+            962810,
+            1337602
+          ]
+        }
+      }
+    ]
+  },
+  "codec_sha256": "29094abb612b9ae1e67c92a84750538b7c4e3cd422e4204c1e217fa9939a0a01",
+  "note": "Pilot only. X v1. Encoder input raw I420 byte identity checked against sanitized demo-video-only.mp4. Times are informational (shared CPU).",
+  "candidate_source_commit": "3fec95e66e0450aee63d8db7d0df627f14fc1969"
+}

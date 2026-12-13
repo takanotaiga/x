@@ -1,0 +1,333 @@
+{
+  "config": {
+    "source": {
+      "source_sha256": "65e6f6e368caafe940f29426eac0c5edb8b7b59060ab896322ab31a0a761698d",
+      "stream": {
+        "codec_name": "h264",
+        "width": 3840,
+        "height": 2160,
+        "pix_fmt": "yuv420p",
+        "color_range": "tv",
+        "color_space": "bt709",
+        "r_frame_rate": "30/1",
+        "avg_frame_rate": "30/1",
+        "time_base": "1/19200",
+        "nb_frames": "104",
+        "side_data_list": [
+          {}
+        ]
+      },
+      "width": 3840,
+      "height": 2160,
+      "frames": 8,
+      "fps": "30/1",
+      "filter": "format=yuv420p",
+      "native_full_clip": false,
+      "first_timestamp": 0,
+      "pts_step": 640,
+      "ffmpeg": "ffmpeg version 7.1.6-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers",
+      "raw_sha256": "c413ab4e3d130baabc2edc39754e82560691c8df7f716b76215242042cb3e501"
+    },
+    "profile": "probe",
+    "presets": [
+      "fast",
+      7
+    ],
+    "vmaf_model": "vmaf_4k_v0.6.1",
+    "vmaf_sha256": "55e2eeff3ecefe8585467afc215d25ab27dcba109bc03f65e71a77ea4e634cdd"
+  },
+  "points": [
+    {
+      "encoder": "aom",
+      "q": 26,
+      "bytes": 1566055,
+      "encoded_sha256": "63dd8adac8ec85759e3292af81659058c3e1efcc8041069216e5aef8649117d4",
+      "decoded_sha256": "4533af807b3517c320db17182ee8784b7997c461b07f2d209dd02b9c433e0cba",
+      "encode_s": 15.283517,
+      "decode_s": 0.853052,
+      "psnr_y": 40.968057,
+      "psnr": 42.413554,
+      "ssim_y": 0.982485,
+      "ssim": 0.9853,
+      "vmaf": 99.021613
+    },
+    {
+      "encoder": "aom",
+      "q": 34,
+      "bytes": 1064307,
+      "encoded_sha256": "978cb8d696801eececfdfc4497be0fbbd6ba7d1b9fac3b1d7266594470762b85",
+      "decoded_sha256": "47d74b8dc51d2b25a4b432ed5366c5c41b6e867e00da197d76a0efca783acdbc",
+      "encode_s": 12.989317,
+      "decode_s": 0.832281,
+      "psnr_y": 39.02003,
+      "psnr": 40.501407,
+      "ssim_y": 0.973899,
+      "ssim": 0.978763,
+      "vmaf": 96.750913
+    },
+    {
+      "encoder": "aom",
+      "q": 42,
+      "bytes": 695053,
+      "encoded_sha256": "d3b18ef2e1b21b03cc9ab3f41da6622e3a8971b7d0899395928d86cac0cc5403",
+      "decoded_sha256": "861acf0f01486b895c9ae65644f46b916a6eba2172083d42a4bc2accbdd04fc1",
+      "encode_s": 13.307595,
+      "decode_s": 0.719221,
+      "psnr_y": 36.944237,
+      "psnr": 38.452801,
+      "ssim_y": 0.959011,
+      "ssim": 0.967712,
+      "vmaf": 92.657169
+    },
+    {
+      "encoder": "hevc",
+      "q": 20,
+      "bytes": 2149924,
+      "encoded_sha256": "a6c93c21eb4e345bcb4e04dab2d6eeed1c24a8dabba3ca662405864d9db586c9",
+      "decoded_sha256": "22e825a55fe33dac1583d8040a872d65e7b30462d99ec320bbf15b695e1d2ec1",
+      "encode_s": 7.475084,
+      "decode_s": 1.265416,
+      "psnr_y": 41.045974,
+      "psnr": 42.492472,
+      "ssim_y": 0.983154,
+      "ssim": 0.985814,
+      "vmaf": 99.060161
+    },
+    {
+      "encoder": "hevc",
+      "q": 28,
+      "bytes": 844531,
+      "encoded_sha256": "982c3b8d16f65dc1ace7cfd562d82dce0ab21cb13840ccd9800af6eb713bd69d",
+      "decoded_sha256": "8e41d8df0ae59499ac305065c3311e840340fdeb6f6c55906640a4193af0721b",
+      "encode_s": 6.000555,
+      "decode_s": 0.945732,
+      "psnr_y": 36.702877,
+      "psnr": 38.20184,
+      "ssim_y": 0.958144,
+      "ssim": 0.966559,
+      "vmaf": 91.285381
+    },
+    {
+      "encoder": "hevc",
+      "q": 36,
+      "bytes": 327606,
+      "encoded_sha256": "88f30e622078e63c667961e99f1bf53c0a580c5e8a5679f980954f4110f00704",
+      "decoded_sha256": "c19f582c9740b7fabe70618e10dfd225e0590e780be7bf33a47cf34b66ddec96",
+      "encode_s": 4.590591,
+      "decode_s": 0.537338,
+      "psnr_y": 32.178117,
+      "psnr": 33.766611,
+      "ssim_y": 0.892164,
+      "ssim": 0.920046,
+      "vmaf": 76.71366
+    },
+    {
+      "encoder": "x",
+      "q": 32,
+      "bytes": 1137465,
+      "encoded_sha256": "d66090ac17104c6b02c818905e4d0789ea8bc3e28283731c408430b5623abca3",
+      "decoded_sha256": "73bcabf74df8ad5931af1724cc7bc07981caa7b6aed87200a1800680be496e27",
+      "encode_s": 2.841211,
+      "decode_s": 0.727707,
+      "psnr_y": 36.167317,
+      "psnr": 37.719166,
+      "ssim_y": 0.945436,
+      "ssim": 0.958043,
+      "vmaf": 92.351425
+    },
+    {
+      "encoder": "x",
+      "q": 20,
+      "bytes": 1750942,
+      "encoded_sha256": "f8409df9af15acc22638db9c74bcedf36cdeaaf43b38c99b6b366dfa620c4492",
+      "decoded_sha256": "8b8dfe3cd8f5e5c1e0377032d05511cf74da953311a80dde3d59a53251c61f70",
+      "encode_s": 2.004457,
+      "decode_s": 0.795247,
+      "psnr_y": 38.613349,
+      "psnr": 40.137957,
+      "ssim_y": 0.968002,
+      "ssim": 0.974683,
+      "vmaf": 96.73687
+    },
+    {
+      "encoder": "x",
+      "q": 12,
+      "bytes": 2803922,
+      "encoded_sha256": "6d5fc6ddb6b98638432402f6359e847146882307a8cafe3024af4fb1dfc7e242",
+      "decoded_sha256": "53151c8f7eeaf76fb697515865f6ec20fa8313106a417df1ffac95a01c564239",
+      "encode_s": 2.136177,
+      "decode_s": 1.053964,
+      "psnr_y": 41.198987,
+      "psnr": 42.666809,
+      "ssim_y": 0.981587,
+      "ssim": 0.984795,
+      "vmaf": 99.257743
+    },
+    {
+      "encoder": "x",
+      "q": 52,
+      "bytes": 721896,
+      "encoded_sha256": "0028c16be908a6f1d8c2ad8c47b6d23808df1a8a7ab170f06deb6aeb6c307e36",
+      "decoded_sha256": "efecde52126003026e0ec766a9ed04b30d6121ad2fa11f9a9dbe01a3ad4057b4",
+      "encode_s": 1.929045,
+      "decode_s": 0.723278,
+      "psnr_y": 33.636393,
+      "psnr": 35.219612,
+      "ssim_y": 0.906158,
+      "ssim": 0.929729,
+      "vmaf": 85.820325
+    },
+    {
+      "encoder": "x",
+      "q": 8,
+      "bytes": 4090483,
+      "encoded_sha256": "b8bd298b36434c19012088b4bc5bc0870b66734a787518061bb8d9f092101314",
+      "decoded_sha256": "f74742ba1c6cb9af9150d7f805f25477fa033745af247534fec3d99d09582568",
+      "encode_s": 3.541213,
+      "decode_s": 1.197777,
+      "psnr_y": 43.286517,
+      "psnr": 44.694438,
+      "ssim_y": 0.988055,
+      "ssim": 0.989715,
+      "vmaf": 99.775191
+    }
+  ],
+  "comparison": {
+    "status": "measured",
+    "metrics": {
+      "psnr": {
+        "range": [
+          38.452801,
+          42.413554
+        ],
+        "x_rate_delta_pct": {
+          "hevc": 35.1181248973691,
+          "aom": 77.28329523515409
+        },
+        "estimated_bytes": [
+          {
+            "quality": 38.452801,
+            "x": 1296455.3793579969,
+            "hevc": 891972.4897897001,
+            "aom": 695053.0
+          },
+          {
+            "quality": 40.137957,
+            "x": 1750942.0,
+            "hevc": 1287458.778812883,
+            "aom": 986817.3146475384
+          },
+          {
+            "quality": 40.501407,
+            "x": 1873535.5418927984,
+            "hevc": 1393504.5617379523,
+            "aom": 1064307.0
+          },
+          {
+            "quality": 42.413554,
+            "x": 2674771.011196233,
+            "hevc": 2113289.7758055613,
+            "aom": 1566055.0
+          }
+        ]
+      },
+      "ssim": {
+        "range": [
+          0.967712,
+          0.9853
+        ],
+        "x_rate_delta_pct": {
+          "hevc": 43.33921965934415,
+          "aom": 96.1165868526461
+        },
+        "estimated_bytes": [
+          {
+            "quality": 0.967712,
+            "x": 1461477.0225862423,
+            "hevc": 893131.8416468577,
+            "aom": 695053.0
+          },
+          {
+            "quality": 0.974683,
+            "x": 1750942.0,
+            "hevc": 1252657.7636598027,
+            "aom": 909384.0193094128
+          },
+          {
+            "quality": 0.978763,
+            "x": 2117294.523755728,
+            "hevc": 1526933.8101104992,
+            "aom": 1064307.0
+          },
+          {
+            "quality": 0.984795,
+            "x": 2803922.0,
+            "hevc": 2046196.035957235,
+            "aom": 1520017.7468491509
+          },
+          {
+            "quality": 0.9853,
+            "x": 2914742.2135379813,
+            "hevc": 2096960.9061761077,
+            "aom": 1566055.0
+          }
+        ]
+      },
+      "vmaf": {
+        "range": [
+          92.657169,
+          99.021613
+        ],
+        "x_rate_delta_pct": {
+          "hevc": 13.85946731658517,
+          "aom": 67.18860960818907
+        },
+        "estimated_bytes": [
+          {
+            "quality": 92.657169,
+            "x": 1172191.4652734045,
+            "hevc": 995901.9363736118,
+            "aom": 695053.0
+          },
+          {
+            "quality": 96.73687,
+            "x": 1750942.0,
+            "hevc": 1626140.538036471,
+            "aom": 1062752.4982943498
+          },
+          {
+            "quality": 96.750913,
+            "x": 1755540.8264008584,
+            "hevc": 1628887.3705269871,
+            "aom": 1064307.0
+          },
+          {
+            "quality": 99.021613,
+            "x": 2682940.081298465,
+            "hevc": 2139986.7321704784,
+            "aom": 1566055.0
+          }
+        ]
+      }
+    },
+    "joint_matched_points": [
+      {
+        "x_q": 20,
+        "x_bytes": 1750942,
+        "baseline_brackets_bytes": {
+          "hevc": [
+            844531,
+            2149924
+          ],
+          "aom": [
+            695053,
+            1064307
+          ]
+        }
+      }
+    ]
+  },
+  "note": "Pilot only. X v1. Encoder input raw I420 byte identity checked against sanitized demo-video-only.mp4. Times are informational (shared CPU).",
+  "codec_sha256": "29094abb612b9ae1e67c92a84750538b7c4e3cd422e4204c1e217fa9939a0a01",
+  "candidate_source_commit": "3fec95e66e0450aee63d8db7d0df627f14fc1969"
+}
