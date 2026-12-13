@@ -1,6 +1,6 @@
-# x: video coding and exact CPU search
+# x: video coding, exact CPU search, and quadratic programming
 
-Two from-scratch research projects, with reproducible comparisons and recorded failures. [CI](https://github.com/takanotaiga/x/actions) tests portable and SIMD code on synthetic data; performance runs remain separate.
+Three from-scratch research projects, with reproducible comparisons and recorded failures. [CI](https://github.com/takanotaiga/x/actions) tests portable and SIMD code on synthetic data; performance runs remain separate.
 
 [Current acceptance criteria](docs/acceptance.md): broader codec controls and
 raw-to-first exact-answer timing, including construction. The results below are
@@ -41,3 +41,10 @@ Use the stripped video-only demo copy locally or regenerate it with [strip_demo.
 - [API and tests](nearest_neighbor/README.md) · [Batched k-d comparison](nearest_neighbor/BATCH.md) · [Exactness and complexity](nearest_neighbor/ANALYSIS.md)
 - [Hosted 262,144-point cross-check](nearest_neighbor/results/hosted-49130496409.md): warm certificate-batch throughput is 5.02× on uniform, 3.16× on clustered, and 2.81× on quartic-skew inputs versus the fastest of 12 SIMD k-d configurations, including pipelined variants. Groups use different hosted CPUs; within each group both methods use the same CPU.
 - The certificates use about 65–86 MiB versus about 4 MiB, with a substantial preprocessing cost. Cache-conditioned and end-to-end results need separate treatment. Exactness means squared Euclidean distance on signed 30-bit integer triples, with ties resolved by smallest input index. The analysis is distribution-dependent and does not claim a new universal asymptotic bound.
+
+## Convex quadratic programming
+
+A from-scratch CPU solver is in development; no speed claim yet. See the
+[QP correctness and timing contract](docs/qp-acceptance.md). It compares
+OSQP and independent CPU controls at equal independently checked accuracy,
+with cold setup-plus-solve and repeated updates reported separately.
