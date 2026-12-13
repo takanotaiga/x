@@ -1,0 +1,7 @@
+0 blocks 320 steps 1185 338 work 22057974 13926374 certified True True gate False
+1 blocks 640 steps 1427 243 work 57755949 27084646 certified True True gate True
+2 tree 320 steps 3490 3152 work 80583630 97119123 certified True True gate False
+3 tree 640 steps 1732 274 work 320957928 284003140 certified True True gate False
+4 expansion 320 steps 171 171 work 16474950 16564233 certified True True gate True
+5 expansion 640 steps 4737 4737 work 3140267791 3142544133 certified True True gate True
+STOP
