@@ -1,0 +1,43 @@
+name: Nearest-neighbor throughput cross-check
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/nearest-benchmark.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  throughput:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        distribution: [uniform, clustered, skew]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Build and check exactness
+        run: |
+          c++ -std=c++20 -O3 -march=native -DXNN_CERTIFIED nearest_neighbor/nn.cpp -o "$RUNNER_TEMP/nn"
+          "$RUNNER_TEMP/nn" --test
+      - name: Benchmark on a single runner CPU
+        env:
+          DISTRIBUTION: ${{ matrix.distribution }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/nn-results"
+          { lscpu; c++ --version; git rev-parse HEAD; } > "$RUNNER_TEMP/nn-results/environment.txt"
+          cpu=$(awk '/Cpus_allowed_list/ {split($2, a, /[,-]/); print a[1]}' /proc/self/status)
+          for seed in 937 1009 2041; do
+            taskset -c "$cpu" "$RUNNER_TEMP/nn" 262144 32768 5 "$seed" "$DISTRIBUTION" > "$RUNNER_TEMP/nn-results/$seed.csv"
+          done
+          python3 nearest_neighbor/report.py "$RUNNER_TEMP"/nn-results/*.csv --target cert1-batch             | tee "$RUNNER_TEMP/nn-results/summary.txt"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nn-throughput-${{ matrix.distribution }}
+          path: ${{ runner.temp }}/nn-results/
+          if-no-files-found: error
