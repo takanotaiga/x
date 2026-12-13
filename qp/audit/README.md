@@ -132,6 +132,13 @@ large bounded rows, and non-target regressions.
 suite. The [separate v13 tests](../V13.md) cover original-unit
 duality checks and timings for the bounded dense path.
 
+## Changing active sets snapshot
+
+[The v14 rerun](v14.json) retains the same adversarial counts
+(359/391 and 360/391, including 79 checked exact rays at each
+tolerance). The [sequential QP evidence](../V14.md) is separate
+and explicitly includes the cold-setup regressions.
+
 ## Checks
 
 Python fractions represent the **actual binary64 inputs and outputs** exactly.

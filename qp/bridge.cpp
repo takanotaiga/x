@@ -6,7 +6,12 @@
 using Clock = std::chrono::steady_clock;
 // Diagnostic outside the timed section. Keep the original stats ABI and
 // allow the same adapter to be built with pre-elimination headers.
-static thread_local int last_route = -1;
+static thread_local int last_route = -1, last_prediction = -1;
+template<class T> static int prediction(const T& value) {
+    if constexpr (requires { value.predicted; }) return int(value.predicted);
+    return -1;
+}
+extern "C" int xqp_prediction() noexcept { return last_prediction; }
 template<class T> static int route(const T& value) {
     if constexpr (requires { value.pin_attempted; value.pin_solved; })
         return value.pin_solved ? 2 : value.pin_attempted ? 1 : 0;
@@ -41,6 +46,7 @@ extern "C" int xqp_solve(void* ptr, int n, int m, const double* q, const double*
         auto s = static_cast<xqp::Solver*>(ptr)->solve({q,q+n},{l,l+m},{u,u+m});
         *secs = std::chrono::duration<double>(Clock::now()-begin).count();
         last_route = route(s);
+        last_prediction = prediction(s);
         std::copy(s.x.begin(),s.x.end(),x);
         std::copy(s.y.begin(),s.y.end(),y);
         stats[0] = s.newton; stats[1] = s.admm; stats[2] = s.factorizations;

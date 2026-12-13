@@ -652,7 +652,63 @@ static void signed_pins() {
     near(s.x,Vec(n));
 }
 
+// A failed call and a finite/infinite endpoint change must invalidate
+// history. The cache cannot replace checks against the current data.
+static void prediction() {
+    constexpr int n=64;
+    Csr p,a;
+    for (int i=0; i<n; ++i) {
+        for (int j=0; j<=i; ++j) {
+            p.col.push_back(j); p.val.push_back(i==j ? 2. : .015625);
+        }
+        p.ptr.push_back(int(p.col.size()));
+    }
+    for (int j=0; j<n; j+=2) {
+        a.col.insert(a.col.end(),{j,j+1});
+        a.val.insert(a.val.end(),{1.,.5});
+        a.ptr.push_back(int(a.col.size()));
+    }
+    // Duplicate may later be changed into a contradictory equality.
+    a.col.insert(a.col.end(),{0,1});
+    a.val.insert(a.val.end(),{1.,.5});
+    a.ptr.push_back(int(a.col.size()));
+    Solver f(p,a);
+    Vec q(n),lo(a.rows(),-1.),hi(a.rows(),1.);
+    auto probe=[&](bool expect) {
+        auto s=f.solve(q,lo,hi);
+        require(s.predicted==expect && s.status==Status::solved,"predictor admission");
+        Vec e(n);
+        p.symmetric_product(s.x,e);
+        for (int j=0; j<n; ++j) e[j]+=q[j];
+        for (int i=0; i<a.rows(); ++i) {
+            double z=a.dot(i,s.x);
+            require(std::abs(z-std::clamp(z+s.y[i],lo[i],hi[i]))<1e-6,
+                    "prediction cone");
+            a.add(i,s.y[i],e);
+        }
+        near(e,Vec(n),1e-6);
+    };
+    probe(false);
+    q[2]=-.125; hi[2]=.9375;
+    probe(true);
+    hi[2]=inf;
+    probe(false);
+    hi[2]=.9375;
+    probe(false);
+    lo[0]=hi[0]=0.; lo.back()=hi.back()=.25;
+    auto bad=f.solve(q,lo,hi);
+    require(bad.status==Status::primal_infeasible && !bad.predicted,
+            "false prediction on inconsistent duplicate");
+    lo[0]=lo.back()=-1.; hi[0]=hi.back()=1.;
+    probe(false);
+    q[0]=-1.;
+    probe(false);
+    q[0]=-.9375;
+    probe(true);
+}
+
 int main() {
+    prediction();
     signed_pins();
     narrow_intervals();
     multirow();

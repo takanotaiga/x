@@ -58,6 +58,10 @@ int main() {
 - [Revision 13](V13.md) can eliminate signed active singleton bounds
   before factoring a smaller dense subproblem. It checks every original
   row and reconstructs each pinned multiplier with its original sign.
+- [Revision 14](V14.md) can reuse the last verified primal/dual estimates
+  for small changes in q and the bounds on selected sparse, graph and
+  dense paths. `Result::predicted` signals use, not success without
+  fallback. Every solve checks the current problem.
 - General QPs use simultaneous working-set updates. A proximal regularization
   on both blocks of the saddle system permits dependent constraints; the
   residual is checked against the original, unregularized problem. The LDLᵀ
@@ -141,9 +145,14 @@ It separates external controls, tighter stopping tests and path ablations.
 factor models, full Gram matrices and loose-box controls. It reports
 when the new route succeeds, falls back or is bypassed.
 
+[Revision 14](V14.md) tests consecutive objective and bound changes with
+a new active set at every step. It separates setup, first solve, individual
+updates and entire sequences, including regressions and failed controls.
 
-See independent [Maros–Mészáros](holdout/RESULTS-v7.md), [ordered OQP](oqp/RESULTS-v8.md)
-and [QPLIB](fresh/RESULTS-v9.md) results for public workload performance,
-with failures and timeouts retained. None demonstrates a blanket advantage.
 
-The [offline evidence map](EVIDENCE-MAP.md) separates failure modes without pooling the corpora.
+See [Maros–Mészáros](holdout/RESULTS-v7.md), [ordered OQP](oqp/RESULTS-v8.md)
+and [QPLIB](fresh/RESULTS-v9.md) for independent public comparisons,
+including [the v13 repeat](fresh/RESULTS-v13.md) with unchanged QPLIB
+coverage. [The evidence map](EVIDENCE-MAP.md) separates failure modes.
+
+[The v14 OQP repeat protocol](oqp/PLAN-v14.md) preserves the original sequences and controls.

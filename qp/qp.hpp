@@ -76,6 +76,7 @@ struct Result {
     Vec x, y, certificate;
     int newton = 0, admm = 0, factorizations = 0, interior = 0, sweeps = 0, krylov = 0;
     bool pin_attempted = false, pin_solved = false;
+    bool predicted = false;
     int band_iterations = 0; // subset of the interior iterations
 };
 
@@ -301,6 +302,27 @@ class Solver {
     bool indexed = false;
     bool diagonal = true, separable = true, ready = false, direct_ready = false;
     double accumulation_scale = 0;
+    // Save only the last verified solution, in internal coordinates.
+    Vec last_x,last_y,last_q,last_l,last_u;
+    bool history=false, reuse=false;
+    void remember(const Vec& q,const Vec& l,const Vec& u,const Result& s) {
+        if (n+m>65536) return;
+        last_q=q; last_l=l; last_u=u; last_x=s.x; last_y=s.y;
+        history=true;
+    }
+    bool nearby(const Vec& q,const Vec& l,const Vec& u) const {
+        auto close=[](double v,double old) {
+            if (v==old) return true;
+            return std::isfinite(v) && std::isfinite(old) &&
+                   std::abs(v-old)<=.25*(1.+std::abs(old));
+        };
+        for (int j=0; j<n; ++j) if (!close(q[j],last_q[j])) return false;
+        for (int i=0; i<m; ++i) {
+            if ((l[i]==u[i])!=(last_l[i]==last_u[i])) return false;
+            if (!close(l[i],last_l[i]) || !close(u[i],last_u[i])) return false;
+        }
+        return true;
+    }
 
     // Optional minimum-degree peeling of the primal interaction graph.
     // A constraint hyperedge is expanded only if short; long dense borders
@@ -674,6 +696,8 @@ class Solver {
         for (double& t : v) t /= initial;
         double c0 = 1., s0 = 0., c1 = 1., s1 = 0., beta = 0.;
         int ceiling = s.sweeps >= 200 ? 3072 : s.sweeps >= 80 ? 576 : 224;
+        if (reuse && m>=2LL*n && s.sweeps<=760 && couplings.empty())
+            ceiling=std::min(ceiling,512);
         if (!couplings.empty() && s.sweeps >= 512)
             ceiling = s.sweeps >= 2000 ? 16384 : 8192;
         for (int it = 0; it < std::min(6LL*r,static_cast<long long>(ceiling)); ++it) {
@@ -726,21 +750,24 @@ class Solver {
 
     bool general(const Vec& q,const Vec& l,const Vec& u,Result& s) {
         Vec x(n),y(m),bar(n);
+        if (reuse) { s.predicted=true; x=last_x; y=last_y; }
         for (int warmup : {24,64,160,512,1536,3072,6144}) {
             if (warmup>1536 && (p.val.empty() || !couplings.empty())) break;
             if ((p.val.empty() || !couplings.empty()) && warmup<=64) continue;
+            double boost = reuse && warmup<=512 && m>=2LL*n ? 4. : 1.;
             for (int k = 0; k < warmup; ++k) {
                 ++s.sweeps;
                 p.symmetric_product(x,grad);
                 for (int t = 0; t < m; ++t) if (y[t]) a.add(t,y[t],grad);
                 for (int i = 0; i < n; ++i) {
-                    double diff = tau[i]*(grad[i]+q[i]);
+                    double diff = tau[i]/boost*(grad[i]+q[i]);
                     x[i] -= diff;
                     bar[i] = x[i]-diff;
                 }
                 for (int t = 0; t < m; ++t) {
-                    double v = a.dot(t,bar)+y[t]/sigma[t];
-                    y[t] = sigma[t]*(v-std::clamp(v,l[t],u[t]));
+                    double step = sigma[t]*boost;
+                    double v = a.dot(t,bar)+y[t]/step;
+                    y[t] = step*(v-std::clamp(v,l[t],u[t]));
                 }
             }
             s.x = x; s.y = y;
@@ -751,7 +778,13 @@ class Solver {
             // inconsistent. Spend the budget on identification first.
             bool crowded = !p.val.empty() && couplings.empty() &&
                     std::count_if(active.begin(),active.end(),[](int z){return z!=0;})>3LL*n/4;
-            if (crowded && warmup<=160) continue;
+            if (crowded && warmup<=160) {
+                if (!reuse) continue;
+                double error=0.;
+                for (int i=0; i<m; ++i) error=std::max(error,
+                        std::abs(ax[i]-std::clamp(ax[i]+y[i],l[i],u[i])));
+                if (error>.0005) continue;
+            }
             int count = crowded ? 2 : p.val.empty() ? 2 : warmup==24 ? 3 : 4;
             for (int attempt = 0; attempt < count && s.newton < opt.max_newton; ++attempt) {
                 ++s.newton;
@@ -848,8 +881,14 @@ class Solver {
         edges.reserve(p.val.size());
         if (diagonal)
             for (int i = 0; i < n; ++i) x[i] = -q[i]/diag[i];
+        else if (reuse) {
+            s.predicted=true;
+            std::copy(last_x.begin(),last_x.end(),x.begin());
+            y=last_y;
+        }
         auto identify = [&]() {
             ++s.sweeps;
+            double boost = reuse && s.sweeps < 450 ? 4. : 1.;
             if (!diagonal) {
                 p.symmetric_product(x,grad);
                 for (int t = 0; t < m; ++t) if (y[t]) {
@@ -858,7 +897,7 @@ class Solver {
                     if (j < n) grad[j] -= c*y[t];
                 }
                 for (int i = 0; i < n; ++i) {
-                    double diff = primal_step[i]*(grad[i]+q[i]);
+                    double diff = (primal_step[i]/boost)*(grad[i]+q[i]);
                     x[i] -= diff;
                     bar[i] = x[i]-diff;
                 }
@@ -866,8 +905,9 @@ class Solver {
             for (int t = 0; t < m; ++t) {
                 auto [i,j,c] = arcs[t];
                 const Vec& v = diagonal ? x : bar;
-                double b = c*(v[i]-v[j])+y[t]/dual_step[t];
-                double value = dual_step[t]*(b-std::clamp(b,l[t],u[t]));
+                double rate = dual_step[t]*boost;
+                double b = c*(v[i]-v[j])+y[t]/rate;
+                double value = rate*(b-std::clamp(b,l[t],u[t]));
                 if (diagonal && value != y[t]) {
                     double delta = c*(value-y[t]);
                     x[i] -= delta/diag[i];
@@ -966,7 +1006,7 @@ class Solver {
             p.symmetric_product(s.x,grad);
             for (int i = 0; i < n; ++i) grad[i] += q[i];
             std::fill(s.y.begin(),s.y.end(),0.);
-            if (!diagonal && s.sweeps>=256) {
+            if (!diagonal && (s.sweeps>=256 || reuse)) {
                 // Retain cycle flows on the estimated face. A zero
                 // non-tree flow can force wrong signs on tree edges.
                 // Balance only the remaining stationarity discrepancy.
@@ -998,7 +1038,7 @@ class Solver {
                 active[t] = l[t]==u[t] ? 2 : y[t]>0 ? 1 : y[t]<0 ? -1 : 0;
             bool crowded = !diagonal &&
                     std::count_if(active.begin(),active.end(),[](int z){return z!=0;})>3LL*n/5;
-            int attempts = crowded ? 1 : 4;
+            int attempts = crowded ? (reuse && warmup<=80 ? 2 : 1) : 4;
             for (int attempt = 0; attempt < attempts && s.newton < opt.max_newton; ++attempt) {
                 if (!fit()) break;
                 if (optimal(q,l,u,s)) { s.status = Status::solved; return true; }
@@ -1319,6 +1359,13 @@ class Solver {
             if (point.empty()) {
                 point = base;
                 mult.assign(m,0.);
+                if (reuse) {
+                    mult=last_y;
+                    for (int i=0; i<m; ++i) if (mult[i]) {
+                        const double* row=materialize(i);
+                        for (int j=0; j<n; ++j) point[j]-=row[j]*mult[i];
+                    }
+                }
             }
             for (int pass=0; pass<passes; ++pass) {
                 ++s.sweeps;
@@ -1347,7 +1394,7 @@ class Solver {
             int count = int(std::count_if(active.begin(),active.end(),[](int z){return z!=0;}));
             if ((batches==0 && count>3*n/4 && step>1) ||
                 (batches>0 && (step%3==1 || count>n))) {
-                if (batches==5 || !identify(8<<(2*batches))) return false;
+                if (batches==5 || !identify((reuse ? 2 : 8)<<(2*batches))) return false;
                 ++batches;
                 if (std::count_if(active.begin(),active.end(),[](int z){return z!=0;})>n)
                     continue;
@@ -1369,7 +1416,7 @@ class Solver {
                 ++s.factorizations;
                 if (!Dense::factor(dense.small,r)) {
                     if (batches && batches<5) {
-                        if (!identify(8<<(2*batches))) return false;
+                        if (!identify((reuse ? 2 : 8)<<(2*batches))) return false;
                         ++batches;
                         continue;
                     }
@@ -2338,6 +2385,8 @@ private:
                 throw std::invalid_argument("invalid bounds");
         Result s;
         s.x.resize(n); s.y.resize(m);
+        reuse=history && nearby(q,l,u);
+        history=false;
         for (int i : zero_rows) if (l[i] > 0 || u[i] < 0) {
             s.certificate.assign(m,0.);
             s.certificate[i] = l[i] > 0 ? -1 : 1;
@@ -2408,13 +2457,16 @@ private:
             std::fill(s.x.begin(),s.x.end(),0.);
         }
         if (!tau.empty() && opt.max_newton) {
-            if (general(q,l,u,s)) return s;
+            if (general(q,l,u,s)) { remember(q,l,u,s); return s; }
             s.x.assign(n,0.);
             s.y.assign(m,0.);
             for (int i = 0; i < m; ++i) active[i] = l[i] == u[i] ? 2 : 0;
         }
         if (!arcs.empty() && opt.max_newton) {
-            if (forest(q,l,u,s)) return s;
+            if (forest(q,l,u,s)) {
+                if (!diagonal) remember(q,l,u,s);
+                return s;
+            }
             if (eqcount != m && circuit(l,u,s)) return s;
             s.x.assign(n,0.);
             s.y.assign(m,0.);
@@ -2424,7 +2476,12 @@ private:
             if (pinned(q,l,u,s)) return s;
             s.x.assign(n,0.);
             s.y.assign(m,0.);
-            if (condensed(q,l,u,s)) return s;
+            if (reuse) {
+                s.predicted=true;
+                for (int i=0; i<m; ++i)
+                    active[i]=l[i]==u[i] ? 2 : last_y[i]>0 ? 1 : last_y[i]<0 ? -1 : 0;
+            }
+            if (condensed(q,l,u,s)) { remember(q,l,u,s); return s; }
             s.x.assign(n,0.);
             s.y.assign(m,0.);
             for (int i = 0; i < m; ++i) active[i] = l[i] == u[i] ? 2 : 0;
