@@ -122,6 +122,20 @@
           "ssim_y": 0.977422,
           "ssim": 0.980993,
           "vmaf": 99.764009
+        },
+        {
+          "encoder": "aom",
+          "q": 44,
+          "bytes": 6419854,
+          "encoded_sha256": "450c7b74a163d4cd09890f7d090de27d4ac80bbf125b782e7a9e1a7399cccaec",
+          "decoded_sha256": "861adc38bb05a49409365f5467422248a021bb34f3fbc8b08b126c4e64e24a9b",
+          "encode_s": 1875.74461,
+          "decode_s": 13.816424,
+          "psnr_y": 37.027645,
+          "psnr": 38.48115,
+          "ssim_y": 0.959218,
+          "ssim": 0.967235,
+          "vmaf": 97.677199
         }
       ]
     }
@@ -174,26 +188,32 @@
             "psnr": {
               "target": 39.65773,
               "measured_range": [
-                41.399491,
+                38.48115,
                 41.399491
               ],
-              "status": "unbracketed"
+              "status": "interpolated",
+              "control_bytes": 8256013.813083619,
+              "x_rate_delta_pct": 18.72501938485702
             },
             "ssim": {
               "target": 0.971376,
               "measured_range": [
-                0.980993,
+                0.967235,
                 0.980993
               ],
-              "status": "unbracketed"
+              "status": "interpolated",
+              "control_bytes": 7746102.716635629,
+              "x_rate_delta_pct": 26.540459874734147
             },
             "vmaf": {
               "target": 99.043361,
               "measured_range": [
-                99.764009,
+                97.677199,
                 99.764009
               ],
-              "status": "unbracketed"
+              "status": "interpolated",
+              "control_bytes": 9658688.208985701,
+              "x_rate_delta_pct": 1.4832841470233449
             }
           },
           "control_q_dominating_x": [],
