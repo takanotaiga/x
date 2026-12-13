@@ -52,6 +52,17 @@ them. The objective gate then rejects one and seven more. For example, at
 even though its two equalities force x = (−1, 1) and the optimum is 1.
 Small constraint errors need not imply small objective errors.
 
+## Reduced predictor/corrector snapshot
+
+[The v5 rerun](v5.json) uses the same cases and gates. At 1e-7 / 1e-4,
+it returned 278 / 281 numerically checked solutions, 63 / 62 exact
+rays, 49 / 47 iteration limits and one numerical failure per tolerance.
+Three / four tolerance-level solved results conflicted with exact
+infeasibility, and four / five other solved cases failed the objective
+gate. After all gates, v5 passed **334 of 391** at each tolerance,
+up from 320 and 323 in [v4](v4.json). This deliberately adversarial
+small-instance audit says nothing about speed or larger sparse performance.
+
 ## Checks
 
 Python fractions represent the **actual binary64 inputs and outputs** exactly.

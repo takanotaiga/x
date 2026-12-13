@@ -49,9 +49,12 @@ int main() {
   O(Nw) storage and O(Nw²) factor work for system dimension N and maximum
   profile width w. This is not a general fill-reducing ordering: poorly
   ordered graphs can degenerate to dense storage and cubic work.
-- If classification stalls, a separate relaxed, proximal ADMM iteration uses
-  the full constraint set. Fallback and working-set iterations and numeric
-  factorizations are counted separately in the result.
+- For challenging QPs with up to 1,024 variables a [scaled
+  predictor/corrector](V5.md) eliminates inequality slacks and reuses
+  each factor for two solves. It is attempted first for very tall inputs,
+  otherwise after working-set stalls. An ADMM fallback uses the full
+  constraint set. Native results count working-set, interior-point and
+  ADMM steps plus numerical factorizations.
 
 ## Reading results
 
@@ -83,3 +86,6 @@ independent quality gates, raw-run reproduction commands and observed losses.
 
 The [public Maros–Mészáros comparison](PUBLIC.md) includes all unsuccessful
 cases as well as a separate OSQP termination-interval sweep.
+
+The [v5 solver report](V5.md) records new development-set results and
+remaining losses. These public problems were used during development.

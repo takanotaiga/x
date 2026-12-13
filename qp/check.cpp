@@ -103,6 +103,22 @@ static void examples() {
     s = Solver(rank_three,{}).solve({-3,1},{},{});
     require(s.status == Status::dual_infeasible, "integer descent recovery");
     near(s.certificate,{3,-1});
+    Csr scaled_row{{0,2},{0,1},{1e-12,1e-12}};
+    s = Solver(eye,scaled_row).solve({0,0},{1e-8},{1e-8});
+    require(s.status == Status::solved, "small equality row");
+    near(s.x,{5000,5000},1e-4);
+    Csr many;
+    for (int i = 0; i < 13; ++i) {
+        many.col.insert(many.col.end(),{0,1});
+        many.val.insert(many.val.end(),{1.,i==0 ? 1. : -.5});
+        many.ptr.push_back(static_cast<int>(many.col.size()));
+    }
+    Vec ulo(13,-inf), uhi(13,10.);
+    uhi[0] = 1.;
+    s = Solver(eye,many).solve({-2,-2},ulo,uhi);
+    require(s.status == Status::solved && s.interior > 0, "reduced predictor-corrector");
+    near(s.x,{.5,.5});
+    near({s.y[0]},{1.5});
     Options admm; admm.max_newton = 0;
     s = Solver(h,a,admm).solve({1,1},{1,0,0},{1,.7,.7});
     require(s.status == Status::solved && s.admm > 0, "ADMM fallback");

@@ -70,7 +70,7 @@ struct Options {
 struct Result {
     Status status = Status::limit;
     Vec x, y, certificate;
-    int newton = 0, admm = 0, factorizations = 0;
+    int newton = 0, admm = 0, factorizations = 0, interior = 0;
 };
 
 namespace detail {
@@ -174,7 +174,7 @@ class Solver {
     Options opt;
     int n, m;
     detail::Profile factor;
-    Vec diag, grad, aty, ax;
+    Vec diag, grad, aty, ax, row_scale;
     Ids active, cached, zero_rows;
     bool separable = true, ready = false;
     double accumulation_scale = 0;
@@ -198,7 +198,11 @@ class Solver {
             if (!std::isfinite(z)) return false;
             double w = std::clamp(z+s.y[i],l[i],u[i]);
             if (!std::isfinite(w)) return false;
-            if (std::abs(z-w) > tolerance(std::max(std::abs(z),std::abs(w)))) ok = false;
+            double tol = tolerance(std::max(std::abs(z),std::abs(w)));
+            if (std::abs(z-w) > tol) ok = false;
+            // A tiny constraint row can hide a macroscopic displacement.
+            if (row_scale[i] < 1. && std::abs(z-std::clamp(z,l[i],u[i])) > tol*row_scale[i])
+                ok = false;
             if (s.y[i]) a.add(i,s.y[i],aty);
         }
         for (int j = 0; j < n; ++j) {
@@ -384,6 +388,215 @@ class Solver {
         s.status = optimal(q,l,u,s) ? Status::solved : Status::numerical;
     }
 
+    // Infeasible-start predictor/corrector for difficult small QPs. Reduce
+    // inequality slacks before factorization, instead of materializing a
+    // saddle system with one LDL row per bound. Factor once per pair of
+    // affine/centering solves. Everything below uses local scaled copies.
+    bool reduced(const Vec& q, const Vec& l, const Vec& u, Result& s, double reg) {
+        if (n > 1024) return false;
+        Csr h = p, g = a;
+        Vec cx = q, sx(n,1.), sr(m,1.), nx(n), nr(m);
+        auto power = [](double a) {
+            if (!a) return 1.;
+            return std::scalbn(1.,std::clamp(-std::ilogb(a)/2,-25,25));
+        };
+        // Symmetric, dyadic Ruiz equilibration of the primal/dual blocks.
+        for (int it = 0; it < 6; ++it) {
+            std::fill(nx.begin(),nx.end(),0.);
+            std::fill(nr.begin(),nr.end(),0.);
+            for (int i = 0; i < n; ++i)
+                for (int k = h.ptr[i]; k < h.ptr[i+1]; ++k) {
+                    double v = std::abs(h.val[k]);
+                    nx[i] = std::max(nx[i],v);
+                    nx[h.col[k]] = std::max(nx[h.col[k]],v);
+                }
+            for (int i = 0; i < m; ++i)
+                for (int k = g.ptr[i]; k < g.ptr[i+1]; ++k) {
+                    double v = std::abs(g.val[k]);
+                    nr[i] = std::max(nr[i],v);
+                    nx[g.col[k]] = std::max(nx[g.col[k]],v);
+                }
+            for (int j = 0; j < n; ++j) sx[j] *= (nx[j] = power(nx[j]));
+            for (int i = 0; i < m; ++i) sr[i] *= (nr[i] = power(nr[i]));
+            for (int i = 0; i < n; ++i)
+                for (int k = h.ptr[i]; k < h.ptr[i+1]; ++k)
+                    h.val[k] *= nx[i]*nx[h.col[k]];
+            for (int i = 0; i < m; ++i)
+                for (int k = g.ptr[i]; k < g.ptr[i+1]; ++k)
+                    g.val[k] *= nr[i]*nx[g.col[k]];
+        }
+        for (int j = 0; j < n; ++j) cx[j] *= sx[j];
+        double cost = std::min(1.,power(detail::norm(cx)));
+        for (double& t : cx) t *= cost;
+        for (double& t : h.val) t *= cost;
+        Csr e, base;
+        Ids eq, row, first(n);
+        Vec sign, bound, b;
+        std::iota(first.begin(),first.end(),0);
+        for (int j = 0; j < n; ++j)
+            if (h.ptr[j] < h.ptr[j+1]) first[j] = h.col[h.ptr[j]];
+        for (int i = 0; i < m; ++i) {
+            if (l[i] == u[i]) {
+                eq.push_back(i);
+                b.push_back(l[i]*sr[i]);
+                for (int k = g.ptr[i]; k < g.ptr[i+1]; ++k) {
+                    e.col.push_back(g.col[k]); e.val.push_back(g.val[k]);
+                }
+                e.ptr.push_back(static_cast<int>(e.col.size()));
+            } else {
+                if (std::isfinite(u[i])) { row.push_back(i); sign.push_back(1.); bound.push_back(u[i]*sr[i]); }
+                if (std::isfinite(l[i])) { row.push_back(i); sign.push_back(-1.); bound.push_back(-l[i]*sr[i]); }
+                for (int k = g.ptr[i]; k < g.ptr[i+1]; ++k) {
+                    int j = g.col[k];
+                    first[j] = std::min(first[j],g.col[g.ptr[i]]);
+                }
+            }
+        }
+        const int ne = e.rows(), ni = static_cast<int>(row.size());
+        if (!std::isfinite(detail::norm(bound)) || !std::isfinite(detail::norm(b))) return false;
+        Ids all(ne,1);
+        Vec neg(ne,reg);
+        if (!ni) {
+            // Singular or badly scaled equality-only system: no barrier.
+            ready = false;
+            ++s.factorizations;
+            if (!factor.build(h,e,all,reg,neg,opt.max_profile)) return false;
+            Vec x(n), y(ne);
+            for (int it = 0; it < 8; ++it) {
+                for (int j = 0; j < n; ++j) x[j] = -cx[j]+reg*x[j];
+                for (int i = 0; i < ne; ++i) y[i] = b[i]-reg*y[i];
+                factor.solve(x,y);
+                for (int j = 0; j < n; ++j) s.x[j] = x[j]*sx[j];
+                std::fill(s.y.begin(),s.y.end(),0.);
+                for (int i = 0; i < ne; ++i) s.y[eq[i]] = y[i]*sr[eq[i]]/cost;
+                if (optimal(q,l,u,s)) { s.status = Status::solved; return true; }
+            }
+            return false;
+        }
+        for (int i = 0; i < n; ++i) {
+            for (int j = first[i]; j <= i; ++j) {
+                base.col.push_back(j);
+                base.val.push_back(0.);
+            }
+            base.ptr.push_back(static_cast<int>(base.val.size()));
+            if (base.val.size() > std::min<size_t>(opt.max_profile,180000)) return false;
+            for (int k = h.ptr[i]; k < h.ptr[i+1]; ++k)
+                base.val[base.ptr[i]+h.col[k]-first[i]] = h.val[k];
+        }
+        Csr system = base;
+        Vec x(n), y(ne), z(ni,1.), slack(ni), rd(n), rp(ni), re(ne), d(ni);
+        Vec dx(n), dy(ne), dz(ni), ds(ni), cross(ni);
+        std::fill(slack.begin(),slack.end(),1.);
+        auto step = [](const Vec& x, const Vec& dx) {
+            double t = 1.;
+            for (size_t k = 0; k < x.size(); ++k)
+                if (dx[k] < 0.) t = std::min(t,-x[k]/dx[k]);
+            return t;
+        };
+        auto direction = [&](double center) {
+            for (int j = 0; j < n; ++j) dx[j] = -rd[j];
+            for (int j = 0; j < ne; ++j) dy[j] = -re[j];
+            for (int r = 0; r < ni; ++r) {
+                double rc = slack[r]*z[r] + cross[r] - center;
+                dz[r] = (z[r]*rp[r]-rc)/(slack[r]+reg*z[r]);
+                g.add(row[r],-sign[r]*dz[r],dx);
+            }
+            factor.solve(dx,dy);
+            for (int r = 0; r < ni; ++r) {
+                double gd = sign[r]*g.dot(row[r],dx);
+                dz[r] += d[r]*gd;
+                ds[r] = -rp[r]-gd+reg*dz[r];
+            }
+            return std::isfinite(detail::norm(dx)) && std::isfinite(detail::norm(dy)) &&
+                   std::isfinite(detail::norm(ds)) && std::isfinite(detail::norm(dz));
+        };
+        ready = false;
+        for (int it = 0; it < 60; ++it) {
+            ++s.interior;
+            h.symmetric_product(x,rd);
+            for (int j = 0; j < n; ++j) rd[j] += cx[j];
+            for (int j = 0; j < ne; ++j) {
+                re[j] = e.dot(j,x)-b[j];
+                e.add(j,y[j],rd);
+            }
+            double mu = 0.;
+            for (int r = 0; r < ni; ++r) {
+                int i = row[r];
+                rp[r] = sign[r]*g.dot(i,x)+slack[r]-bound[r];
+                g.add(i,sign[r]*z[r],rd);
+                mu += z[r]*slack[r];
+                d[r] = z[r]/(slack[r]+reg*z[r]);
+            }
+            if (it > 0) {
+                for (int j = 0; j < n; ++j) s.x[j] = x[j]*sx[j];
+                std::fill(s.y.begin(),s.y.end(),0.);
+                for (int j = 0; j < ne; ++j) s.y[eq[j]] = y[j]*sr[eq[j]]/cost;
+                for (int j = 0; j < ni; ++j) s.y[row[j]] += sign[j]*z[j]*sr[row[j]]/cost;
+                if (optimal(q,l,u,s)) { s.status = Status::solved; return true; }
+            }
+            mu /= ni;
+            if (!(mu > 0) || !std::isfinite(mu)) return false;
+            system.val = base.val;
+            for (int r = 0; r < ni; ++r) {
+                int i = row[r];
+                for (int k = g.ptr[i]; k < g.ptr[i+1]; ++k) {
+                    int j = g.col[k];
+                    int offset = base.ptr[j]-first[j];
+                    double f = d[r]*g.val[k];
+                    for (int v = g.ptr[i]; v <= k; ++v)
+                        system.val[offset+g.col[v]] += f*g.val[v];
+                }
+            }
+            ++s.factorizations;
+            if (!factor.build(system,e,all,reg,neg,opt.max_profile)) return false;
+            if (!it) {
+                // Start from a constrained least-squares projection. Shift
+                // both slack and dual residuals into the positive orthant.
+                for (int j = 0; j < n; ++j) x[j] = -cx[j];
+                for (int r = 0; r < ni; ++r)
+                    g.add(row[r],sign[r]*d[r]*bound[r],x);
+                y = b;
+                factor.solve(x,y);
+                for (int r = 0; r < ni; ++r) {
+                    slack[r] = bound[r]-sign[r]*g.dot(row[r],x);
+                    z[r] = -slack[r];
+                }
+                auto shift = [](Vec& v) {
+                    double t = *std::min_element(v.begin(),v.end());
+                    if (t < 1.) for (double& w : v) w += 1.-t;
+                };
+                shift(z); shift(slack);
+                continue;
+            }
+            std::fill(cross.begin(),cross.end(),0.);
+            if (!direction(0)) return false;
+            double ap = step(slack,ds), ad = step(z,dz), affine = 0.;
+            for (int j = 0; j < ni; ++j) {
+                affine += (slack[j]+ap*ds[j])*(z[j]+ad*dz[j]);
+                cross[j] = ds[j]*dz[j];
+            }
+            double ratio = std::clamp(affine/(ni*mu),0.,1.);
+            if (!direction(mu*ratio*ratio*ratio)) return false;
+            ap = .9995*step(slack,ds);
+            ad = .9995*step(z,dz);
+            for (int j = 0; j < n; ++j) x[j] += ap*dx[j];
+            for (int j = 0; j < ne; ++j) y[j] += ad*dy[j];
+            for (int j = 0; j < ni; ++j) {
+                slack[j] += ap*ds[j];
+                z[j] += ad*dz[j];
+            }
+        }
+        return false;
+    }
+
+    bool interior(const Vec& q, const Vec& l, const Vec& u, Result& s) {
+        if (reduced(q,l,u,s,1e-9)) return true;
+        // A stalled early factorization can benefit from a larger pivot shift.
+        if (s.interior > 0 && s.interior < 30 && !factor.overflow)
+            return reduced(q,l,u,s,1e-7);
+        return false;
+    }
+
     // Fallback uses all rows. Only report infeasibility with a checked ray.
     void fallback(const Vec& q, const Vec& l, const Vec& u, Result& s) {
         const double sigma = 1e-6;
@@ -456,11 +669,12 @@ public:
             if (p.col[k] != j) separable = false;
             else diag[j] = p.val[k];
         }
+        row_scale.resize(m);
         for (int i = 0; i < m; ++i) {
             if (a.ptr[i+1]-a.ptr[i] > 1) separable = false;
-            int k = a.ptr[i];
-            while (k < a.ptr[i+1] && !a.val[k]) ++k;
-            if (k == a.ptr[i+1]) zero_rows.push_back(i);
+            for (int k = a.ptr[i]; k < a.ptr[i+1]; ++k)
+                row_scale[i] = std::max(row_scale[i],std::abs(a.val[k]));
+            if (!row_scale[i]) zero_rows.push_back(i);
         }
         grad.resize(n); aty.resize(n); ax.resize(m);
         active.assign(m,0);
@@ -488,6 +702,7 @@ public:
                      (active[i] == -1 && l[i] == -inf)) active[i] = 0;
         }
         constexpr double delta = 1e-7;
+        if (opt.max_newton && m > 4LL*n && interior(q,l,u,s)) return s;
         int unchanged = 0;
         for (int step = 1; step <= opt.max_newton; ++step) {
             s.newton = step;
@@ -509,6 +724,7 @@ public:
             unchanged = active == cached ? unchanged+1 : 0;
             if (unchanged >= 3) break;
         }
+        if (opt.max_newton && m <= 4LL*n && interior(q,l,u,s)) return s;
         fallback(q,l,u,s);
         return s;
     }
