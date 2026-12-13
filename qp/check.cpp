@@ -768,7 +768,78 @@ static void projected_intervals() {
     step(1,true);
 }
 
+// Cold splitting is opt-in. Cover a genuinely singular dense Gram
+// matrix, nonlocal storage of a narrow ring, and a rejected trial.
+static void split_cold() {
+    Options o;
+    require(!o.accelerate_cold,"cold acceleration is optional");
+    o.accelerate_cold=true;
+    {
+        constexpr int n=64;
+        Csr p,a;
+        for (int i=0; i<n; ++i) {
+            for (int j=0; j<=i; ++j) {
+                p.col.push_back(j);
+                p.val.push_back(1./n);
+            }
+            for (int j=0; j<n; ++j) {
+                a.col.push_back(j);
+                a.val.push_back(1./512+(i==j));
+            }
+            p.ptr.push_back(int(p.col.size()));
+            a.ptr.push_back(int(a.col.size()));
+        }
+        Solver f(p,a,o);
+        auto r=f.solve(Vec(n,-1.),Vec(n,-1.),Vec(n,.5625));
+        require(r.status==Status::solved && r.split_solved && r.split_steps>1,
+                "singular dense split");
+        near(r.x,Vec(n,.5));
+        near(r.y,Vec(n,4./9));
+        auto next=f.solve(Vec(n,-1.),Vec(n,-1.),Vec(n,.5625));
+        require(!next.split_steps && !next.split_solved,"only on first solve");
+        Vec q(n,-1.),l(n,-1.),u(n,.5625);
+        l[0]=u[0]=0.;
+        require(!Solver(p,a,o).solve(q,l,u).split_steps,"equalities bypass split");
+        l[0]=-inf;
+        require(!Solver(p,a,o).solve(q,l,u).split_steps,"one sided bypass split");
+    }
+    {
+        constexpr int n=96;
+        Csr p,a;
+        for (int i=0; i<n; ++i) {
+            int left=(i+n-37)%n,right=(i+37)%n;
+            for (int j=0; j<n; ++j) {
+                if (j<=i && (j==i || j==left || j==right)) {
+                    p.col.push_back(j);
+                    p.val.push_back(j==i ? 2. : -.25);
+                }
+                if (j==i || j==left) {
+                    a.col.push_back(j);
+                    a.val.push_back(j==i ? 1. : -.25);
+                }
+            }
+            p.ptr.push_back(int(p.col.size()));
+            a.ptr.push_back(int(a.col.size()));
+        }
+        Vec q(n,-1.),lo(n,-1.),hi(n,.075);
+        auto r=Solver(p,a,o).solve(q,lo,hi);
+        require(r.status==Status::solved && r.split_solved,"reordered sparse split");
+        near(r.x,Vec(n,.1));
+        near(r.y,Vec(n,.85/.75));
+        o.max_admm=1;
+        auto rejected=Solver(p,a,o).solve(q,lo,hi);
+        o.accelerate_cold=false;
+        auto reset=Solver(p,a,o).solve(q,lo,hi);
+        require(!rejected.split_solved && rejected.split_steps==1 &&
+                rejected.factorizations==reset.factorizations+1,
+                "rejected work retained");
+        require(reset.status==Status::solved && rejected.status==reset.status &&
+                rejected.x==reset.x && rejected.y==reset.y,"cold fallback unchanged");
+    }
+}
+
 int main() {
+    split_cold();
     projected_intervals();
     prediction();
     signed_pins();

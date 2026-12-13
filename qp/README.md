@@ -65,6 +65,9 @@ int main() {
 - [Revision 15](V15.md) offers an optional continuation after sparse
   interval barrier solves. Set `Options::project_updates` to true to
   try signed face corrections on a nearby update. It is off by default.
+- [Revision 16](V16.md) can eliminate interval multipliers before a
+  bounded accelerated cold solve. Set `Options::accelerate_cold` to true
+  to try it on the first solve. The default is off.
 - General QPs use simultaneous working-set updates. A proximal regularization
   on both blocks of the saddle system permits dependent constraints; the
   residual is checked against the original, unregularized problem. The LDLᵀ
@@ -156,6 +159,10 @@ updates and entire sequences, including regressions and failed controls.
 [Revision 15](V15.md) measures the optional correction on new coupled
 interval sequences, including failed attempts, unchanged default output
 and whole-sequence wall times. Cold solves often lose to external controls.
+
+[Revision 16](V16.md) compares cold solves from the same unconverted
+inputs, including genuinely singular dense quadratics. It separates
+the new route's gains, bypasses and losses to stronger external controls.
 
 See [Maros–Mészáros](holdout/RESULTS-v7.md), [ordered OQP](oqp/RESULTS-v8.md)
 and [QPLIB](fresh/RESULTS-v9.md) for independent public comparisons,

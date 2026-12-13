@@ -71,6 +71,7 @@ struct Options {
     int max_admm = 4000, max_newton = 12;
     size_t max_profile = 24u * 1024u * 1024u; // doubles
     bool project_updates = false; // opt-in sparse working-set continuation
+    bool accelerate_cold=false;
 };
 struct Result {
     Status status = Status::limit;
@@ -81,6 +82,8 @@ struct Result {
     int band_iterations = 0; // subset of the interior iterations
     int projected_steps = 0;
     bool projected_solved = false;
+    int split_steps=0,split_resets=0;
+    bool split_solved=false;
 };
 
 namespace detail {
@@ -1226,6 +1229,224 @@ class Solver {
             return true;
         }
     } dense;
+
+    // Cold interval splitting. Eliminate the multipliers once, then
+    // extrapolate the residual of the fixed-point map in row space.
+    bool first_call=true;
+    bool splitting(const Vec& q,const Vec& l,const Vec& u,Result& s) {
+        if (n<48 || n>8192 || m<n/2 || m>4*n || diagonal ||
+            a.val.size()>300000 || p.val.size()>300000) return false;
+        bool wide=p.val.size()>=size_t(n)*n/4 || a.val.size()>=size_t(n)*m/3;
+        if (wide && n>384) return false;
+        if (!wide && (a.val.size()>16*size_t(n) || p.val.size()>16*size_t(n))) return false;
+        size_t terms=0;
+        Vec rho(m);
+        for (int i=0; i<m; ++i) {
+            if (!std::isfinite(l[i]) || !std::isfinite(u[i]) || l[i]==u[i]) return false;
+            int count=a.ptr[i+1]-a.ptr[i];
+            if (!count || (!wide && count>12)) return false;
+            terms+=size_t(count)*(count+1)/2;
+            if (terms>24000000) return false;
+            double d=0.;
+            for (int k=a.ptr[i]; k<a.ptr[i+1]; ++k) d+=a.val[k]*a.val[k];
+            if (!(d>=1e-12 && d<=1e12)) return false;
+            rho[i]=1./d;
+        }
+        Ids pos(n);
+        std::iota(pos.begin(),pos.end(),0);
+        auto bandwidth=[&]() {
+            int w=0;
+            for (const Csr* mat : {&p,&a}) {
+                for (int j=0; j<mat->rows(); ++j) {
+                    int lo=n,hi=-1;
+                    for (int k=mat->ptr[j]; k<mat->ptr[j+1]; ++k) {
+                        int t=pos[mat->col[k]]; lo=std::min(lo,t); hi=std::max(hi,t);
+                    }
+                    if (mat==&p) { lo=std::min(lo,pos[j]); hi=std::max(hi,pos[j]); }
+                    w=std::max(w,hi-lo);
+                }
+            }
+            return w;
+        };
+        int w=wide ? n-1 : bandwidth();
+        if (!wide && w>24) {
+            // BFS on the variable/constraint graph. Visit one incidence
+            // list per row; never expand all pairs in a wide row.
+            Ids head(n,-1),next,endpoint,queue;
+            auto link=[&](int i,int j) {
+                next.push_back(head[i]); endpoint.push_back(j); head[i]=int(next.size())-1;
+            };
+            for (int i=0; i<n; ++i)
+                for (int k=p.ptr[i]; k<p.ptr[i+1]; ++k) if (p.col[k]!=i) {
+                    link(i,p.col[k]); link(p.col[k],i);
+                }
+            for (int i=0; i<m; ++i)
+                for (int k=a.ptr[i]; k<a.ptr[i+1]; ++k) link(a.col[k],n+i);
+            auto order=[&](int first) {
+                Ids seen(m);
+                queue.clear();
+                pos.assign(n,-1);
+                auto add=[&](int i) {
+                    if (pos[i]<0) { pos[i]=int(queue.size()); queue.push_back(i); }
+                };
+                size_t tail=0;
+                for (int j=-1; j<n; ++j) {
+                    add(j==-1 ? first : j);
+                    while (tail<queue.size()) {
+                        int i=queue[tail++];
+                        for (int t=head[i]; t>=0; t=next[t]) {
+                            int k=endpoint[t];
+                            if (k<n) { add(k); continue; }
+                            k-=n;
+                            if (seen[k]) continue;
+                            seen[k]=1;
+                            for (int v=a.ptr[k]; v<a.ptr[k+1]; ++v) add(a.col[v]);
+                        }
+                    }
+                }
+            };
+            order(0);
+            order(queue.back());
+            w=bandwidth();
+            if (w>64) {
+                if (n>192) return false;
+                wide=true; w=n-1; std::iota(pos.begin(),pos.end(),0);
+            }
+        }
+        const int stride=w+1;
+        size_t entries=size_t(n)*stride;
+        if (entries>opt.max_profile || entries>1200000) return false;
+        Vec h(entries),rows(wide ? size_t(m)*n : 0);
+        auto at=[&](int i,int j)->double& {
+            if (i>j) std::swap(i,j);
+            return h[i*stride+(wide ? j : j-i)];
+        };
+        for (int i=0; i<n; ++i) {
+            at(pos[i],pos[i])=1e-10;
+            for (int k=p.ptr[i]; k<p.ptr[i+1]; ++k) at(pos[i],pos[p.col[k]])+=p.val[k];
+        }
+        for (int i=0; i<m; ++i) {
+            if (wide) {
+                double* row=rows.data()+i*n;
+                for (int k=a.ptr[i]; k<a.ptr[i+1]; ++k) row[a.col[k]]=a.val[k];
+                for (int j=0; j<n; ++j) if (row[j]) {
+                    double f=rho[i]*row[j];
+                    double* d=h.data()+j*n;
+                    for (int k=j; k<n; ++k) d[k]+=f*row[k];
+                }
+            } else {
+                for (int k=a.ptr[i]; k<a.ptr[i+1]; ++k) {
+                    double d=a.val[k]*rho[i];
+                    for (int j=a.ptr[i]; j<=k; ++j)
+                        at(pos[a.col[k]],pos[a.col[j]])+=d*a.val[j];
+                }
+            }
+        }
+        ++s.factorizations;
+        if (wide) {
+            if (!Dense::factor(h,n)) return false;
+        } else for (int j=0; j<n; ++j) {
+            double* d=h.data()+j*stride;
+            if (!(d[0]>0.) || !std::isfinite(d[0])) return false;
+            d[0]=1./std::sqrt(d[0]);
+            int len=std::min(n-j,stride);
+            for (int k=1; k<len; ++k) d[k]*=d[0];
+            for (int k=1; k<len; ++k) {
+                double* r=d+k*stride;
+                for (int i=k; i<len; ++i) r[i-k]-=d[i]*d[k];
+            }
+        }
+        auto inverse=[&](Vec& r) {
+            if (wide) {
+                Dense::forward(h,r.data(),n);
+                Dense::backward(h,r,n);
+                return;
+            }
+            for (int j=0; j<n; ++j) {
+                const double* d=h.data()+j*stride;
+                double t=r[j]*=d[0];
+                for (int i=1; i<std::min(n-j,stride); ++i) r[j+i]-=d[i]*t;
+            }
+            for (int j=n-1; j>=0; --j) {
+                const double* d=h.data()+j*stride;
+                double t=r[j];
+                for (int i=1; i<std::min(n-j,stride); ++i) t-=d[i]*r[j+i];
+                r[j]=t*d[0];
+            }
+        };
+        constexpr int depth=6;
+        Vec t(m),z(m),rhs(n),res(m),pic(m),prev_r(m),prev_pic(m);
+        Vec basis(m*depth),image(m*depth);
+        auto dot=[&](const double* x,const double* y){return Dense::inner(x,y,m);};
+        int rank=0;
+        double anchor=inf;
+        for (int step=0; step<std::min(opt.max_admm,240); ++step) {
+            ++s.split_steps;
+            for (int j=0; j<n; ++j) rhs[pos[j]]=-q[j];
+            for (int i=0; i<m; ++i) {
+                z[i]=std::clamp(t[i],l[i],u[i]);
+                double f=rho[i]*(2*z[i]-t[i]);
+                if (wide) {
+                    const double* row=rows.data()+i*n;
+                    for (int j=0; j<n; ++j) rhs[j]+=row[j]*f;
+                } else {
+                    for (int k=a.ptr[i]; k<a.ptr[i+1]; ++k)
+                        rhs[pos[a.col[k]]]+=a.val[k]*f;
+                }
+            }
+            inverse(rhs);
+            for (int j=0; j<n; ++j) s.x[j]=rhs[pos[j]];
+            double error=0.;
+            for (int i=0; i<m; ++i) {
+                double ax=wide ? Dense::inner(rows.data()+i*n,rhs.data(),n) : a.dot(i,s.x);
+                res[i]=ax-z[i];
+                pic[i]=t[i]+1.6*res[i];
+                error+=res[i]*res[i];
+            }
+            if (!std::isfinite(error)) return false;
+            if (error<=opt.abs_tol*opt.abs_tol*.01) {
+                for (int i=0; i<m; ++i) s.y[i]=rho[i]*(t[i]-z[i]);
+                if (optimal(q,l,u,s)) {
+                    s.status=Status::solved; s.split_solved=true;
+                    return true;
+                }
+            }
+            if (error>anchor*2.25) {
+                t=prev_pic;
+                rank=0;
+                anchor=inf;
+                ++s.split_resets;
+                continue;
+            }
+            if (rank==depth) rank=0;
+            if (anchor!=inf) {
+                double* v=basis.data()+rank*m;
+                double* y=image.data()+rank*m;
+                for (int i=0; i<m; ++i) { v[i]=res[i]-prev_r[i]; y[i]=pic[i]-prev_pic[i]; }
+                for (int j=0; j<rank; ++j) {
+                    const double* b=basis.data()+j*m;
+                    const double* d=image.data()+j*m;
+                    double alpha=dot(v,b);
+                    for (int i=0; i<m; ++i) { v[i]-=alpha*b[i]; y[i]-=alpha*d[i]; }
+                }
+                double vv=dot(v,v),yy=dot(y,y);
+                if (vv>1e-12*anchor && yy<1e8*vv) {
+                    double beta=1./std::sqrt(vv);
+                    for (int i=0; i<m; ++i) { v[i]*=beta; y[i]*=beta; }
+                    ++rank;
+                }
+            }
+            t=pic;
+            for (int j=0; j<rank; ++j) {
+                const double* b=basis.data()+j*m;
+                const double* d=image.data()+j*m;
+                double alpha=dot(res.data(),b);
+                for (int i=0; i<m; ++i) t[i]-=alpha*d[i];
+            }
+            anchor=error; prev_r.swap(res); prev_pic.swap(pic);
+        }
+        return false;
+    }
 
     // Dense SPD model with enough signed singleton rows to expose a
     // much smaller free subproblem. The projected sweeps predict a face;
@@ -2454,6 +2675,7 @@ private:
         Result s;
         s.x.resize(n); s.y.resize(m);
         reuse=history && nearby(q,l,u);
+        const bool cold=first_call; first_call=false;
         const bool continue_local=local_history && reuse;
         history=local_history=false;
         for (int i : zero_rows) if (l[i] > 0 || u[i] < 0) {
@@ -2524,6 +2746,10 @@ private:
             for (int i = 0; i < n; ++i) s.x[i] = -q[i]/diag[i];
             if (optimal(q,l,u,s)) { s.status = Status::solved; return s; }
             std::fill(s.x.begin(),s.x.end(),0.);
+        }
+        if (cold && opt.accelerate_cold && opt.max_newton) {
+            if (splitting(q,l,u,s)) return s;
+            s.x.assign(n,0.); s.y.assign(m,0.);
         }
         if (!tau.empty() && opt.max_newton) {
             if (general(q,l,u,s)) { remember(q,l,u,s); return s; }

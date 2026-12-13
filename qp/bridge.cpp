@@ -21,8 +21,11 @@ extern "C" int xqp_pin_route() noexcept { return last_route; }
 
 // Optional diagnostic for the multi-row sequence benchmark.
 // Outside the timed region; supports the unmodified v14 header too.
-static thread_local int work[6];
+static thread_local int work[9];
 template<class T> static void record(const T& s) {
+    if constexpr (requires { s.split_steps; s.split_solved; s.split_resets; }) {
+        work[6]=s.split_steps; work[7]=int(s.split_solved); work[8]=s.split_resets;
+    } else work[6]=work[7]=work[8]=0;
     work[0]=s.interior; work[1]=s.sweeps;
     work[2]=s.krylov; work[3]=s.band_iterations;
     if constexpr (requires { s.projected_steps; s.projected_solved; }) {
@@ -30,7 +33,7 @@ template<class T> static void record(const T& s) {
         work[5]=int(s.projected_solved);
     } else work[4]=work[5]=0;
 }
-extern "C" int xqp_diagnostic(int i) noexcept { return i>=0 && i<6 ? work[i] : -1; }
+extern "C" int xqp_diagnostic(int i) noexcept { return i>=0 && i<9 ? work[i] : -1; }
 
 struct Matrix {
     int rows;
@@ -47,6 +50,9 @@ extern "C" void* xqp_create(Matrix p, Matrix a, double tol, double* secs) noexce
         xqp::Options opt;
 #ifdef XQP_PROJECT_UPDATES
         opt.project_updates = true;
+#endif
+#ifdef XQP_ACCELERATE_COLD
+        opt.accelerate_cold=true;
 #endif
         opt.abs_tol = opt.rel_tol = tol;
         auto* solver = new xqp::Solver(p.copy(),a.copy(),opt);
