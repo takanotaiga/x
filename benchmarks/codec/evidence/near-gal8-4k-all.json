@@ -1,0 +1,694 @@
+{
+  "config": {
+    "source": {
+      "source_sha256": "2f2dadc34dd92d66dfad60d207edbb9f2924fa2002c5cd400fa7e644d9bcb2fd",
+      "stream": {
+        "codec_name": "h264",
+        "width": 3840,
+        "height": 2160,
+        "pix_fmt": "yuv420p",
+        "color_range": "tv",
+        "color_space": "bt709",
+        "r_frame_rate": "30/1",
+        "avg_frame_rate": "30/1",
+        "time_base": "1/90000",
+        "nb_frames": "104"
+      },
+      "width": 3840,
+      "height": 2160,
+      "frames": 104,
+      "fps": "30/1",
+      "filter": "format=yuv420p",
+      "native_full_clip": true,
+      "first_timestamp": 0,
+      "pts_step": 3000,
+      "ffmpeg": "ffmpeg version 7.1.6-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers",
+      "raw_sha256": "467d93f5dee7835995e4cb187fa08aa4eef907665f3f4aad1f5aa94cdcd4d4d1"
+    },
+    "profile": "slow",
+    "presets": [
+      "slow",
+      3
+    ],
+    "vmaf_model": "vmaf_4k_v0.6.1",
+    "vmaf_sha256": "55e2eeff3ecefe8585467afc215d25ab27dcba109bc03f65e71a77ea4e634cdd",
+    "x_mode": "encode-near-mix",
+    "x_version": 8,
+    "single_thread": true
+  },
+  "points": [
+    {
+      "encoder": "x",
+      "q": 1,
+      "bytes": 125157142,
+      "encoded_sha256": "f0555ff5e98a691051ea94a639a56e50f2b673007d212a69d22412dca37b8f66",
+      "decoded_sha256": "fd27dab60a719cba0da2240bfec1536c4fe63509d4546df83f46f9a0e8fe26d3",
+      "encode_s": 349.549146,
+      "decode_s": 199.611733,
+      "psnr_y": 56.7031,
+      "psnr": 57.724866,
+      "ssim_y": 0.999276,
+      "ssim": 0.99929,
+      "vmaf": 100.0,
+      "peak_absolute_sample_error": 1,
+      "frame_audit": [
+        {
+          "frame": 0,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 1,
+          "sse": 3105834,
+          "peak": 1,
+          "PSNR": 54.157783555146025
+        },
+        {
+          "frame": 2,
+          "sse": 3351308,
+          "peak": 1,
+          "PSNR": 53.82742252192414
+        },
+        {
+          "frame": 3,
+          "sse": 3139365,
+          "peak": 1,
+          "PSNR": 54.11114783319432
+        },
+        {
+          "frame": 4,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 5,
+          "sse": 2776439,
+          "peak": 1,
+          "PSNR": 54.64468459234194
+        },
+        {
+          "frame": 6,
+          "sse": 3004011,
+          "peak": 1,
+          "PSNR": 54.30255076820124
+        },
+        {
+          "frame": 7,
+          "sse": 3378328,
+          "peak": 1,
+          "PSNR": 53.792547827485926
+        },
+        {
+          "frame": 8,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 9,
+          "sse": 2737531,
+          "peak": 1,
+          "PSNR": 54.70597549583756
+        },
+        {
+          "frame": 10,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 11,
+          "sse": 2472690,
+          "peak": 1,
+          "PSNR": 55.14786922966064
+        },
+        {
+          "frame": 12,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 13,
+          "sse": 2749023,
+          "peak": 1,
+          "PSNR": 54.68778222011353
+        },
+        {
+          "frame": 14,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 15,
+          "sse": 2455197,
+          "peak": 1,
+          "PSNR": 55.17870250681468
+        },
+        {
+          "frame": 16,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 17,
+          "sse": 2624796,
+          "peak": 1,
+          "PSNR": 54.88861039897059
+        },
+        {
+          "frame": 18,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 19,
+          "sse": 2345627,
+          "peak": 1,
+          "PSNR": 55.37697643383338
+        },
+        {
+          "frame": 20,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 21,
+          "sse": 2515062,
+          "peak": 1,
+          "PSNR": 55.074078999165124
+        },
+        {
+          "frame": 22,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 23,
+          "sse": 2277370,
+          "peak": 1,
+          "PSNR": 55.505230000907744
+        },
+        {
+          "frame": 24,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 25,
+          "sse": 2629677,
+          "peak": 1,
+          "PSNR": 54.88054187534932
+        },
+        {
+          "frame": 26,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 27,
+          "sse": 2298015,
+          "peak": 1,
+          "PSNR": 55.466037362786615
+        },
+        {
+          "frame": 28,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 29,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 30,
+          "sse": 1550516,
+          "peak": 1,
+          "PSNR": 57.17480343297694
+        },
+        {
+          "frame": 31,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 32,
+          "sse": 2145048,
+          "peak": 1,
+          "PSNR": 55.7651958055213
+        },
+        {
+          "frame": 33,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 34,
+          "sse": 2530272,
+          "peak": 1,
+          "PSNR": 55.04789385827672
+        },
+        {
+          "frame": 35,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 36,
+          "sse": 2336910,
+          "peak": 1,
+          "PSNR": 55.39314608448208
+        },
+        {
+          "frame": 37,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 38,
+          "sse": 2598272,
+          "peak": 1,
+          "PSNR": 54.93271982224773
+        },
+        {
+          "frame": 39,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 40,
+          "sse": 2341341,
+          "peak": 1,
+          "PSNR": 55.38491925174158
+        },
+        {
+          "frame": 41,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 42,
+          "sse": 2659678,
+          "peak": 1,
+          "PSNR": 54.83127534483177
+        },
+        {
+          "frame": 43,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 44,
+          "sse": 2464942,
+          "peak": 1,
+          "PSNR": 55.161498906427184
+        },
+        {
+          "frame": 45,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 46,
+          "sse": 2764521,
+          "peak": 1,
+          "PSNR": 54.663367021441545
+        },
+        {
+          "frame": 47,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 48,
+          "sse": 2554090,
+          "peak": 1,
+          "PSNR": 55.007203987500894
+        },
+        {
+          "frame": 49,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 50,
+          "sse": 2724881,
+          "peak": 1,
+          "PSNR": 54.72609054764008
+        },
+        {
+          "frame": 51,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 52,
+          "sse": 2684265,
+          "peak": 1,
+          "PSNR": 54.79131206763068
+        },
+        {
+          "frame": 53,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 54,
+          "sse": 2724294,
+          "peak": 1,
+          "PSNR": 54.72702621537643
+        },
+        {
+          "frame": 55,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 56,
+          "sse": 2788572,
+          "peak": 1,
+          "PSNR": 54.62574733130875
+        },
+        {
+          "frame": 57,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 58,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 59,
+          "sse": 2549934,
+          "peak": 1,
+          "PSNR": 55.01427655716627
+        },
+        {
+          "frame": 60,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 61,
+          "sse": 2574303,
+          "peak": 1,
+          "PSNR": 54.97296932639244
+        },
+        {
+          "frame": 62,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 63,
+          "sse": 2845553,
+          "peak": 1,
+          "PSNR": 54.53789916447215
+        },
+        {
+          "frame": 64,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 65,
+          "sse": 2603288,
+          "peak": 1,
+          "PSNR": 54.924343789686404
+        },
+        {
+          "frame": 66,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 67,
+          "sse": 2904745,
+          "peak": 1,
+          "PSNR": 54.448485826240535
+        },
+        {
+          "frame": 68,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 69,
+          "sse": 2761896,
+          "peak": 1,
+          "PSNR": 54.667492743770254
+        },
+        {
+          "frame": 70,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 71,
+          "sse": 2845308,
+          "peak": 1,
+          "PSNR": 54.53827310489393
+        },
+        {
+          "frame": 72,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 73,
+          "sse": 2720843,
+          "peak": 1,
+          "PSNR": 54.73253112905525
+        },
+        {
+          "frame": 74,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 75,
+          "sse": 2926486,
+          "peak": 1,
+          "PSNR": 54.41610144605826
+        },
+        {
+          "frame": 76,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 77,
+          "sse": 2878652,
+          "peak": 1,
+          "PSNR": 54.487674292144234
+        },
+        {
+          "frame": 78,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 79,
+          "sse": 3046100,
+          "peak": 1,
+          "PSNR": 54.2421243881389
+        },
+        {
+          "frame": 80,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 81,
+          "sse": 3095991,
+          "peak": 1,
+          "PSNR": 54.171569059169926
+        },
+        {
+          "frame": 82,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 83,
+          "sse": 3427960,
+          "peak": 1,
+          "PSNR": 53.72920849834017
+        },
+        {
+          "frame": 84,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 85,
+          "sse": 3173987,
+          "peak": 1,
+          "PSNR": 54.06351451800737
+        },
+        {
+          "frame": 86,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 87,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 88,
+          "sse": 2912774,
+          "peak": 1,
+          "PSNR": 54.436498060977804
+        },
+        {
+          "frame": 89,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 90,
+          "sse": 2913766,
+          "peak": 1,
+          "PSNR": 54.43501924119724
+        },
+        {
+          "frame": 91,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 92,
+          "sse": 2746899,
+          "peak": 1,
+          "PSNR": 54.69113904186423
+        },
+        {
+          "frame": 93,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 94,
+          "sse": 2621315,
+          "peak": 1,
+          "PSNR": 54.894373827588005
+        },
+        {
+          "frame": 95,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 96,
+          "sse": 2884464,
+          "peak": 1,
+          "PSNR": 54.47891472393658
+        },
+        {
+          "frame": 97,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 98,
+          "sse": 2963333,
+          "peak": 1,
+          "PSNR": 54.361761380435276
+        },
+        {
+          "frame": 99,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 100,
+          "sse": 3024340,
+          "peak": 1,
+          "PSNR": 54.27325981951684
+        },
+        {
+          "frame": 101,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 102,
+          "sse": 2920504,
+          "peak": 1,
+          "PSNR": 54.42498790044653
+        },
+        {
+          "frame": 103,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        }
+      ]
+    }
+  ],
+  "codec_sha256": "f0e87f7ef02747dbbdbbe00e555a896240a73168bc8c7a0f9388a9315e545624",
+  "comparison": {
+    "status": "incomplete",
+    "missing": [
+      "hevc",
+      "aom"
+    ]
+  },
+  "candidate_source_commit": "4462ea6af2a67861a3a9360ede2366973acc7870",
+  "cpp_sha256": "9b9ee2c9ef4baa67272a72f7ec28bf58811c14024cff90cb952a67062e2992bc",
+  "global_motion_sha256": "c9adb885194a6e01ea89edae27f2df3b5ae33be1e45707bfba8792403987f1b3",
+  "note": "Full 104-frame GAL8 bounded-error measurement. Integer peak and SSE checked over every sample; PSNR independently verified against FFmpeg. Header, filters, interval choices and residuals included in bytes. Exact equality or broad rate superiority is not implied. VMAF near 100 saturates; timings reflect shared CPU conditions."
+}
