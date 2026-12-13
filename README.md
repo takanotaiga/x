@@ -28,8 +28,15 @@ The encoder and decoder are self-contained C++20 with optional SIMD. They use no
   the measured [x264 veryslow CRF 1 point](benchmarks/codec/evidence/near-extra-4k-all.json),
   with higher PSNR and SSIM and at most one level of error per sample.
   These are paired high-fidelity points, not full same-quality curves.
-  The [ordinary lossy full-clip GAL9 test](benchmarks/codec/evidence/targets-gal9-4k-all.json)
-  is dominated by a measured HEVC point.
+  In the [preregistered natural excerpts](benchmarks/codec/README-heldout-near.md),
+  GAL8 loses wherever the tested AVC, HEVC, AV1 and VVC controls overlap
+  in PSNR or SSIM.
+- **Ordinary lossy:** [GAL14](benchmarks/codec/evidence/NATIVE_REPACK.md)
+  cuts the 104-frame GAL12 stream by 7.89% at exactly the same decoded
+  samples. At this point, [separate same-score estimates](benchmarks/codec/evidence/targets-gal14-4k-all.json)
+  versus HEVC are −3.94% (PSNR), +6.41% (SSIM), and −4.50% (VMAF); versus
+  AV1 they are +5.45%, +11.79%, and −12.72%. These are estimates for
+  three different targets, not a joint codec win.
 
 Use the stripped video-only demo copy locally or regenerate it with [strip_demo.sh](benchmarks/codec/strip_demo.sh). Audio and auxiliary metadata are outside the experiment; source captures, credentials, and raw frames are not part of the repository.
 
@@ -52,6 +59,13 @@ Use the stripped video-only demo copy locally or regenerate it with [strip_demo.
   11 same-layout controls by group median. Two other versions of the
   same sparse queue sometimes ran faster. This does not apply to the
   interleaved XYZ layout.
+- **Trusted-finite binary32 columns:** [The optional exact path](nearest_neighbor/oneshot/trusted32-hosted)
+  was 1.11–1.85× faster than the quickest of 12 same-contract direct
+  controls by group median. Adding two close variants leaves a loss on
+  AVX2 uniform input. Callers must already guarantee finite sites in
+  separate XYZ arrays. The [checked binary32 comparison](nearest_neighbor/oneshot/binary32-hosted)
+  and [parallel interleaved XYZ comparison](nearest_neighbor/oneshot/parallel-hosted)
+  did not consistently beat the strongest controls.
 - **Repeated queries:** the separately measured certified index below
   reports warm throughput without construction.
 
@@ -61,13 +75,13 @@ Use the stripped video-only demo copy locally or regenerate it with [strip_demo.
 
 ## Convex quadratic programming
 
-The from-scratch CPU solver is in development. On the [42 public problems
-used in small-instance development](qp/V6.md), v6 passed all 42 at the
-verification gates; OSQP passed 31. On those 31 common passes, native
-setup plus solve was 4.06× faster at the median (27 wins, 4 losses).
-It was 6.21× faster cold and 17.16× faster for warm updates on 54
-synthetic groups against the strongest of four tested OSQP termination
-intervals per group. Held-out large sparse performance is being
-evaluated under a [fixed protocol](qp/holdout/SCORING.md).
-The [v4 public failures](qp/PUBLIC.md) and
-[independent correctness audit](qp/audit/README.md) remain available.
+The from-scratch solver is under development. It has measured gains on
+[planted dense](qp/V8.md) and [sparse stress](qp/V9.md) families.
+That does not imply broad superiority. On the [96 larger Maros–Mészáros
+cases](qp/holdout/RESULTS-v7.md), v7 passed 47 with the published gates.
+On the [four ordered OQP sequences](qp/oqp/RESULTS-v8.md), v8 had two
+large speed gains over OSQP, a slower sequence, and a timeout.
+On the [14 prespecified QPLIB problems](qp/fresh/RESULTS-v9.md),
+v9 passed 5, as did OSQP and PIQP. Only four shared passes entered each
+of those timings. The [v10 certificate tests](qp/V10.md) cover
+a specific correctness improvement, not a performance claim.
