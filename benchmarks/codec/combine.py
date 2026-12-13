@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 
 from compare import compare
-from rd import FORMATS, PROFILES, sha, valid_quantizer
+from rd import EXPLICIT_VERSIONS, FORMATS, PROFILES, sha, valid_quantizer
 
 
 def check_hash(digest):
@@ -34,6 +34,8 @@ def read_report(path):
         raise ValueError("invalid I420 dimensions or length")
     if n > 1 and Fraction(src["stream"]["time_base"]) * src["pts_step"] * Fraction(src["fps"]) != 1:
         raise ValueError("timestamp cadence does not match stated frame rate")
+    if cfg.get("aom_lag_frames", 35) not in (16, 35):
+        raise ValueError("unexpected AV1 lookahead")
     if list(PROFILES[cfg["profile"]]) != cfg["presets"]:
         raise ValueError("unexpected reference presets")
     if folder:
@@ -41,11 +43,11 @@ def read_report(path):
     exact = cfg.get("lossless", False)
     mode = cfg.get("x_mode")
     near = mode in ("encode-near", "encode-near-mix")
-    expected_version = {None: None, "encode-near": 6, "encode-mix": 7, "encode-near-mix": 8}
-    if mode not in expected_version or (near and exact) or (mode == "encode-mix" and not exact):
+    expected_version = {None: None, **EXPLICIT_VERSIONS}
+    if mode not in expected_version or (mode is not None and (mode == "encode-mix") != exact):
         raise ValueError("unknown or contradictory X mode")
     version = expected_version[mode]
-    if (version in (7, 8) or "x_version" in cfg) and cfg.get("x_version") != version:
+    if (version in (7, 8, 9) or "x_version" in cfg) and cfg.get("x_version") != version:
         raise ValueError("X mode/version mismatch")
     if cfg["vmaf_model"]:
         check_hash(cfg["vmaf_sha256"])

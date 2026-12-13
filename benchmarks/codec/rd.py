@@ -92,16 +92,23 @@ def raw_input(meta, path):
             "-framerate", meta["fps"], "-i", path]
 
 
-def x_mode(lossless, near, mix):
+EXPLICIT_VERSIONS = {"encode-near": 6, "encode-mix": 7, "encode-near-mix": 8, "encode-rd": 9}
+
+
+def x_mode(lossless, near, mix, partition=False):
+    if partition:
+        if lossless or near or mix:
+            raise ValueError("partition search is a separate lossy mode")
+        return "encode-rd"
     if (near and lossless) or (mix and not (near or lossless)):
         raise ValueError("mix requires --lossless or --near; the two are mutually exclusive")
     return ("encode-near" if near else "encode") + ("-mix" if mix else "")
 
 
 def encode_command(c, q, meta, raw, bitstream, profile, codec, lossless=False, *,
-                   near=False, single_thread=False, mix=False):
+                   near=False, single_thread=False, mix=False, partition=False, aom_lag=35):
     if c == "x":
-        mode = x_mode(lossless, near, mix)
+        mode = x_mode(lossless, near, mix, partition)
         return [codec, mode, raw, bitstream, meta["width"], meta["height"], meta["frames"], q]
     slow, speed = PROFILES[profile]
     if c == "hevc":
@@ -112,7 +119,7 @@ def encode_command(c, q, meta, raw, bitstream, profile, codec, lossless=False, *
                    extra + f"pools={pools}:frame-threads=1:log-level=error:info=0"]
     else:
         options = ["-c:v", "libaom-av1", "-threads", "1" if single_thread else "3", "-cpu-used", speed, "-b:v", "0",
-                   "-row-mt", "1", "-lag-in-frames", "35"]
+                   "-row-mt", "1", "-lag-in-frames", str(aom_lag)]
     if not (lossless and c == "hevc"):
         options += ["-crf", q]
     return FF + raw_input(meta, raw) + MAP + OUTPUT + options + ["-f", FORMATS[c], "-n", bitstream]
@@ -149,13 +156,13 @@ def quality(meta, raw, decoded, vmaf, model, single_thread=False):
 
 
 def measure(c, q, meta, raw, bitstream, codec, vmaf, model, seconds, lossless=False, *,
-            near=False, single_thread=False, mix=False):
+            near=False, single_thread=False, mix=False, partition=False):
     with tempfile.TemporaryDirectory(dir=raw.parent) as tmp:
         decoded = Path(tmp) / "decoded.yuv"
         if c == "x":
-            if near or mix:
+            if near or mix or partition:
                 from near_audit import read_header
-                version = (8 if near else 7) if mix else 6
+                version = EXPLICIT_VERSIONS[x_mode(lossless, near, mix, partition)]
                 geometry = meta["width"], meta["height"], meta["frames"], q
                 if read_header(bitstream) != (version, *geometry):
                     raise ValueError("GAL header does not match requested mode, dimensions or bound")
@@ -222,8 +229,10 @@ def main():
     mode = p.add_mutually_exclusive_group()
     mode.add_argument("--lossless", action="store_true", help="ignore ladders and require the exact raw hash")
     mode.add_argument("--near", action="store_true", help="encode-near with X bounds 1..16; default 1,2")
+    mode.add_argument("--partition", action="store_true", help="GAL9 lossy partition search (encode-rd)")
     p.add_argument("--mix", action="store_true", help="use GAL7 (--lossless) or GAL8 (--near)")
     p.add_argument("--single-thread", action="store_true", help="one thread for x265, libaom and VMAF")
+    p.add_argument("--aom-lag", type=int, choices=(16, 35), default=35, help="AV1 lookahead in frames")
     p.add_argument("--vmaf-bin", type=Path, help="optional Netflix VMAF CLI with built-in models")
     args = p.parse_args()
     if args.mix and not (args.lossless or args.near):
@@ -248,12 +257,14 @@ def main():
               "vmaf_model": model if vmaf else None, "vmaf_sha256": sha(vmaf) if vmaf else None}
     if args.lossless:
         config["lossless"] = True
-    if args.near or args.mix:
-        config["x_mode"] = x_mode(args.lossless, args.near, args.mix)
-    if args.mix:
-        config["x_version"] = 8 if args.near else 7
+    if args.near or args.mix or args.partition:
+        config["x_mode"] = x_mode(args.lossless, args.near, args.mix, args.partition)
+    if args.mix or args.partition:
+        config["x_version"] = EXPLICIT_VERSIONS[config["x_mode"]]
     if args.single_thread:
         config["single_thread"] = True
+    if args.aom_lag != 35:
+        config["aom_lag_frames"] = args.aom_lag
     dest = out / "results.json"
     result = json.loads(dest.read_text()) if dest.is_file() else {"config": config, "points": []}
     if result["config"] != config:
@@ -262,6 +273,8 @@ def main():
         digest = sha(codec)
         if result.setdefault("codec_sha256", digest) != digest:
             p.error("different X executable; choose a fresh output directory")
+    mode_flags = {"near": args.near, "single_thread": args.single_thread,
+                  "mix": args.mix, "partition": args.partition}
     for c in args.only:
         for q in ([0] if args.lossless else getattr(args, c)):
             tag = f"{c}-{q}"
@@ -279,12 +292,12 @@ def main():
                 if c == "x" and sha(codec) != result["codec_sha256"]:
                     raise ValueError("X executable changed between points")
                 command = encode_command(c, q, meta, raw, bitstream, args.profile, codec, args.lossless,
-                                         near=args.near, single_thread=args.single_thread, mix=args.mix)
+                                         aom_lag=args.aom_lag, **mode_flags)
                 start = time.monotonic()
                 run(command)
                 point = measure(c, q, meta, raw, bitstream, codec, vmaf, model,
                                 time.monotonic() - start, args.lossless,
-                                near=args.near, single_thread=args.single_thread, mix=args.mix)
+                                **mode_flags)
                 if c == "x" and sha(codec) != result["codec_sha256"]:
                     raise ValueError("X executable changed while scoring")
                 bitstream.replace(path)

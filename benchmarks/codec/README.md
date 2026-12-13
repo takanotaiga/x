@@ -46,7 +46,7 @@ only. `--lossless` overrides all ladders and omits lossy metrics.
   metadata tracks, or network-retrieved models are included. No common output
   container or random-access requirement is imposed.
 - `probe`: x265 fast / libaom CPU-used 7; `slow`: x265 slow / libaom 3;
-  `thorough`: x265 veryslow / libaom 1. All AV1 runs use good-quality mode,
+  `thorough`: x265 veryslow / libaom 1. By default AV1 uses good-quality mode,
   CRF, zero target bitrate, row MT and 35-frame lookahead. HEVC uses CRF.
   Lossless uses `lossless=1` (x265), CRF 0 (libaom), Q 0 (X). Decode each
   bitstream separately. Require the expected raw byte count for quality tests,
@@ -236,3 +236,23 @@ python3 benchmarks/codec/rd.py "$demo" /tmp/gal9-probe --xcodec ./xcodec \
 ```
 
 Do not promote a result on these fast presets to a slow-preset comparison.
+
+Use `external_compare.py` to compare a finite-quality external run with a
+candidate measured on exactly the same raw input and with the same metrics.
+The comparison rejects mismatched source metadata and VMAF builds. It
+reports measured point pairs separately from metric-specific log-rate
+averages, never extrapolating to untested quality.
+
+```sh
+python3 benchmarks/codec/external_compare.py \
+  benchmarks/codec/evidence/near-gal8-center-9.json \
+  benchmarks/codec/evidence/external-vvc-center-9.json
+```
+
+### Resource-constrained AV1 controls
+
+`rd.py --single-thread --aom-lag 16` uses one libaom thread and 16 frames
+of lookahead, not the default three threads and 35 frames. The lag override
+is explicit in the run configuration; never merge such a run with the default
+reference settings. The native 104-frame lossless control uses the original
+35-frame setting.

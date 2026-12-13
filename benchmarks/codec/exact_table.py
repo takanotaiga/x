@@ -29,7 +29,7 @@ def assemble(reference, extras, candidates, hevc_version, aom_version, av2=None,
                        "settings": ({"preset": preset, "lossless": 1, "frame_threads": 1,
                                      "pools": "none" if cfg.get("single_thread") else 2}
                                     if c == "hevc" else
-                                    {"cpu_used": speed, "crf": 0, "row_mt": 1, "lag_in_frames": 35,
+                                    {"cpu_used": speed, "crf": 0, "row_mt": 1, "lag_in_frames": cfg.get("aom_lag_frames", 35),
                                      "threads": 1 if cfg.get("single_thread") else 3})}
     for p in more["points"]:
         c = p["encoder"]

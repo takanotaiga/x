@@ -1,0 +1,43 @@
+{
+  "raw_sha256": "3c75881ff3e6e5eac098fee051ed8cf6898d800f16d3ff5b5ea04871794bf9dd",
+  "x_mode": "encode-near-mix",
+  "x_binary_sha256": "f0e87f7ef02747dbbdbbe00e555a896240a73168bc8c7a0f9388a9315e545624",
+  "reference": "vvc",
+  "encoder_version": "vvencapp version 1.14.0",
+  "reference_preset": "medium",
+  "reference_threads": 2,
+  "metrics": {
+    "psnr": {
+      "range": [
+        51.326225,
+        55.475178
+      ],
+      "x_rate_delta_pct": -10.738181418795614
+    },
+    "ssim": {
+      "range": [
+        0.996802,
+        0.998688
+      ],
+      "x_rate_delta_pct": -5.782281287100642
+    },
+    "vmaf": {
+      "status": "no shared interval"
+    }
+  },
+  "measured_pairs": [
+    {
+      "x_q": 1,
+      "reference_q": 8,
+      "smaller_with_no_lower_scores": "x",
+      "x_size_delta_pct": -14.709605636859358
+    },
+    {
+      "x_q": 1,
+      "reference_q": 9,
+      "smaller_with_no_lower_scores": "x",
+      "x_size_delta_pct": -4.49721419190351
+    }
+  ],
+  "note": "Metric-specific average log-rate changes over shared measured intervals only. The measured pairs compare actual encodes, not interpolated equal-quality points. Thread counts and preset names refer to the external reference only."
+}

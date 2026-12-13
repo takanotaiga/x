@@ -68,6 +68,15 @@ class TestNear(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "mix requires"):
             encode_command("x", 1, *args, mix=True)
 
+    def test_partition_is_explicit_and_separate(self):
+        meta = {"width": 64, "height": 64, "fps": "30/1", "frames": 8}
+        args = (meta, "in", "out", "slow", "codec")
+        self.assertEqual(encode_command("x", 24, *args, partition=True)[1], "encode-rd")
+        self.assertEqual(encode_command("x", 24, *args)[1], "encode")
+        for flag in ("lossless", "near", "mix"):
+            with self.assertRaisesRegex(ValueError, "partition search"):
+                encode_command("x", 24, *args, partition=True, **{flag: True})
+
     def test_bound_and_flags(self):
         self.assertTrue(valid_quantizer("x", 16, near=True))
         self.assertFalse(valid_quantizer("x", 17, near=True))
@@ -85,3 +94,6 @@ class TestNear(unittest.TestCase):
         self.assertNotIn("-crf", encode_command("hevc", 0, *args, lossless=True))
         av1 = encode_command("aom", 1, *args, single_thread=True)
         self.assertIn("-threads 1 -cpu-used 3", " ".join(map(str, av1)))
+        self.assertEqual(av1[av1.index("-lag-in-frames") + 1], "35")
+        constrained = encode_command("aom", 34, *args, single_thread=True, aom_lag=16)
+        self.assertEqual(constrained[constrained.index("-lag-in-frames") + 1], "16")

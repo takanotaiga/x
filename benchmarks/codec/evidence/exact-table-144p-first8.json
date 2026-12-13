@@ -202,6 +202,59 @@
         "avmenc": "8f708347a0acebf9ef2aee3b8b0e326f89b4ba8d051e28f58a33a838b0cb2d8e",
         "avmdec": "89208c3724f507b5b7a2bce4c76830d3594065bf5a2e0e6f8594abddefe59389"
       }
+    },
+    "vtm": {
+      "encoder": "vtm",
+      "q": null,
+      "bytes": 166989,
+      "encode": [
+        "EncoderApp",
+        "-c",
+        "encoder_lowdelay_vtm.cfg",
+        "-c",
+        "lossless/lossless.cfg",
+        "--InputBitDepth=8",
+        "--InternalBitDepth=8",
+        "--OutputBitDepth=8",
+        "--InputChromaFormat=420",
+        "--TemporalFilter=0",
+        "-wdt",
+        "256",
+        "-hgt",
+        "144",
+        "-fr",
+        "30",
+        "-f",
+        "8",
+        "-i",
+        "INPUT",
+        "-b",
+        "STREAM",
+        "-o",
+        "RECON"
+      ],
+      "decode": [
+        "DecoderApp",
+        "-b",
+        "STREAM",
+        "-o",
+        "OUTPUT"
+      ],
+      "encoded_sha256": "78400bfde06d9d621de82a6929b815023a3e571dad70ff67a102526a82924767",
+      "decoded_sha256": "c5e656d5b95566d402368818292b4176fb9b63f257452f35de76d6e5e9e8b1e4",
+      "encode_s": 102.259962,
+      "decode_s": 0.302606,
+      "lossless": true,
+      "version": "24.0",
+      "decoder_version": "24.0",
+      "tool_sha256": {
+        "EncoderApp": "02c3f40102dfbbbf97d4ac97e19b7051178f5d82f43438d68ec4a1cd323cb336",
+        "DecoderApp": "059abb77aaa2beb2711f1538398784aeaea7e4f189484c91ce7f5ea11cb1b1d1"
+      },
+      "cfg_sha256": {
+        "encoder_lowdelay_vtm.cfg": "ee8b7aa309d76245ad746b32011d84f921fa9f3fce9999accd8aaf93c6cb351e",
+        "lossless/lossless.cfg": "cdee9a4d4be234b9a3570448b6eca6517c20ff453775ffb6d547b2a152c0cfc3"
+      }
     }
   },
   "candidates": {
@@ -222,7 +275,8 @@
         "x264": 1.3736696679028881,
         "ffv1": -33.66777689555256,
         "vp9": 4.546316411053741,
-        "av2": 13.796702519105587
+        "av2": 13.796702519105587,
+        "vtm": 15.565097102204328
       },
       "source_commit": "a1c987a3f59c97680acb86d4a543599b3c9db5d4",
       "candidate_source_commit": "a1c987a3f59c97680acb86d4a543599b3c9db5d4"
@@ -244,7 +298,8 @@
         "x264": 0.5804607965708142,
         "ffv1": -34.1868003066019,
         "vp9": 3.7282828337549923,
-        "av2": 12.906288329087644
+        "av2": 12.906288329087644,
+        "vtm": 14.660845923983024
       },
       "source_commit": "e1bfa6b2e2a97f893513d41347df20e4dd6f7410",
       "candidate_source_commit": "e1bfa6b2e2a97f893513d41347df20e4dd6f7410"
@@ -266,7 +321,8 @@
         "x264": -0.39712973955433606,
         "ffv1": -34.826470881411744,
         "vp9": 2.720097080541084,
-        "av2": 11.808897065760915
+        "av2": 11.808897065760915,
+        "vtm": 13.546401259963226
       },
       "source_commit": "42d3b4ef8521680fb5f5ccc460e4b2a31c002589",
       "candidate_source_commit": "42d3b4ef8521680fb5f5ccc460e4b2a31c002589"
@@ -288,7 +344,8 @@
         "x264": -1.887942174547974,
         "ffv1": -35.801959914893914,
         "vp9": 1.1826273504921714,
-        "av2": 10.13539013114444
+        "av2": 10.13539013114444,
+        "vtm": 11.846888118379063
       },
       "source_commit": "68ccb8e2a82d50ec6f84ccb8e5a3e71f4a971321",
       "candidate_source_commit": "68ccb8e2a82d50ec6f84ccb8e5a3e71f4a971321"
