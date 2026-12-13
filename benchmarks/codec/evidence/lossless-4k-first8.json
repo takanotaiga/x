@@ -1,0 +1,87 @@
+{
+  "config": {
+    "source": {
+      "source_sha256": "65e6f6e368caafe940f29426eac0c5edb8b7b59060ab896322ab31a0a761698d",
+      "stream": {
+        "codec_name": "h264",
+        "width": 3840,
+        "height": 2160,
+        "pix_fmt": "yuv420p",
+        "color_range": "tv",
+        "color_space": "bt709",
+        "r_frame_rate": "30/1",
+        "avg_frame_rate": "30/1",
+        "time_base": "1/19200",
+        "nb_frames": "104",
+        "side_data_list": [
+          {}
+        ]
+      },
+      "width": 3840,
+      "height": 2160,
+      "frames": 8,
+      "fps": "30/1",
+      "filter": "format=yuv420p",
+      "native_full_clip": false,
+      "first_timestamp": 0,
+      "pts_step": 640,
+      "ffmpeg": "ffmpeg version 7.1.6-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers",
+      "raw_sha256": "c413ab4e3d130baabc2edc39754e82560691c8df7f716b76215242042cb3e501"
+    },
+    "profile": "slow",
+    "presets": [
+      "slow",
+      3
+    ],
+    "vmaf_model": null,
+    "vmaf_sha256": null,
+    "lossless": true
+  },
+  "codec_sha256": "3a7a17efae14a56e85d42cc2c79325322d74a60ec222f66652f7968db234a8b7",
+  "points": [
+    {
+      "encoder": "hevc",
+      "q": 0,
+      "bytes": 26001654,
+      "encoded_sha256": "787c5d449706b03c0959bcf63f8106d6410976f1a50e2c3a4930899576aa27b2",
+      "decoded_sha256": "c413ab4e3d130baabc2edc39754e82560691c8df7f716b76215242042cb3e501",
+      "encode_s": 30.113844,
+      "decode_s": 5.587143,
+      "lossless": true
+    },
+    {
+      "encoder": "aom",
+      "q": 0,
+      "bytes": 25945249,
+      "encoded_sha256": "1bf72eebd3e4070bd515627df458cb613cebeea5fda33f05797b96572df4f83f",
+      "decoded_sha256": "c413ab4e3d130baabc2edc39754e82560691c8df7f716b76215242042cb3e501",
+      "encode_s": 93.99721,
+      "decode_s": 4.267466,
+      "lossless": true
+    },
+    {
+      "encoder": "x",
+      "q": 0,
+      "bytes": 21321074,
+      "encoded_sha256": "7b864da96707f44edd6ecfffb351ce4374b947d054b293f892682360af9496d6",
+      "decoded_sha256": "c413ab4e3d130baabc2edc39754e82560691c8df7f716b76215242042cb3e501",
+      "encode_s": 26.147997,
+      "decode_s": 9.268188,
+      "lossless": true
+    }
+  ],
+  "note": "Eight native frames only. Reference streams encoded from identical I420 before video sanitization. Decoded hashes rechecked on the sanitized source. Timings are informational (shared CPU).",
+  "comparison": {
+    "status": "lossless",
+    "bytes": {
+      "hevc": 26001654,
+      "aom": 25945249,
+      "x": 21321074
+    },
+    "x_rate_delta_pct": {
+      "hevc": -18.00108562324535,
+      "aom": -17.82281989276726
+    }
+  },
+  "candidate_source_commit": "a1c987a3f59c97680acb86d4a543599b3c9db5d4"
+}
