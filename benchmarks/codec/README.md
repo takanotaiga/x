@@ -1,0 +1,74 @@
+# Decoded quality vs. elementary-stream bytes
+
+The codec is C++ and does not link to any comparison software. The **benchmark
+only** uses Python 3.11+ standard library, FFmpeg/ffprobe (tested on 7.1.6
+with `libx265`, `libaom-av1`, HEVC/AV1 decoders and PSNR/SSIM filters) and,
+optionally, [Netflix's VMAF CLI](https://github.com/Netflix/vmaf/releases).
+Paths in the examples are relative to the repository root. Put output directories
+**outside** the checkout. Each run retains raw input plus one bitstream per
+point; 4K needs several GiB of scratch space.
+
+```sh
+python3 -m unittest discover -s benchmarks/codec -v
+demo=/path/to/demo-video-only.mp4
+vmaf=/path/to/vmaf
+# Independent full-clip comparison. Each point is checkpointed in results.json.
+python3 benchmarks/codec/rd.py "$demo" /tmp/gale-rd --xcodec ./xcodec \
+  --profile slow --vmaf-bin "$vmaf"
+python3 benchmarks/codec/compare.py /tmp/gale-rd/results.json
+# Lossless is a separate experiment, requiring Q=0 support in the X binary.
+python3 benchmarks/codec/rd.py "$demo" /tmp/gale-exact --xcodec ./xcodec \
+  --profile slow --lossless
+```
+
+Use `--only hevc aom` to prepare reference streams before the candidate is
+ready, then `--only x --xcodec ./xcodec` in the same run directory. Use the
+same source, profile and VMAF options. One writer per run directory. A changed
+candidate binary requires a fresh directory. `--aom 24,34,44 --hevc 20,28,36
+--x 12,20,32,52` overrides the ladders; the numeric values have **different
+meanings** across encoders. Tune the ladders to sample overlapping quality.
+`--frames 8` and `--size 640x360` are strictly pilot settings, not evidence of
+a full 4K result. `--frames` uses a prefix; `--size` applies Lanczos once before
+the input is shared across codecs. Omitting `--vmaf-bin` reports PSNR and SSIM
+only. `--lossless` overrides all ladders and omits lossy metrics.
+
+## Protocol
+
+- Use each decoded video frame exactly once, in coded raster orientation, with
+  passthrough cadence. Reject irregular frame timestamps. Normalize **once**
+  to unpadded 8-bit I420. The sanitized benchmark clip is 3840 × 2160,
+  30 fps, 104 frames; the native raw sequence is 1,293,926,400 bytes, SHA-256
+  `467d93f5dee7835995e4cb187fa08aa4eef907665f3f4aad1f5aa94cdcd4d4d1`.
+  Its H.264 input is already lossy; "lossless" refers to these decoded planes.
+- Feed identical bytes to all three encoders. Count the complete raw Annex B
+  HEVC stream (optional encoder-version string disabled), low-overhead AV1 OBUs
+  or native X bitstream. Headers are included. No audio, source container,
+  metadata tracks, or network-retrieved models are included. No common output
+  container or random-access requirement is imposed.
+- `probe`: x265 fast / libaom CPU-used 7; `slow`: x265 slow / libaom 3;
+  `thorough`: x265 veryslow / libaom 1. All AV1 runs use good-quality mode,
+  CRF, zero target bitrate, row MT and 35-frame lookahead. HEVC uses CRF.
+  Lossless uses `lossless=1` (x265), CRF 0 (libaom), Q 0 (X). Decode each
+  bitstream separately. Require the expected raw byte count for quality tests,
+  and the exact decoded SHA-256 of the source for every lossless point.
+- Report [FFmpeg PSNR and SSIM](https://ffmpeg.org/ffmpeg-filters.html#psnr):
+  average/all-component scores for the main comparisons and luma separately.
+  For VMAF, report the arithmetic mean of all frames using the built-in
+  `vmaf_4k_v0.6.1` at 3840 × 2160 or `vmaf_v0.6.1` otherwise. VMAF can
+  saturate; inspect the other metrics as well. This is not a subjective test.
+- Remove empirically dominated points for **each metric independently**. Use
+  piecewise-linear interpolation of log bytes versus quality only inside
+  the intersection shared by all three frontiers. The integral uses every
+  knot of every curve. Negative `x_rate_delta_pct` means X is smaller on
+  average **for this metric and interval**. It is not cubic BD-rate and not a
+  blanket win. Also report measured rate brackets for simultaneous thresholds
+  on all enabled metrics; brackets are not interpolated scores or proof of
+  dominance. No common quality interval means no lossy rate claim.
+- Report size at exact reconstruction separately. Do not infer superiority for
+  lossy coding, other clips, other presets or the standards generally from a
+  smaller lossless bitstream. Timings are informational, not acceptance criteria.
+
+The X executable must accept `encode INPUT.yuv OUTPUT.x W H FRAMES Q` and
+`decode INPUT.x OUTPUT.yuv`. It may not receive the source at decode time or
+use an external per-clip dictionary. Include any such information in the stream.
+
