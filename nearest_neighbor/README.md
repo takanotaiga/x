@@ -1,5 +1,9 @@
 # FacetGrid / Atlas: exact static 3-D nearest neighbor
 
+Start with the [expanded comparison](BATCH.md): twelve SIMD k-d
+configurations including batched descent, plus [CertifiedGrid](CERTIFIED.md).
+The original campaign below is preserved for context.
+
 `exact_nn.hpp` is a header-only C++20 index for single nearest neighbors.
 It handles **signed 30-bit integer triples**, not rounded arbitrary reals.
 Each answer is the lexicographic minimum of (squared Euclidean distance,
@@ -55,6 +59,9 @@ distribution assumptions for linear expected build/space and constant
 expected query work, and counterexamples. A fixed-leaf median k-d tree has
 a logarithmic minimum descent. This **does not** break the known constant
 expected bound for uniform-grid 1-NN; returning an answer already costs Ω(1).
+The separate proposed quartic-skew bound assumes a growing resolution
+`W ≥ n^(5/3)`. The actual 26-bit benchmark at both 65,536 and 262,144
+sites falls below that threshold: its skew query results are empirical.
 The speedup below is not a universal complexity or hardware record.
 
 ## Build and verify
@@ -91,6 +98,7 @@ independent sites and queries with the same seeded engine and cluster centers:
 - **skew**: independent quartic coordinates; start with `v` uniform on
   `[0,2^26)`, apply `floor(v²/2^26)` **twice**. This law concentrates near zero.
 - **off** (explicit): clustered sites and uniform queries.
+- **skew30** (explicit): same as skew on a 30-bit lattice translated by −2^29.
 
 The benchmark checks the first 64 queries against exhaustive search
 (all when N × queries ≤ 2,000,000), then compares **all** output distances

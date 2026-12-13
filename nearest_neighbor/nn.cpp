@@ -48,11 +48,13 @@ struct Data {
             const int s = 5 + int(i%4);
             return {c.x+noise(s),c.y+noise(s),c.z+noise(s)};
         }
-        if (dist=="skew") {
+        if (dist=="skew" || dist=="skew30") {
             auto power=[&] {
-                i64 v = uniform() + span/2;
-                v = (v*v)/span; v = (v*v)/span;
-                return static_cast<i32>(v);
+                const bool wide=dist=="skew30";
+                const i64 width=wide?(i64(1)<<30):span;
+                i64 v=wide?i64(rng()>>34):i64(uniform())+span/2;
+                v=(v*v)/width; v=(v*v)/width;
+                return static_cast<i32>(wide?v-width/2:v);
             };
             return {power(),power(),power()};
         }
@@ -112,7 +114,7 @@ void test() {
     check(lattice,gridq);
     for (u64 seed=0; seed<3; ++seed) {
         Data d(seed);
-        for (auto dist:{"uniform","clustered","skew","needle","plane","line","broad"}) {
+        for (auto dist:{"uniform","clustered","skew","skew30","needle","plane","line","broad"}) {
             for (u32 n:{1,7,8,9,64,65,255,1234,4096}) {
                 auto p=d.generate(n,dist);
                 auto q=d.generate(160,dist);
@@ -178,6 +180,9 @@ void benchmark(u32 n,u32 queries,unsigned repeats,u64 seed,std::string_view dist
         },inspect,{},{},{},{}});
         // Don't time a second identical loop for the non-cached grids.
         if constexpr(!std::is_same_v<Index,FacetGrid> && !std::is_same_v<Index,Flat> &&
+#ifndef XNN_KD_BATCH
+                     !std::is_same_v<Index,SimdKdTree> &&
+#endif
                      requires(const Index& ix) { ix.nearest_many(q.data(),q.size(),hits.data()); }) {
             runs.push_back({name+"-batch",ms,cpu_ms,tree->bytes(),[tree,&q](Hit* dst) {
                 tree->nearest_many(q.data(),q.size(),dst);

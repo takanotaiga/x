@@ -173,25 +173,31 @@ public:
             return _mm256_add_epi64(_mm256_add_epi64(_mm256_mul_epi32(x,x),_mm256_mul_epi32(y,y)),
                                    _mm256_mul_epi32(z,z));
         };
+        // IDs widen to nonnegative signed 64-bit lanes. Keep separate
+        // even/odd minima, then reduce four pairs without scalar scatters.
+        struct Pairs { __m256i d2,id; };
+        auto pick=[](Pairs a,Pairs b) {
+            const auto lt=_mm256_cmpgt_epi64(a.d2,b.d2);
+            const auto eq=_mm256_cmpeq_epi64(a.d2,b.d2);
+            const auto lower=_mm256_cmpgt_epi64(a.id,b.id);
+            const auto better=_mm256_or_si256(lt,_mm256_and_si256(eq,lower));
+            return Pairs{_mm256_blendv_epi8(a.d2,b.d2,better),_mm256_blendv_epi8(a.id,b.id,better)};
+        };
+        Pairs evens{},odds{};
+        if (!n) return;
         for (u32 i=0; i<n; i+=8,++b) {
-            auto x = sub(b->x,dx), y = sub(b->y,dy), z = sub(b->z,dz);
-            auto even=sum(x,y,z);
-            auto odd=sum(_mm256_srli_epi64(x,32),_mm256_srli_epi64(y,32),_mm256_srli_epi64(z,32));
-            auto limit = _mm256_set1_epi64x(h.d2);
-            auto active = [limit] (__m256i d) {
-                return 15u ^ unsigned(_mm256_movemask_pd(_mm256_castsi256_pd(_mm256_cmpgt_epi64(d,limit))));
-            };
-            unsigned mask = active(even) | (active(odd) << 4);
-            if (!mask) continue;
-            alignas(32) i64 lanes[8];
-            _mm256_store_si256(reinterpret_cast<__m256i*>(lanes), even);
-            _mm256_store_si256(reinterpret_cast<__m256i*>(lanes+4), odd);
-            do {
-                auto j=std::countr_zero(mask);
-                h.offer(lanes[j],b->id[2*(j&3)+(j>>2)]);
-                mask &= mask-1;
-            } while (mask);
+            const auto x=sub(b->x,dx),y=sub(b->y,dy),z=sub(b->z,dz);
+            const auto ids=_mm256_load_si256(reinterpret_cast<const __m256i*>(b->id));
+            const Pairs e{sum(x,y,z),_mm256_and_si256(ids,_mm256_set1_epi64x(0xffffffffLL))};
+            const Pairs o{sum(_mm256_srli_epi64(x,32),_mm256_srli_epi64(y,32),_mm256_srli_epi64(z,32)),
+                          _mm256_srli_epi64(ids,32)};
+            evens=i?pick(evens,e):e;
+            odds=i?pick(odds,o):o;
         }
+        auto m=pick(evens,odds);
+        m=pick(m,{_mm256_permute4x64_epi64(m.d2,0x4e),_mm256_permute4x64_epi64(m.id,0x4e)});
+        m=pick(m,{_mm256_permute4x64_epi64(m.d2,0xb1),_mm256_permute4x64_epi64(m.id,0xb1)});
+        h.offer(_mm256_extract_epi64(m.d2,0),u32(_mm256_extract_epi64(m.id,0)));
 #else
         for (u32 i=0;i<n;++i) {
             const auto& a = b[i/8];
@@ -209,6 +215,7 @@ inline const char* isa() { return detail::Packed::isa(); }
 // sibling plane and accumulated split-box pruning. Both methods share Packed.
 class SimdKdTree {
     struct Node { i32 plane; u32 other, axis, size; };
+    u32 common_depth=0;
     std::vector<Node> nodes;
     detail::Packed points;
     u32 build(detail::Site* p, u32 n, u32 bucket) {
@@ -248,6 +255,9 @@ public:
     explicit SimdKdTree(const std::vector<Point>& data, u32 bucket=32) {
         if (!bucket) throw std::invalid_argument("bucket size zero");
         auto p=detail::sites(data);
+        // Minimum leaf depth: the smallest d for which floor(n/2^d)
+        // is at most bucket. Use wide arithmetic even for UINT32_MAX.
+        common_depth=std::bit_width(u32(p.size()/(u64(bucket)+1)));
         if (!p.empty()) build(p.data(),static_cast<u32>(p.size()),bucket);
         nodes.shrink_to_fit();
         points.compact();
@@ -261,6 +271,56 @@ public:
             if (c) visit<true>(0,q,0,axes,h,c); else visit<false>(0,q,0,axes,h,nullptr);
         }
         return h;
+    }
+    // Median splits have at most 29 ancestors given the size limit.
+    // No root-to-near path incurs a split-box distance. Interleave the
+    // first common levels, then resume conventional exact backtracking.
+    void nearest_many(const Point* queries, std::size_t n, Hit* out) const {
+        if (nodes.empty()) {
+            for(std::size_t i=0;i<n;++i) { validate(queries[i]); out[i]=Hit{}; }
+            return;
+        }
+        struct Deferred { i64 d2; u32 far,axis; };
+        constexpr u32 chunk=8;
+        Deferred path[chunk][30];
+        std::size_t begin=0;
+        for (;begin+chunk<=n;begin+=chunk) {
+            const auto *q=queries+begin;
+            i32 xyz[chunk][3];
+            u32 pos[chunk]{};
+            for(u32 i=0;i<chunk;++i) {
+                validate(q[i]);
+                xyz[i][0]=q[i].x; xyz[i][1]=q[i].y; xyz[i][2]=q[i].z;
+            }
+            for(u32 depth=0;depth<common_depth;++depth) {
+                for(u32 i=0;i<chunk;++i) {
+                    const auto t=nodes[pos[i]];
+                    const i64 dx=i64(xyz[i][t.axis])-t.plane;
+                    const u32 left=pos[i]+1;
+                    pos[i]=dx>=0?t.other:left;
+                    path[i][depth]={square(dx),dx>=0?left:t.other,t.axis};
+                }
+            }
+            for(u32 i=0;i<chunk;++i) {
+                const auto leaf=nodes[pos[i]];
+                if (leaf.size) points.prefetch_blocks(leaf.other,leaf.size);
+            }
+            for (u32 i=0;i<chunk;++i) {
+                Hit h;
+                i64 axes[3]{};
+                visit<false>(pos[i],q[i],0,axes,h,nullptr);
+                for(u32 d=common_depth;d;) {
+                    const auto t=path[i][--d];
+                    if(t.d2<=h.d2) {
+                        axes[t.axis]=t.d2;
+                        visit<false>(t.far,q[i],t.d2,axes,h,nullptr);
+                        axes[t.axis]=0;
+                    }
+                }
+                out[begin+i]=h;
+            }
+        }
+        for(;begin<n;++begin) out[begin]=nearest(queries[begin]);
     }
 };
 

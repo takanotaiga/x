@@ -24,7 +24,7 @@ def read_results(paths):
 
 
 def crossings(target, others, latency, build):
-    # Queries needed for this configuration to beat ALL six kd build + query lines.
+    # Queries needed for this configuration to beat all available kd build + query lines.
     q = 0
     for other in others:
         saved = float(other[latency]) - float(target[latency])
@@ -43,6 +43,8 @@ def summarize(runs, target, latency):
         if len({r["hash"] for r in by_name.values()}) != 1:
             raise ValueError(f"hit hash mismatch {key}")
         kds = [by_name[f"kd{b}"] for b in (8, 16, 32, 64, 128, 256)]
+        if "kd8-batch" in by_name:
+            kds += [by_name[f"kd{b}-batch"] for b in (8, 16, 32, 64, 128, 256)]
         grids = [by_name["flat8"], by_name["facet8"]]
         def time(row):
             return float(row[latency])
