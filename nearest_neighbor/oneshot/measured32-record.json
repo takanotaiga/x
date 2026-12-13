@@ -1,0 +1,24 @@
+{
+  "acquisition_s": 25.112426,
+  "affinity": [
+    0
+  ],
+  "bytes": 9238486,
+  "column_bytes": 4105584,
+  "columns_ns": "1090605",
+  "columns_sha256": "551eb225f2fd321b52f8079d38b2869a46ca4a4d985380b3281d37af617e05f7",
+  "decode_ns": "8203697",
+  "disk_read_ns": 38620764,
+  "file_hash_ns": 19264080,
+  "format": "binary_little_endian",
+  "isa": "AVX512",
+  "publisher_md5": "8825022bab02c2fb85b004ba31b6ba97",
+  "queries_sha256": "d48e1d424de0a3cb03852ab3ecf84aa69443e629f87d98228e671f84a6a421ad",
+  "recorder_sha256": "2ecb65e1f9b9a2237527899c10ad6e34cf217ed8c9e95fc8576cefdac6de1578",
+  "rows": "342153",
+  "sites": "342132",
+  "source_sha256": "0da535104efb1321425823c1701ce06953f85b523577c98baf9fe70fb33a0a26",
+  "split_ns": "27498700",
+  "vertices_xyz_bytes": 4105836,
+  "xyz_bits": "32/32/32"
+}
