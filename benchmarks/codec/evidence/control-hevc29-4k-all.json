@@ -1,0 +1,61 @@
+{
+  "config": {
+    "source": {
+      "source_sha256": "2f2dadc34dd92d66dfad60d207edbb9f2924fa2002c5cd400fa7e644d9bcb2fd",
+      "stream": {
+        "codec_name": "h264",
+        "width": 3840,
+        "height": 2160,
+        "pix_fmt": "yuv420p",
+        "color_range": "tv",
+        "color_space": "bt709",
+        "r_frame_rate": "30/1",
+        "avg_frame_rate": "30/1",
+        "time_base": "1/90000",
+        "nb_frames": "104"
+      },
+      "width": 3840,
+      "height": 2160,
+      "frames": 104,
+      "fps": "30/1",
+      "filter": "format=yuv420p",
+      "native_full_clip": true,
+      "first_timestamp": 0,
+      "pts_step": 3000,
+      "ffmpeg": "ffmpeg version 7.1.6-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers",
+      "raw_sha256": "467d93f5dee7835995e4cb187fa08aa4eef907665f3f4aad1f5aa94cdcd4d4d1"
+    },
+    "profile": "slow",
+    "presets": [
+      "slow",
+      3
+    ],
+    "vmaf_model": "vmaf_4k_v0.6.1",
+    "vmaf_sha256": "55e2eeff3ecefe8585467afc215d25ab27dcba109bc03f65e71a77ea4e634cdd"
+  },
+  "points": [
+    {
+      "encoder": "hevc",
+      "q": 29,
+      "bytes": 8479472,
+      "encoded_sha256": "09f8e3c154a300586f7c8a5dd69a29bfe2e778097d65796cd66ff566828e6071",
+      "decoded_sha256": "d17d691637bb731621ab4981592bca8d4c06a583e9690309240232aba70d7903",
+      "encode_s": 458.086885,
+      "decode_s": 12.958349,
+      "psnr_y": 37.902043,
+      "psnr": 39.300843,
+      "ssim_y": 0.967691,
+      "ssim": 0.972407,
+      "vmaf": 98.961131
+    }
+  ],
+  "comparison": {
+    "status": "incomplete",
+    "missing": [
+      "x",
+      "aom"
+    ]
+  },
+  "plan_sha256": "81a74f810efe0f315c36849fe1d457aac1023bb48fff34ec3119948f8d43ed75",
+  "note": "One predeclared x265 slow CRF29 follow-up point, assessed on all 104 native frames. Not a simultaneous quality match. See control-hevc29-plan.json."
+}

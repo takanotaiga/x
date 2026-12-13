@@ -91,6 +91,20 @@
         },
         {
           "encoder": "hevc",
+          "q": 29,
+          "bytes": 8479472,
+          "encoded_sha256": "09f8e3c154a300586f7c8a5dd69a29bfe2e778097d65796cd66ff566828e6071",
+          "decoded_sha256": "d17d691637bb731621ab4981592bca8d4c06a583e9690309240232aba70d7903",
+          "encode_s": 458.086885,
+          "decode_s": 12.958349,
+          "psnr_y": 37.902043,
+          "psnr": 39.300843,
+          "ssim_y": 0.967691,
+          "ssim": 0.972407,
+          "vmaf": 98.961131
+        },
+        {
+          "encoder": "hevc",
           "q": 30,
           "bytes": 7524101,
           "encoded_sha256": "cf5446919a3abe90cb04f6bc6499de9dd631e9b84d2c9632277ba68057e40b82",
@@ -161,8 +175,8 @@
                 39.900797
               ],
               "status": "interpolated",
-              "control_bytes": 9418937.107847456,
-              "x_rate_delta_pct": 4.293774207448431
+              "control_bytes": 9420113.644597197,
+              "x_rate_delta_pct": 4.280748307469562
             },
             "ssim": {
               "target": 0.972343,
@@ -171,8 +185,8 @@
                 0.975442
               ],
               "status": "interpolated",
-              "control_bytes": 8502997.731772652,
-              "x_rate_delta_pct": 15.528256150105847
+              "control_bytes": 8460227.165934883,
+              "x_rate_delta_pct": 16.112307711473672
             },
             "vmaf": {
               "target": 99.279896,
@@ -181,8 +195,8 @@
                 99.302645
               ],
               "status": "interpolated",
-              "control_bytes": 9473900.692178342,
-              "x_rate_delta_pct": 3.6887056258693374
+              "control_bytes": 9462567.216642212,
+              "x_rate_delta_pct": 3.812895328481658
             }
           },
           "control_q_dominating_x": [
@@ -234,6 +248,46 @@
     "Same 104 decoded 4K samples and timestamps independently confirmed before and after publication remux. This control uses x265 4.1+1-1d117be slow pools=2 frame-threads=1 info=0; the VMAF CLI used two threads.",
     "Independent quality measurements for one observed Q24 point. Matched scores, where available, are separate by metric and not a claim about a full interval.",
     "libaom v3.12.1: CPU-used=3, row-mt=1, lag-in-frames=16, one encoder and VMAF thread. Unlike the full lossless test, this AV1 run did not use a 35-frame lookahead.",
-    "GAL12 is a complete stream. All coded bytes and both stages of encoding time are counted; decoding needs no separate GAL11 file."
-  ]
+    "GAL12 is a complete stream. All coded bytes and both stages of encoding time are counted; decoding needs no separate GAL11 file.",
+    "Follow-up: retain original x265 CRF28/30 points and incorporate the predeclared CRF29 midpoint. AV1 unchanged. This is one X operating point per version, not a joint match."
+  ],
+  "plan_sha256": "81a74f810efe0f315c36849fe1d457aac1023bb48fff34ec3119948f8d43ed75",
+  "prior_hevc_endpoints_only": {
+    "by_metric": {
+      "psnr": {
+        "target": 39.837878,
+        "measured_range": [
+          38.702755,
+          39.900797
+        ],
+        "status": "interpolated",
+        "control_bytes": 9418937.107847456,
+        "x_rate_delta_pct": 4.293774207448431
+      },
+      "ssim": {
+        "target": 0.972343,
+        "measured_range": [
+          0.96904,
+          0.975442
+        ],
+        "status": "interpolated",
+        "control_bytes": 8502997.731772652,
+        "x_rate_delta_pct": 15.528256150105847
+      },
+      "vmaf": {
+        "target": 99.279896,
+        "measured_range": [
+          98.489425,
+          99.302645
+        ],
+        "status": "interpolated",
+        "control_bytes": 9473900.692178342,
+        "x_rate_delta_pct": 3.6887056258693374
+      }
+    },
+    "control_q_dominating_x": [
+      28
+    ],
+    "control_q_dominated_by_x": []
+  }
 }
