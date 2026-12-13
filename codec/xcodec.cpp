@@ -1518,7 +1518,28 @@ struct QuarterPair {
         const int n=fine?4:2;
         return {signed_div(v.x,n),signed_div(v.y,n)};
     }
-    Motion choose(const Plane& src,int x,int y,Motion pred,Motion global,int da,int db) const {
+    // A second encoder-only objective for lossless search. A constant
+    // motion-compensation bias can be inexpensive after prediction, unlike
+    // a smaller but uncorrelated error. Count approximate residual and
+    // horizontal/vertical innovation code lengths rather than raw SAD.
+    static int innovation(const Byte* src,int stride,const Block& pred) {
+        auto bits=[](int d){ return int(std::bit_width(unsigned(std::abs(d)))); };
+        int score=0;
+        int above[16]{};
+        for(int r=0;r<16;++r) {
+            int west=0;
+            for(int i=0;i<16;++i) {
+                const int d=src[r*stride+i]-pred[16*r+i];
+                score+=2*bits(d);
+                if(r) score+=bits(d-above[i]);
+                if(i) score+=bits(d-west);
+                west=above[i]=d;
+            }
+        }
+        return score;
+    }
+    Motion choose(const Plane& src,int x,int y,Motion pred,Motion global,int da,int db,
+                  bool gradients=false) const {
         auto mv1=search(src,left->p[0],x,y,half(pred.a),global.a,2).mv;
         Vec mv2{};
         if(right) mv2=search(src,right->p[0],x,y,half(pred.b),global.b,2).mv;
@@ -1529,9 +1550,10 @@ struct QuarterPair {
             if(std::abs(m.a.x)>8192 || std::abs(m.a.y)>8192 ||
                std::abs(m.b.x)>8192 || std::abs(m.b.y)>8192) return;
             Block p; project(p,x,y,0,m);
-            int cost=sad16(ref,src.stride,p.data(),16);
-            if(m.mode!=6) cost+=2*mv_penalty(m.a-pred.a);
-            if(m.mode!=5) cost+=2*mv_penalty(m.b-pred.b);
+            int cost=gradients?innovation(ref,src.stride,p):sad16(ref,src.stride,p.data(),16);
+            const int weight=gradients?4:2;
+            if(m.mode!=6) cost+=weight*mv_penalty(m.a-pred.a);
+            if(m.mode!=5) cost+=weight*mv_penalty(m.b-pred.b);
             if(cost<best_cost) { best=m; best_cost=cost; }
         };
         auto uni=[&](int mode,Vec u,Vec v) {
@@ -1877,7 +1899,8 @@ template<class IO> void plane_code(IO& io, Plane& out, const Plane* y, const Pla
 
 template<class IO> void picture(IO& io, Picture& cur, const Picture* src,
                                 const Picture* prev, const Picture* next, int da, int db,
-                                bool quarter, int bound, bool mixed, History* history) {
+                                bool quarter, int bound, bool mixed, History* history,
+                                bool gradients=false) {
     const int width=cur.p[0].w, height=cur.p[0].h;
     Picture mc(width,height);
     if (prev) {
@@ -1906,7 +1929,7 @@ template<class IO> void picture(IO& io, Picture& cur, const Picture* src,
                 }
                 Motion mv;
                 if constexpr (IO::encoding) {
-                    mv = quarter ? pair.choose(src->p[0],x,r,pred,global,da,db)
+                    mv = quarter ? pair.choose(src->p[0],x,r,pred,global,da,db,gradients)
                                  : select_motion(src->p[0],cur.p[0],prev,next,x,r,pred,global,3,da,db);
                     if (mv.mode<5) mv={5,{},{}};
                 }
@@ -2042,6 +2065,7 @@ template<bool encode> class Sequence {
     std::ostream& out;
     Models contexts;
     exact::History memory{};
+    bool gradients;
     // In a variable-duration GOP the anchor interval itself is part
     // of the range-coded, checksummed payload. No out-of-band metadata.
     template<class IO> void interval(IO& io, int& da, int* end) {
@@ -2065,7 +2089,7 @@ template<bool encode> class Sequence {
             interval(coder,da,end);
             if (f.transform()) picture_code(coder,cur,&src,prev,next,da,db,step,f.version);
             else exact::picture(coder,cur,&src,prev,next,da,db,f.version>=2,f.q,f.version>=7,
-                                f.version==10?&memory:nullptr);
+                                f.version==10?&memory:nullptr,gradients);
             coder.finish(out);
         } else {
             Reader coder(contexts,in,f.frame_bytes()*8+32768);
@@ -2087,8 +2111,8 @@ template<bool encode> class Sequence {
         interpolate(mid,hi,frame,right);
     }
 public:
-    Sequence(Format format, std::istream& input, std::ostream& output)
-        : f(format), in(input), out(output) {}
+    Sequence(Format format, std::istream& input, std::ostream& output, bool use_gradients=false)
+        : f(format), in(input), out(output), gradients(use_gradients) {}
     void run() {
         if constexpr (encode) {
             in.seekg(0,std::ios::end);
@@ -2128,16 +2152,19 @@ public:
         return traits_type::not_eof(c);
     }
 };
-int best_lossless(Format f, std::istream& in) {
+struct LosslessPlan { int version; bool gradients=false; };
+LosslessPlan best_lossless(Format f, std::istream& in) {
     require(f.q==0,"encode-best is for Q=0");
     U64 best=std::numeric_limits<U64>::max();
-    int selected=4;
-    for(int version : {10,7,4,2,1}) {
-        f.version=version;
+    constexpr LosslessPlan plans[]={{10},{10,true},{7},{4},{2},{1}};
+    LosslessPlan selected=plans[0];
+    for(auto plan:plans) {
+        if(plan.gradients && f.frames==1) continue;
+        f.version=plan.version;
         Counter counter;
         std::ostream discard(&counter);
-        Sequence<true>(f,in,discard).run();
-        if(counter.bytes<best) { best=counter.bytes; selected=version; }
+        Sequence<true>(f,in,discard,plan.gradients).run();
+        if(counter.bytes<best) { best=counter.bytes; selected=plan; }
     }
     return selected;
 }
@@ -2183,10 +2210,15 @@ int main(int argc, char** argv) {
         f.check();
         require(!std::filesystem::exists(argv[3]) || !std::filesystem::equivalent(argv[2],argv[3]),
                 "input and output must differ");
-        if (enc && !near && !mix && !rd && !compact) f.version=best?best_lossless(f,in):(f.q?5:4);
+        bool gradients=false;
+        if (best) {
+            auto plan=best_lossless(f,in);
+            f.version=plan.version;
+            gradients=plan.gradients;
+        } else if (enc && !near && !mix && !rd && !compact) f.version=f.q?5:4;
         std::ofstream out(argv[3],std::ios::binary);
         require(bool(out),"cannot open output");
-        if (enc) Sequence<true>(f,in,out).run();
+        if (enc) Sequence<true>(f,in,out,gradients).run();
         else Sequence<false>(f,in,out).run();
         return 0;
     } catch (const std::exception& e) {

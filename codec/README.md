@@ -89,7 +89,7 @@ This mode adds decoding work. The default `encode ... 0` remains version 4.
 
 The optional `encode-best` measures whole-stream sizes for all five exact
 profiles (10, 7, 4, 2, 1), then encodes the smallest again. Keep the source
-unchanged for all six passes. This comparison includes headers, frame
+unchanged throughout all trial passes and the final encode. This comparison includes headers, frame
 checksums and all coded model coefficients.
 
 ## Q = 1..255: transform coding
@@ -222,6 +222,15 @@ the online probability model, including the first three magnitude prefix
 decisions. The decoder needs no side file, learned weights or training pass.
 The multiple trial encodes cost time, especially on large pictures; the
 ordinary `encode` and `encode-mix` modes keep their original bitstreams.
+
+`encode-best` tries two GAL10 motion searches on inter sequences. The
+first minimizes absolute prediction error plus a motion penalty. The second
+estimates coding cost from the bit lengths of residuals and their horizontal
+and vertical differences, favoring smooth, predictable errors over noise.
+The encoder compares the actual complete streams including headers and all
+model data. Both searches use the same decoder; `encode-compact` still runs
+only the first. A bigger search costs more time and cannot guarantee a win
+on new footage.
 
 ## Framing and validity
 
