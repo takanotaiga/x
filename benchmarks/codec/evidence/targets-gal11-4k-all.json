@@ -1,0 +1,211 @@
+{
+  "source": {
+    "source_sha256": "2f2dadc34dd92d66dfad60d207edbb9f2924fa2002c5cd400fa7e644d9bcb2fd",
+    "stream": {
+      "codec_name": "h264",
+      "width": 3840,
+      "height": 2160,
+      "pix_fmt": "yuv420p",
+      "color_range": "tv",
+      "color_space": "bt709",
+      "r_frame_rate": "30/1",
+      "avg_frame_rate": "30/1",
+      "time_base": "1/90000",
+      "nb_frames": "104"
+    },
+    "width": 3840,
+    "height": 2160,
+    "frames": 104,
+    "fps": "30/1",
+    "filter": "format=yuv420p",
+    "native_full_clip": true,
+    "first_timestamp": 0,
+    "pts_step": 3000,
+    "ffmpeg": "ffmpeg version 7.1.6-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers",
+    "raw_sha256": "467d93f5dee7835995e4cb187fa08aa4eef907665f3f4aad1f5aa94cdcd4d4d1"
+  },
+  "vmaf_model": "vmaf_4k_v0.6.1",
+  "vmaf_sha256": "55e2eeff3ecefe8585467afc215d25ab27dcba109bc03f65e71a77ea4e634cdd",
+  "runs": {
+    "x": {
+      "config": {
+        "profile": "slow",
+        "presets": [
+          "slow",
+          3
+        ],
+        "x_mode": "encode-super",
+        "x_version": 11,
+        "single_thread": true,
+        "codec_sha256": "5f1146a66943c7c99218fbba34d667d2c80a5d6b112206ed03ba5ef9c126140e",
+        "cpp_sha256": "d51761525ccfe3caa0d3dfe3800371be6b012eff253b7f3595efbf1fd9a515d0",
+        "global_motion_sha256": "c9adb885194a6e01ea89edae27f2df3b5ae33be1e45707bfba8792403987f1b3",
+        "candidate_source_commit": "6be8a4347b35400fec369e656cbb3ebe8522336f"
+      },
+      "points": [
+        {
+          "encoder": "x",
+          "q": 24,
+          "bytes": 9801954,
+          "encoded_sha256": "7677794cfac8431eb728f8527fa4a4c1e7c81da95698502c21769447da82f62b",
+          "decoded_sha256": "c12d32a44de0228a2f6c295b4fda56a632a09854d7ee892d52aa682c1fab1352",
+          "encode_s": 908.092,
+          "decode_s": 38.645,
+          "psnr_y": 38.30305,
+          "psnr": 39.65773,
+          "ssim_y": 0.967636,
+          "ssim": 0.971376,
+          "vmaf": 99.043361
+        }
+      ]
+    },
+    "hevc": {
+      "config": {
+        "profile": "slow",
+        "presets": [
+          "slow",
+          3
+        ]
+      },
+      "points": [
+        {
+          "encoder": "hevc",
+          "q": 28,
+          "bytes": 9536936,
+          "encoded_sha256": "72cd49ec24957c2474132c188949c56e1b901878529a1f7e38ea7a873129a959",
+          "decoded_sha256": "7cb5d2019d953c50c0aaf0ba5449941f6729164e5bfdb49157543f3bc6ef7a89",
+          "encode_s": 184.939939,
+          "decode_s": 10.24282,
+          "psnr_y": 38.51224,
+          "psnr": 39.900797,
+          "ssim_y": 0.971499,
+          "ssim": 0.975442,
+          "vmaf": 99.302645
+        },
+        {
+          "encoder": "hevc",
+          "q": 30,
+          "bytes": 7524101,
+          "encoded_sha256": "cf5446919a3abe90cb04f6bc6499de9dd631e9b84d2c9632277ba68057e40b82",
+          "decoded_sha256": "b001614e856c1eca813086ea440eb91a0f7a9778897744540366ece1c2024be0",
+          "encode_s": 178.266265,
+          "decode_s": 5.492668,
+          "psnr_y": 37.290976,
+          "psnr": 38.702755,
+          "ssim_y": 0.963333,
+          "ssim": 0.96904,
+          "vmaf": 98.489425
+        }
+      ]
+    },
+    "aom": {
+      "config": {
+        "profile": "slow",
+        "presets": [
+          "slow",
+          3
+        ],
+        "single_thread": true,
+        "aom_lag_frames": 16
+      },
+      "points": [
+        {
+          "encoder": "aom",
+          "q": 34,
+          "bytes": 11980988,
+          "encoded_sha256": "d0ede55d09adf5b0d399357916378840cef08b1c504210fd42c01f5d258ec0cc",
+          "decoded_sha256": "82fad8b9f1ac6658cac5ec4aa8606ea535cfc8b4dc9312024e83de653cdd7d69",
+          "encode_s": 2183.627821,
+          "decode_s": 7.561153,
+          "psnr_y": 40.000292,
+          "psnr": 41.399491,
+          "ssim_y": 0.977422,
+          "ssim": 0.980993,
+          "vmaf": 99.764009
+        }
+      ]
+    }
+  },
+  "comparisons": [
+    {
+      "x_q": 24,
+      "x_bytes": 9801954,
+      "controls": {
+        "hevc": {
+          "by_metric": {
+            "psnr": {
+              "target": 39.65773,
+              "measured_range": [
+                38.702755,
+                39.900797
+              ],
+              "status": "interpolated",
+              "control_bytes": 9089098.325496461,
+              "x_rate_delta_pct": 7.842974616127307
+            },
+            "ssim": {
+              "target": 0.971376,
+              "measured_range": [
+                0.96904,
+                0.975442
+              ],
+              "status": "interpolated",
+              "control_bytes": 8203915.50817924,
+              "x_rate_delta_pct": 19.478973061430583
+            },
+            "vmaf": {
+              "target": 99.043361,
+              "measured_range": [
+                98.489425,
+                99.302645
+              ],
+              "status": "interpolated",
+              "control_bytes": 8842668.061459228,
+              "x_rate_delta_pct": 10.848376664977621
+            }
+          },
+          "control_q_dominating_x": [
+            28
+          ],
+          "control_q_dominated_by_x": []
+        },
+        "aom": {
+          "by_metric": {
+            "psnr": {
+              "target": 39.65773,
+              "measured_range": [
+                41.399491,
+                41.399491
+              ],
+              "status": "unbracketed"
+            },
+            "ssim": {
+              "target": 0.971376,
+              "measured_range": [
+                0.980993,
+                0.980993
+              ],
+              "status": "unbracketed"
+            },
+            "vmaf": {
+              "target": 99.043361,
+              "measured_range": [
+                99.764009,
+                99.764009
+              ],
+              "status": "unbracketed"
+            }
+          },
+          "control_q_dominating_x": [],
+          "control_q_dominated_by_x": []
+        }
+      }
+    }
+  ],
+  "method": "Each X point is measured. Independent per-metric log-byte interpolation only within each control's observed Pareto frontier. A negative X delta means fewer bytes. Dominance tests use only measured bytes and ALL aggregate scores jointly, not interpolated estimates. This is not a BD-rate.",
+  "notes": [
+    "Same 104 decoded 4K samples and timestamps independently confirmed before and after publication remux. This control uses x265 4.1+1-1d117be slow pools=2 frame-threads=1 info=0; the VMAF CLI used two threads.",
+    "Independent quality measurements for one observed Q24 point. Matched scores, where available, are separate by metric and not a claim about a full interval.",
+    "libaom v3.12.1: CPU-used=3, row-mt=1, lag-in-frames=16, one encoder and VMAF thread. Unlike the full lossless test, this AV1 run did not use a 35-frame lookahead."
+  ]
+}

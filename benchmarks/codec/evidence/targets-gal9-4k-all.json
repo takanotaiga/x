@@ -81,6 +81,47 @@
           "ssim_y": 0.971499,
           "ssim": 0.975442,
           "vmaf": 99.302645
+        },
+        {
+          "encoder": "hevc",
+          "q": 30,
+          "bytes": 7524101,
+          "encoded_sha256": "cf5446919a3abe90cb04f6bc6499de9dd631e9b84d2c9632277ba68057e40b82",
+          "decoded_sha256": "b001614e856c1eca813086ea440eb91a0f7a9778897744540366ece1c2024be0",
+          "encode_s": 178.266265,
+          "decode_s": 5.492668,
+          "psnr_y": 37.290976,
+          "psnr": 38.702755,
+          "ssim_y": 0.963333,
+          "ssim": 0.96904,
+          "vmaf": 98.489425
+        }
+      ]
+    },
+    "aom": {
+      "config": {
+        "profile": "slow",
+        "presets": [
+          "slow",
+          3
+        ],
+        "single_thread": true,
+        "aom_lag_frames": 16
+      },
+      "points": [
+        {
+          "encoder": "aom",
+          "q": 34,
+          "bytes": 11980988,
+          "encoded_sha256": "d0ede55d09adf5b0d399357916378840cef08b1c504210fd42c01f5d258ec0cc",
+          "decoded_sha256": "82fad8b9f1ac6658cac5ec4aa8606ea535cfc8b4dc9312024e83de653cdd7d69",
+          "encode_s": 2183.627821,
+          "decode_s": 7.561153,
+          "psnr_y": 40.000292,
+          "psnr": 41.399491,
+          "ssim_y": 0.977422,
+          "ssim": 0.980993,
+          "vmaf": 99.764009
         }
       ]
     }
@@ -95,31 +136,67 @@
             "psnr": {
               "target": 39.622877,
               "measured_range": [
-                39.900797,
+                38.702755,
                 39.900797
+              ],
+              "status": "interpolated",
+              "control_bytes": 9026631.10163175,
+              "x_rate_delta_pct": 11.25019829584788
+            },
+            "ssim": {
+              "target": 0.972005,
+              "measured_range": [
+                0.96904,
+                0.975442
+              ],
+              "status": "interpolated",
+              "control_bytes": 8397238.54169984,
+              "x_rate_delta_pct": 19.58865941620833
+            },
+            "vmaf": {
+              "target": 99.064149,
+              "measured_range": [
+                98.489425,
+                99.302645
+              ],
+              "status": "interpolated",
+              "control_bytes": 8896416.333512887,
+              "x_rate_delta_pct": 12.878541465861272
+            }
+          },
+          "control_q_dominating_x": [
+            28
+          ],
+          "control_q_dominated_by_x": []
+        },
+        "aom": {
+          "by_metric": {
+            "psnr": {
+              "target": 39.622877,
+              "measured_range": [
+                41.399491,
+                41.399491
               ],
               "status": "unbracketed"
             },
             "ssim": {
               "target": 0.972005,
               "measured_range": [
-                0.975442,
-                0.975442
+                0.980993,
+                0.980993
               ],
               "status": "unbracketed"
             },
             "vmaf": {
               "target": 99.064149,
               "measured_range": [
-                99.302645,
-                99.302645
+                99.764009,
+                99.764009
               ],
               "status": "unbracketed"
             }
           },
-          "control_q_dominating_x": [
-            28
-          ],
+          "control_q_dominating_x": [],
           "control_q_dominated_by_x": []
         }
       }
@@ -128,6 +205,7 @@
   "method": "Each X point is measured. Independent per-metric log-byte interpolation only within each control's observed Pareto frontier. A negative X delta means fewer bytes. Dominance tests use only measured bytes and ALL aggregate scores jointly, not interpolated estimates. This is not a BD-rate.",
   "notes": [
     "Same 104 decoded 4K samples and timestamps independently confirmed before and after publication remux. This control uses x265 4.1+1-1d117be slow pools=2 frame-threads=1 info=0; the VMAF CLI used two threads.",
-    "GAL9 was independently decoded and scored with a single VMAF thread. This compares isolated operating points, not a full rate-distortion ladder."
+    "Independent quality measurements for one observed Q24 point. Matched scores, where available, are separate by metric and not a claim about a full interval.",
+    "libaom v3.12.1: CPU-used=3, row-mt=1, lag-in-frames=16, one encoder and VMAF thread. Unlike the full lossless test, this AV1 run did not use a 35-frame lookahead."
   ]
 }

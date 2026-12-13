@@ -158,6 +158,26 @@
     }
   },
   "candidates": {
+    "GAL1": {
+      "encoder": "x",
+      "q": 0,
+      "bytes": 21321074,
+      "encoded_sha256": "7b864da96707f44edd6ecfffb351ce4374b947d054b293f892682360af9496d6",
+      "decoded_sha256": "c413ab4e3d130baabc2edc39754e82560691c8df7f716b76215242042cb3e501",
+      "encode_s": 15.885549,
+      "decode_s": 8.813654,
+      "lossless": true,
+      "codec_sha256": "3a7a17efae14a56e85d42cc2c79325322d74a60ec222f66652f7968db234a8b7",
+      "x_mode": "encode",
+      "x_rate_delta_pct": {
+        "hevc": -14.59855371204003,
+        "aom": -15.226275795191746,
+        "ffv1": -21.7873650844984,
+        "x264": -10.64420356102631,
+        "vp9": -38.28621342933184
+      },
+      "candidate_source_commit": "a1c987a3f59c97680acb86d4a543599b3c9db5d4"
+    },
     "GAL2": {
       "encoder": "x",
       "q": 0,
@@ -196,7 +216,31 @@
         "x264": -35.570880597248866,
         "vp9": -55.50188032319723
       },
+      "x_version": 7,
       "candidate_source_commit": "68ccb8e2a82d50ec6f84ccb8e5a3e71f4a971321"
+    },
+    "GAL10": {
+      "encoder": "x",
+      "q": 0,
+      "bytes": 17785539,
+      "encoded_sha256": "8cf9fb6c5efb0ec9ed647c14a3e563268389b811c2a9c44d6ab012e678d41506",
+      "decoded_sha256": "c413ab4e3d130baabc2edc39754e82560691c8df7f716b76215242042cb3e501",
+      "encode_s": 212.495018,
+      "decode_s": 27.825141,
+      "lossless": true,
+      "codec_sha256": "2bd471e28730d46dc90c0326a85e051ac0e3bdabc4b7923cd69e2b9e8282d3e4",
+      "x_mode": "encode-compact",
+      "x_rate_delta_pct": {
+        "hevc": -28.76011998218676,
+        "aom": -29.28375099585222,
+        "ffv1": -34.75685753060961,
+        "x264": -25.461493992215033,
+        "vp9": -48.519809185489684
+      },
+      "cpp_sha256": "60a439f9e3ab9e38cac376ab74a726cb6c2da34aab9ec1db6e4ead324907b6e4",
+      "global_motion_sha256": "c9adb885194a6e01ea89edae27f2df3b5ae33be1e45707bfba8792403987f1b3",
+      "x_version": 10,
+      "candidate_source_commit": "2f30d28ad7257e4425dc564c6a973f553ea1165c"
     }
   },
   "note": "Identical decoded I420 SHA-256 for every point. Negative means fewer compressed bytes. X uses the named version independently of reference presets. All size calculations include the required codec headers but not IVF or Matroska mux overhead. Timings are informational."

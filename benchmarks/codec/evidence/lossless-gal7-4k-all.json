@@ -32,9 +32,12 @@
     ],
     "vmaf_model": null,
     "vmaf_sha256": null,
-    "lossless": true
+    "lossless": true,
+    "x_mode": "encode-mix",
+    "x_version": 7
   },
-  "note": "Complete 104-frame native comparison. All three decodes were verified to the identical 1,293,926,400 I420 bytes. Encoder sizes include real bitstream headers. Broader reference codecs and ordinary lossy comparisons are separate.",
+  "codec_sha256": "2f4518a2a2f20946f72f518c2bca4b2cd5a53fd7ea97c9323997cecd6be32e91",
+  "note": "GAL7 Q0; all 104 native frames. Encoded from byte-identical I420; independent re-decode against sanitized video. Timings are informational (shared CPU). Source metadata references the final video-only remux. Re-decoding it independently reproduced every input byte (raw_sha256) and sample time used by these encodes.",
   "points": [
     {
       "encoder": "hevc",
@@ -58,16 +61,16 @@
     },
     {
       "encoder": "x",
-      "profile": "GAL7 encode-mix",
       "q": 0,
       "bytes": 164160475,
       "encoded_sha256": "ca5953ff0442d07cb0761cea7c111c87d87649ceea173a1e9366417e3a8d178f",
       "decoded_sha256": "467d93f5dee7835995e4cb187fa08aa4eef907665f3f4aad1f5aa94cdcd4d4d1",
       "encode_s": 433.657,
-      "decode_s": 236.502,
+      "decode_s": 268.490801,
       "lossless": true
     }
   ],
+  "candidate_source_commit": "68ccb8e2a82d50ec6f84ccb8e5a3e71f4a971321",
   "comparison": {
     "status": "lossless",
     "bytes": {
@@ -79,6 +82,5 @@
       "hevc": -47.8876496404382,
       "aom": -47.33595668761976
     }
-  },
-  "candidate_source_commit": "68ccb8e2a82d50ec6f84ccb8e5a3e71f4a971321"
+  }
 }
