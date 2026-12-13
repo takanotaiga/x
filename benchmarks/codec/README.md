@@ -72,3 +72,21 @@ The X executable must accept `encode INPUT.yuv OUTPUT.x W H FRAMES Q` and
 `decode INPUT.x OUTPUT.yuv`. It may not receive the source at decode time or
 use an external per-clip dictionary. Include any such information in the stream.
 
+
+## Independent runs and offline checks
+
+To reuse reference encodes across experiments, run the first command above
+with `--only hevc aom` in one directory. Run it again with `--only x` and
+`--xcodec` in a second directory. Use identical options for the source,
+profile, scoring and lossless mode. For example:
+
+```sh
+python3 benchmarks/codec/combine.py /tmp/refs /tmp/candidate > /tmp/comparison.json
+python3 benchmarks/codec/combine.py /tmp/comparison.json
+```
+
+Directory arguments verify lengths and hashes of the raw source and every
+bitstream. A JSON file alone checks internal consistency and recomputes the
+comparison from its records; it cannot establish that the recorded encodes
+or scores are genuine. The tool rejects duplicate points, mismatched settings,
+mixed X executables and exact decodes whose hash differs from the source.

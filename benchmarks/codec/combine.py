@@ -1,0 +1,98 @@
+#!/usr/bin/env python3
+"""Verify archived size/quality reports or combine separate, comparable rd.py runs."""
+import argparse
+from fractions import Fraction
+import json
+import math
+from pathlib import Path
+import re
+
+from compare import compare
+from rd import FORMATS, PROFILES, sha
+
+
+def check_hash(digest):
+    if not isinstance(digest, str) or not re.fullmatch("[0-9a-f]{64}", digest):
+        raise ValueError("invalid SHA-256")
+
+
+def check_file(path, digest, size):
+    if path.stat().st_size != size or sha(path) != digest:
+        raise ValueError(f"size or SHA-256 mismatch: {path.name}")
+
+
+def read_report(path):
+    # A directory is stronger evidence: also check the actual raw and coded files.
+    folder = path if path.is_dir() else None
+    doc = json.loads(((folder / "results.json") if folder else path).read_text())
+    cfg = doc["config"]
+    src = cfg["source"]
+    check_hash(src["source_sha256"])
+    check_hash(src["raw_sha256"])
+    n, w, h = (src[k] for k in ("frames", "width", "height"))
+    if min(n, w, h) < 1 or w % 2 or h % 2:
+        raise ValueError("invalid I420 dimensions or length")
+    if n > 1 and Fraction(src["stream"]["time_base"]) * src["pts_step"] * Fraction(src["fps"]) != 1:
+        raise ValueError("timestamp cadence does not match stated frame rate")
+    if list(PROFILES[cfg["profile"]]) != cfg["presets"]:
+        raise ValueError("unexpected reference presets")
+    if folder:
+        check_file(folder / "ref.yuv", src["raw_sha256"], w * h * 3 // 2 * n)
+    exact = cfg.get("lossless", False)
+    if cfg["vmaf_model"]:
+        check_hash(cfg["vmaf_sha256"])
+    if exact and cfg["vmaf_model"]:
+        raise ValueError("cannot mix exact and lossy metrics")
+    for p in doc["points"]:
+        c, q = p["encoder"], p["q"]
+        if c not in FORMATS or type(p["bytes"]) is not int or p["bytes"] <= 0:
+            raise ValueError("invalid encoder or size")
+        if type(q) is not int or not (q == 0 if exact else 1 <= q <= {"hevc": 51, "aom": 63, "x": 255}[c]):
+            raise ValueError("quantizer outside selected profile")
+        if c == "x":
+            check_hash(doc["codec_sha256"])
+        check_hash(p["encoded_sha256"])
+        check_hash(p["decoded_sha256"])
+        if folder:
+            check_file(folder / f"{c}-{q}.{FORMATS[c]}", p["encoded_sha256"], p["bytes"])
+        if p.get("lossless", False) != exact or ("vmaf" in p) != bool(cfg["vmaf_model"]):
+            raise ValueError("inconsistent metrics")
+        if exact:
+            if p["decoded_sha256"] != src["raw_sha256"]:
+                raise ValueError("lossless decode differs from reference")
+        elif not all(math.isfinite(p[k]) for k in ("psnr_y", "psnr", "ssim_y", "ssim", *(["vmaf"] if cfg["vmaf_model"] else []))):
+            raise ValueError("non-finite quality")
+    if not doc["points"]:
+        raise ValueError("no measurements")
+    return doc
+
+
+def combine(paths):
+    result = {"points": []}
+    seen = set()
+    for path in paths:
+        doc = read_report(path)
+        if result.setdefault("config", doc["config"]) != doc["config"]:
+            raise ValueError("different sources, profiles or quality settings")
+        for p in doc["points"]:
+            key = (p["encoder"], p["q"])
+            if key in seen:
+                raise ValueError(f"duplicate measurement {key}")
+            seen.add(key)
+            if p["encoder"] == "x":
+                if result.setdefault("codec_sha256", doc["codec_sha256"]) != doc["codec_sha256"]:
+                    raise ValueError("different X executables")
+            result["points"].append(p)
+    result["comparison"] = compare(result["points"])
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("runs", nargs="+", type=Path, help="run directories or JSON reports")
+    args = parser.parse_args()
+    print(json.dumps(combine(args.runs), indent=2, allow_nan=False))
+
+
+if __name__ == "__main__":
+    main()
