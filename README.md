@@ -2,6 +2,10 @@
 
 Two from-scratch research projects, with reproducible comparisons and recorded failures. [CI](https://github.com/takanotaiga/x/actions) tests portable and SIMD code on synthetic data; performance runs remain separate.
 
+[Current acceptance criteria](docs/acceptance.md): broader codec controls and
+raw-to-first exact-answer timing, including construction. The results below are
+verified checkpoints, not claims that the expanded targets are met.
+
 ## Gale video codec
 
 The encoder and decoder are self-contained C++20 with optional SIMD. They use no existing video-codec library. FFmpeg, Python and VMAF are independent benchmark tools, not codec dependencies.
