@@ -1,6 +1,7 @@
 // xqp: dependency-free convex QP solver. See README for the input contract.
 #pragma once
 #include <algorithm>
+#include <functional>
 #include <cmath>
 #include <cstddef>
 #include <limits>
@@ -89,17 +90,112 @@ struct Profile {
     Ids xmap, ymap, first;
     std::vector<size_t> off;
     Vec data, scratch;
+    // Structural LDL. The reach of the original lower row in the elimination
+    // tree gives exactly the earlier pivots touched by its triangular solve.
+    // Store that reach and the transposed list once per sparsity pattern.
+    struct Compact {
+        Ids source, ptr, reach, start, rows, end;
+        Vec inv, val;
+
+        bool analyze(const Csr& p, const Csr& a, const Ids& xm, const Ids& ym,
+                     int r, size_t budget) {
+            if (size_t(r) > budget) return false;
+            source.resize(r);
+            for (int j = 0; j < p.rows(); ++j) source[xm[j]] = j;
+            for (int j = 0; j < a.rows(); ++j) if (ym[j] >= 0) source[ym[j]] = ~j;
+            Ids parent(r,-1), mark(r,-1);
+            start.assign(r+1,0);
+            ptr.assign(r+1,0);
+            reach.clear();
+            auto room = std::min(budget-size_t(r),size_t(std::numeric_limits<int>::max()-1));
+            for (int i = 0; i < r; ++i) {
+                int id = source[i];
+                const Csr& input = id >= 0 ? p : a;
+                int t = id >= 0 ? id : ~id;
+                mark[i] = i;
+                for (int k = input.ptr[t]; k < input.ptr[t+1]; ++k) {
+                    int j = xm[input.col[k]];
+                    size_t begin = reach.size();
+                    while (mark[j] != i) {
+                        if (reach.size() >= room) return false;
+                        mark[j] = i;
+                        reach.push_back(j);
+                        ++start[j+1];
+                        if (parent[j] < 0) parent[j] = i;
+                        j = parent[j];
+                    }
+                    std::reverse(reach.begin()+begin,reach.end());
+                }
+                std::reverse(reach.begin()+ptr[i],reach.end());
+                ptr[i+1] = static_cast<int>(reach.size());
+            }
+            for (int i = 0; i < r; ++i) start[i+1] += start[i];
+            rows.resize(reach.size());
+            val.resize(reach.size());
+            inv.resize(r);
+            return true;
+        }
+        bool factorize(const Csr& p, const Csr& a, const Ids& xm, Vec& w,
+                       double shift, const Vec& penalty) {
+            const int r = static_cast<int>(source.size());
+            w.assign(r,0.);
+            end = start;
+            for (int i = 0; i < r; ++i) {
+                int id = source[i];
+                const Csr& input = id >= 0 ? p : a;
+                int t = id >= 0 ? id : ~id;
+                w[i] = id >= 0 ? shift : -penalty[t];
+                for (int k = input.ptr[t]; k < input.ptr[t+1]; ++k)
+                    w[xm[input.col[k]]] += input.val[k];
+                double d = w[i];
+                for (int pos = ptr[i]; pos < ptr[i+1]; ++pos) {
+                    int j = reach[pos];
+                    double z = w[j];
+                    w[j] = 0.;
+                    int until = end[j];
+                    for (int k = start[j]; k < until; ++k) w[rows[k]] -= val[k]*z;
+                    double lij = z*inv[j];
+                    d -= z*lij;
+                    rows[until] = i;
+                    val[until] = lij;
+                    ++end[j];
+                }
+                w[i] = 0.;
+                if (!std::isfinite(d) || !d || !std::isfinite(1./d)) return false;
+                inv[i] = 1./d;
+            }
+            return true;
+        }
+        void apply(Vec& v) const {
+            int r = static_cast<int>(inv.size());
+            for (int i = 0; i < r; ++i) {
+                double t = v[i];
+                for (int k = start[i]; k < start[i+1]; ++k) v[rows[k]] -= val[k]*t;
+            }
+            for (int i = r-1; i >= 0; --i) {
+                double t = v[i]*inv[i];
+                for (int k = start[i]; k < start[i+1]; ++k) t -= val[k]*v[rows[k]];
+                v[i] = t;
+            }
+        }
+    } compact;
+    bool compressed = false;
     bool overflow = false;
     double& at(int i, int j) { return data[off[i] + (j - first[i])]; }
 
     bool build(const Csr& p, const Csr& a, const Ids& active,
-               double shift, const Vec& penalty_inv, size_t budget) {
+               double shift, const Vec& penalty_inv, size_t budget, bool same_pattern = false) {
         const int n = p.rows(), m = a.rows();
+        if (same_pattern && compressed)
+            return compact.factorize(p,a,xmap,scratch,shift,penalty_inv);
+        compressed = false;
+        size_t nnz = p.val.size()+n;
         Ids head(n, -1), next(m);
         for (int i = m-1; i >= 0; --i) if (active[i]) {
             int j = a.ptr[i] == a.ptr[i+1] ? 0 : a.col[a.ptr[i+1]-1];
             next[i] = head[j];
             head[j] = i;
+            nnz += a.ptr[i+1]-a.ptr[i]+1;
         }
         xmap.resize(n);
         ymap.assign(m, -1);
@@ -118,8 +214,14 @@ struct Profile {
         overflow = false;
         for (int i = 0; i < r; ++i) {
             size_t width = static_cast<size_t>(i - first[i]) + 1;
-            if (width > budget - off[i]) { overflow = true; return false; }
+            if (width > budget - off[i]) { overflow = true; break; }
             off[i+1] = off[i] + width;
+        }
+        if (overflow || (off.back() > 5*nnz && off.back() > size_t(r)*20)) {
+            if (!compact.analyze(p,a,xmap,ymap,r,budget)) { overflow = true; return false; }
+            overflow = false;
+            compressed = true;
+            return compact.factorize(p,a,xmap,scratch,shift,penalty_inv);
         }
         data.assign(off.back(), 0.);
         for (int j = 0; j < n; ++j) {
@@ -138,13 +240,23 @@ struct Profile {
             double d = at(i,i);
             for (int j = first[i]; j < i; ++j) {
                 double v = at(i,j);
-                for (int k = std::max(first[i], first[j]); k < j; ++k)
-                    v -= scratch[k] * at(j,k);
+                int k = std::max(first[i],first[j]);
+                if (j-k >= 16) {
+                    double a0=0, a1=0, a2=0, a3=0;
+                    for (; k < j-3; k+=4) {
+                        a0 += scratch[k]*at(j,k);
+                        a1 += scratch[k+1]*at(j,k+1);
+                        a2 += scratch[k+2]*at(j,k+2);
+                        a3 += scratch[k+3]*at(j,k+3);
+                    }
+                    v -= (a0+a1)+(a2+a3);
+                }
+                for (; k < j; ++k) v -= scratch[k]*at(j,k);
                 scratch[j] = v;
                 at(i,j) = v * at(j,j);
                 d -= v * at(i,j);
             }
-            if (!std::isfinite(d) || !std::isfinite(1. / d)) return false;
+            if (!std::isfinite(d) || !d || !std::isfinite(1. / d)) return false;
             at(i,i) = 1. / d;
         }
         return true;
@@ -153,15 +265,19 @@ struct Profile {
         const int r = static_cast<int>(first.size());
         for (size_t i = 0; i < x.size(); ++i) scratch[xmap[i]] = x[i];
         for (size_t i = 0; i < y.size(); ++i) if (ymap[i] >= 0) scratch[ymap[i]] = y[i];
-        for (int i = 0; i < r; ++i) {
-            double t = scratch[i];
-            for (int j = first[i]; j < i; ++j) t -= at(i,j) * scratch[j];
-            scratch[i] = t;
-        }
-        for (int i = 0; i < r; ++i) scratch[i] *= at(i,i);
-        for (int i = r-1; i >= 0; --i) {
-            double t = scratch[i];
-            for (int j = first[i]; j < i; ++j) scratch[j] -= at(i,j) * t;
+        if (compressed) {
+            compact.apply(scratch);
+        } else {
+            for (int i = 0; i < r; ++i) {
+                double t = scratch[i];
+                for (int j = first[i]; j < i; ++j) t -= at(i,j) * scratch[j];
+                scratch[i] = t;
+            }
+            for (int i = 0; i < r; ++i) scratch[i] *= at(i,i);
+            for (int i = r-1; i >= 0; --i) {
+                double t = scratch[i];
+                for (int j = first[i]; j < i; ++j) scratch[j] -= at(i,j) * t;
+            }
         }
         for (size_t i = 0; i < x.size(); ++i) x[i] = scratch[xmap[i]];
         for (size_t i = 0; i < y.size(); ++i) y[i] = ymap[i] < 0 ? 0. : scratch[ymap[i]];
@@ -176,7 +292,9 @@ class Solver {
     detail::Profile factor;
     Vec diag, grad, aty, ax, row_scale;
     Ids active, cached, zero_rows;
-    bool separable = true, ready = false;
+    std::vector<std::pair<int,int>> copies;
+    bool indexed = false;
+    bool diagonal = true, separable = true, ready = false, direct_ready = false;
     double accumulation_scale = 0;
 
     // Check primal feasibility and the normal cone together via projection.
@@ -201,8 +319,10 @@ class Solver {
             double tol = tolerance(std::max(std::abs(z),std::abs(w)));
             if (std::abs(z-w) > tol) ok = false;
             // A tiny constraint row can hide a macroscopic displacement.
-            if (row_scale[i] < 1. && std::abs(z-std::clamp(z,l[i],u[i])) > tol*row_scale[i])
-                ok = false;
+            if (row_scale[i] < 1.) {
+                double roundoff = 4*std::numeric_limits<double>::epsilon()*std::abs(z);
+                if (std::abs(z-std::clamp(z,l[i],u[i])) > tol*row_scale[i]+roundoff) ok = false;
+            }
             if (s.y[i]) a.add(i,s.y[i],aty);
         }
         for (int j = 0; j < n; ++j) {
@@ -288,7 +408,15 @@ class Solver {
                 if (!z.valid || ((z.positive() || s.y[i] > tol) && !z.near_zero(tol))) return false;
             } else if (s.y[i] > tol) return false;
         }
-        for (const auto& r : stationarity) if (!r.near_zero(tol)) return false;
+        for (int j = 0; j < n; ++j) {
+            // With positive diagonal curvature, a very large x and its
+            // balancing multiplier may not admit an absolutely exact
+            // binary64 representation. Account for rounding in Pjj*xj,
+            // not the magnitude of cancelling terms inside A or P.
+            double rounding = diagonal && diag[j] > 0
+                            ? 4*std::numeric_limits<double>::epsilon()*std::abs(grad[j]) : 0.;
+            if (!stationarity[j].near_zero(tol+rounding)) return false;
+        }
         return true;
     }
     template<class Verify>
@@ -393,7 +521,7 @@ class Solver {
     // saddle system with one LDL row per bound. Factor once per pair of
     // affine/centering solves. Everything below uses local scaled copies.
     bool reduced(const Vec& q, const Vec& l, const Vec& u, Result& s, double reg) {
-        if (n > 1024) return false;
+        if (n > 131072) return false;
         Csr h = p, g = a;
         Vec cx = q, sx(n,1.), sr(m,1.), nx(n), nr(m);
         auto power = [](double a) {
@@ -430,11 +558,8 @@ class Solver {
         for (double& t : cx) t *= cost;
         for (double& t : h.val) t *= cost;
         Csr e, base;
-        Ids eq, row, first(n);
+        Ids eq, row;
         Vec sign, bound, b;
-        std::iota(first.begin(),first.end(),0);
-        for (int j = 0; j < n; ++j)
-            if (h.ptr[j] < h.ptr[j+1]) first[j] = h.col[h.ptr[j]];
         for (int i = 0; i < m; ++i) {
             if (l[i] == u[i]) {
                 eq.push_back(i);
@@ -446,10 +571,6 @@ class Solver {
             } else {
                 if (std::isfinite(u[i])) { row.push_back(i); sign.push_back(1.); bound.push_back(u[i]*sr[i]); }
                 if (std::isfinite(l[i])) { row.push_back(i); sign.push_back(-1.); bound.push_back(-l[i]*sr[i]); }
-                for (int k = g.ptr[i]; k < g.ptr[i+1]; ++k) {
-                    int j = g.col[k];
-                    first[j] = std::min(first[j],g.col[g.ptr[i]]);
-                }
             }
         }
         const int ne = e.rows(), ni = static_cast<int>(row.size());
@@ -473,15 +594,58 @@ class Solver {
             }
             return false;
         }
-        for (int i = 0; i < n; ++i) {
-            for (int j = first[i]; j <= i; ++j) {
-                base.col.push_back(j);
-                base.val.push_back(0.);
+        // Precompute a scatter index for each lower-triangle outer-product
+        // term. This bounds setup by actual row support rather than by span.
+        size_t terms = 0;
+        for (int i : row) {
+            size_t width = g.ptr[i+1]-g.ptr[i];
+            terms += width*(width+1)/2;
+            if (terms > 4000000) return false;
+        }
+        Ids scatter;
+        scatter.reserve(terms);
+        size_t triangle = size_t(n)*(n+1)/2;
+        if (terms > 4*triangle && triangle <= std::min<size_t>(opt.max_profile,800000)) {
+            // Tall, dense constraints touch the same small matrix repeatedly.
+            for (int i = 0; i < n; ++i) {
+                for (int j = 0; j <= i; ++j) base.col.push_back(j);
+                base.ptr.push_back(static_cast<int>(base.col.size()));
             }
-            base.ptr.push_back(static_cast<int>(base.val.size()));
-            if (base.val.size() > std::min<size_t>(opt.max_profile,180000)) return false;
-            for (int k = h.ptr[i]; k < h.ptr[i+1]; ++k)
-                base.val[base.ptr[i]+h.col[k]-first[i]] = h.val[k];
+            base.val.resize(triangle,0.);
+            for (int i = 0; i < n; ++i)
+                for (int k = h.ptr[i]; k < h.ptr[i+1]; ++k)
+                    base.val[base.ptr[i]+h.col[k]] = h.val[k];
+            for (int i : row)
+                for (int k = g.ptr[i]; k < g.ptr[i+1]; ++k)
+                    for (int v = g.ptr[i]; v <= k; ++v)
+                        scatter.push_back(base.ptr[g.col[k]]+g.col[v]);
+        } else {
+            std::vector<Ids> structure(n);
+            for (int i = 0; i < n; ++i)
+                structure[i].assign(h.col.begin()+h.ptr[i],h.col.begin()+h.ptr[i+1]);
+            for (int i : row)
+                for (int k = g.ptr[i]; k < g.ptr[i+1]; ++k)
+                    structure[g.col[k]].insert(structure[g.col[k]].end(),
+                                               g.col.begin()+g.ptr[i],g.col.begin()+k+1);
+            auto index = [&](int i, int j) {
+                const auto& cols = structure[i];
+                return base.ptr[i]+int(std::lower_bound(cols.begin(),cols.end(),j)-cols.begin());
+            };
+            for (int i = 0; i < n; ++i) {
+                auto& cols = structure[i];
+                std::sort(cols.begin(),cols.end());
+                cols.erase(std::unique(cols.begin(),cols.end()),cols.end());
+                if (cols.size()+base.val.size() > std::min<size_t>(opt.max_profile,800000)) return false;
+                base.col.insert(base.col.end(),cols.begin(),cols.end());
+                base.val.resize(base.col.size(),0.);
+                base.ptr.push_back(static_cast<int>(base.val.size()));
+                for (int k = h.ptr[i]; k < h.ptr[i+1]; ++k)
+                    base.val[index(i,h.col[k])] = h.val[k];
+            }
+            for (int i : row)
+                for (int k = g.ptr[i]; k < g.ptr[i+1]; ++k)
+                    for (int v = g.ptr[i]; v <= k; ++v)
+                        scatter.push_back(index(g.col[k],g.col[v]));
         }
         Csr system = base;
         Vec x(n), y(ne), z(ni,1.), slack(ni), rd(n), rp(ni), re(ne), d(ni);
@@ -537,18 +701,17 @@ class Solver {
             mu /= ni;
             if (!(mu > 0) || !std::isfinite(mu)) return false;
             system.val = base.val;
+            size_t pos = 0;
             for (int r = 0; r < ni; ++r) {
                 int i = row[r];
                 for (int k = g.ptr[i]; k < g.ptr[i+1]; ++k) {
-                    int j = g.col[k];
-                    int offset = base.ptr[j]-first[j];
                     double f = d[r]*g.val[k];
                     for (int v = g.ptr[i]; v <= k; ++v)
-                        system.val[offset+g.col[v]] += f*g.val[v];
+                        system.val[scatter[pos++]] += f*g.val[v];
                 }
             }
             ++s.factorizations;
-            if (!factor.build(system,e,all,reg,neg,opt.max_profile)) return false;
+            if (!factor.build(system,e,all,reg,neg,opt.max_profile,it > 0)) return false;
             if (!it) {
                 // Start from a constrained least-squares projection. Shift
                 // both slack and dual residuals into the positive orthant.
@@ -666,7 +829,7 @@ public:
         accumulation_scale = width*width*std::max(detail::norm(p.val),detail::norm(a.val));
         diag.assign(n,0.);
         for (int j = 0; j < n; ++j) for (int k = p.ptr[j]; k < p.ptr[j+1]; ++k) {
-            if (p.col[k] != j) separable = false;
+            if (p.col[k] != j) diagonal = separable = false;
             else diag[j] = p.val[k];
         }
         row_scale.resize(m);
@@ -696,11 +859,66 @@ public:
             return s;
         }
         if (separable) { boxes(q,l,u,s); return s; }
+        // A residual tolerance must not mask contradictory copies of the
+        // same equality. Compare sorted row content, never just a hash.
+        int eqcount = 0;
+        for (int i = 0; i < m; ++i) eqcount += l[i] == u[i];
+        if (eqcount > 1 && !indexed) {
+            Ids head(m,-1), next(m);
+            for (int i = 0; i < m; ++i) if (row_scale[i]) {
+                size_t hash = 0;
+                for (int k = a.ptr[i]; k < a.ptr[i+1]; ++k)
+                    hash = hash*131 + std::hash<double>{}(a.val[k]) + a.col[k];
+                size_t key = hash % size_t(m);
+                int j = head[key];
+                for (; j >= 0; j = next[j]) {
+                    if (a.ptr[i+1]-a.ptr[i] != a.ptr[j+1]-a.ptr[j]) continue;
+                    if (std::equal(a.col.begin()+a.ptr[i],a.col.begin()+a.ptr[i+1],a.col.begin()+a.ptr[j]) &&
+                        std::equal(a.val.begin()+a.ptr[i],a.val.begin()+a.ptr[i+1],a.val.begin()+a.ptr[j])) break;
+                }
+                if (j >= 0) copies.emplace_back(i,j);
+                else { next[i] = head[key]; head[key] = i; }
+            }
+            indexed = true;
+        }
+        if (!copies.empty()) {
+            Ids lower(m), upper(m);
+            std::iota(lower.begin(),lower.end(),0);
+            upper = lower;
+            for (auto [i,j] : copies) {
+                if (l[i] > l[lower[j]]) lower[j] = i;
+                if (u[i] < u[upper[j]]) upper[j] = i;
+                if (l[lower[j]] > u[upper[j]]) {
+                    s.certificate.assign(m,0.);
+                    s.certificate[upper[j]] = 1.;
+                    s.certificate[lower[j]] = -1.;
+                    s.status = Status::primal_infeasible;
+                    return s;
+                }
+            }
+        }
         for (int i = 0; i < m; ++i) {
             if (l[i] == u[i]) active[i] = 2;
             else if (!ready || active[i] == 2 || (active[i] == 1 && u[i] == inf) ||
                      (active[i] == -1 && l[i] == -inf)) active[i] = 0;
         }
+        // Start equality-only solves without a proximal shift. Otherwise a
+        // perfectly feasible but nearly dependent row can be underweighted.
+        if (opt.max_newton && eqcount == m && !ready) {
+            if (!direct_ready) {
+                ++s.factorizations;
+                direct_ready = factor.build(p,a,active,0.,Vec(m,0.),opt.max_profile);
+            }
+            if (direct_ready) {
+                for (int i = 0; i < n; ++i) s.x[i] = -q[i];
+                s.y = l;
+                factor.solve(s.x,s.y);
+                if (optimal(q,l,u,s)) { s.status = Status::solved; return s; }
+                std::fill(s.x.begin(),s.x.end(),0.);
+                std::fill(s.y.begin(),s.y.end(),0.);
+            }
+        }
+        direct_ready = false;
         constexpr double delta = 1e-7;
         if (opt.max_newton && m > 4LL*n && interior(q,l,u,s)) return s;
         int unchanged = 0;
@@ -723,6 +941,11 @@ public:
             }
             unchanged = active == cached ? unchanged+1 : 0;
             if (unchanged >= 3) break;
+            // A large number of simultaneous entrants on a general sparse
+            // QP makes repeated active-set refactorizations expensive.
+            if (n >= 48 && n <= 1024 && step >= 3 && m > n && eqcount < m &&
+                std::count_if(active.begin(),active.end(),[](int v){return v!=0;}) > n)
+                break;
         }
         if (opt.max_newton && m <= 4LL*n && interior(q,l,u,s)) return s;
         fallback(q,l,u,s);

@@ -60,7 +60,9 @@ static void examples() {
                 r.status != Status::dual_infeasible, "spurious numerical certificate");
     };
     not_ray(Solver(tiny_pd,{}).solve({-1,-1},{},{}));
-    not_ray(Solver(eye,tiny_row).solve({0,0},{1},{1}));
+    s = Solver(eye,tiny_row).solve({0,0},{1},{1});
+    require(s.status == Status::solved, "tiny equality and large primal coordinates");
+    near(s.x,{5e12,5e12},.01);
     not_ray(Solver(zero,tiny_row).solve({-1,-1},{-inf},{1}));
     Csr underflow{{0,1},{0},{1e-320}};
     not_ray(Solver(zero,underflow).solve({-1,0},{-inf},{1}));
@@ -119,6 +121,19 @@ static void examples() {
     require(s.status == Status::solved && s.interior > 0, "reduced predictor-corrector");
     near(s.x,{.5,.5});
     near({s.y[0]},{1.5});
+    Csr copy{{0,2,4},{0,1,0,1},{1,1,1,1}};
+    s = Solver(eye,copy).solve({0,0},{0,1e-13},{0,1e-13});
+    require(s.status == Status::primal_infeasible, "contradiction below tolerance");
+    near(s.certificate,{1,-1});
+    double small = std::scalbn(1.,-13);
+    Csr close{{0,2,4},{0,1,0,1},{1,1,1,1+small}};
+    Solver near_dependent(eye,close);
+    s = near_dependent.solve({0,0},{0,small},{0,small});
+    require(s.status == Status::solved, "nearly dependent equalities");
+    near(s.x,{-1,1});
+    s = near_dependent.solve({0,0},{0,2*small},{0,2*small});
+    require(s.status == Status::solved && s.factorizations == 0, "equality factor cache");
+    near(s.x,{-2,2});
     Options admm; admm.max_newton = 0;
     s = Solver(h,a,admm).solve({1,1},{1,0,0},{1,.7,.7});
     require(s.status == Status::solved && s.admm > 0, "ADMM fallback");
@@ -165,8 +180,35 @@ static void planted(int n, bool dense, int seed) {
     require(s.status == Status::solved, "planted problem " + std::to_string(seed));
     near(s.x,x,1e-5);
 }
+// Non-local pairs occupy a quadratic envelope but their true factor
+// has only linear support. Test a tight profile budget and a changed RHS.
+static void wide_sparse() {
+    constexpr int n = 4096, half = n/2;
+    Csr h,a;
+    for (int i = 0; i < n; ++i) {
+        if (i >= half) { h.col.push_back(i-half); h.val.push_back(-.5); }
+        h.col.push_back(i); h.val.push_back(2.);
+        h.ptr.push_back(static_cast<int>(h.col.size()));
+        if (i < half) {
+            a.col.insert(a.col.end(),{i,i+half});
+            a.val.insert(a.val.end(),{1.,1.});
+            a.ptr.push_back(static_cast<int>(a.col.size()));
+        }
+    }
+    Options options;
+    options.max_profile = 4*n;
+    Solver f(h,a,options);
+    for (double value : {1.,2.}) {
+        Vec b(half,2*value);
+        auto s = f.solve(Vec(n,0.),b,b);
+        require(s.status == Status::solved && s.factorizations == (value==1.), "sparse profile");
+        near(s.x,Vec(n,value));
+        near(s.y,Vec(half,-1.5*value));
+    }
+}
 int main() {
     examples();
+    wide_sparse();
     for (int seed = 0; seed < 24; ++seed) {
         planted(12+seed,true,seed);
         planted(128+seed,false,seed);

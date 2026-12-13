@@ -1,0 +1,177 @@
+{
+  "header_sha256": "c89e50b2d9498abf2cd88dde81ef0f11dc817c4e14764cc72fae995b583cc38e",
+  "flags": [
+    "-std=c++20",
+    "-O2",
+    "-ffp-contract=off"
+  ],
+  "numpy": "2.5.5",
+  "runs": [
+    {
+      "tolerance": 1e-07,
+      "input_sha256": "d589cc2bec632c7d8c360dfe89f30bf7dff520a1fbf519abb78d4fd948fbab0a",
+      "total": {
+        "cases": 391,
+        "statuses": {
+          "solved": 280,
+          "primal_infeasible": 62,
+          "dual_infeasible": 17,
+          "limit": 31,
+          "numerical": 1,
+          "profile_limit": 0
+        },
+        "verified_kkt": 280,
+        "verified_rays": 79,
+        "accepted": 359,
+        "objective_accepted": 359
+      },
+      "groups": {
+        "core": {
+          "cases": 68,
+          "statuses": {
+            "solved": 55,
+            "primal_infeasible": 10,
+            "dual_infeasible": 3,
+            "limit": 0,
+            "numerical": 0,
+            "profile_limit": 0
+          },
+          "verified_kkt": 55,
+          "verified_rays": 13,
+          "accepted": 68,
+          "objective_accepted": 68
+        },
+        "extreme": {
+          "cases": 83,
+          "statuses": {
+            "solved": 9,
+            "primal_infeasible": 28,
+            "dual_infeasible": 14,
+            "limit": 31,
+            "numerical": 1,
+            "profile_limit": 0
+          },
+          "verified_kkt": 9,
+          "verified_rays": 42,
+          "accepted": 51,
+          "objective_accepted": 51
+        },
+        "updates_pd": {
+          "cases": 120,
+          "statuses": {
+            "solved": 108,
+            "primal_infeasible": 12,
+            "dual_infeasible": 0,
+            "limit": 0,
+            "numerical": 0,
+            "profile_limit": 0
+          },
+          "verified_kkt": 108,
+          "verified_rays": 12,
+          "accepted": 120,
+          "objective_accepted": 120
+        },
+        "updates_psd": {
+          "cases": 120,
+          "statuses": {
+            "solved": 108,
+            "primal_infeasible": 12,
+            "dual_infeasible": 0,
+            "limit": 0,
+            "numerical": 0,
+            "profile_limit": 0
+          },
+          "verified_kkt": 108,
+          "verified_rays": 12,
+          "accepted": 120,
+          "objective_accepted": 120
+        }
+      },
+      "status_mismatches": [],
+      "objective_misses": {}
+    },
+    {
+      "tolerance": 0.0001,
+      "input_sha256": "2d178ecd33bc33ac312c1db37593fe387a6e2a9ba17da0366e56b3e1419c1b8e",
+      "total": {
+        "cases": 391,
+        "statuses": {
+          "solved": 281,
+          "primal_infeasible": 62,
+          "dual_infeasible": 17,
+          "limit": 30,
+          "numerical": 1,
+          "profile_limit": 0
+        },
+        "verified_kkt": 281,
+        "verified_rays": 79,
+        "accepted": 360,
+        "objective_accepted": 360
+      },
+      "groups": {
+        "core": {
+          "cases": 68,
+          "statuses": {
+            "solved": 55,
+            "primal_infeasible": 10,
+            "dual_infeasible": 3,
+            "limit": 0,
+            "numerical": 0,
+            "profile_limit": 0
+          },
+          "verified_kkt": 55,
+          "verified_rays": 13,
+          "accepted": 68,
+          "objective_accepted": 68
+        },
+        "extreme": {
+          "cases": 83,
+          "statuses": {
+            "solved": 10,
+            "primal_infeasible": 28,
+            "dual_infeasible": 14,
+            "limit": 30,
+            "numerical": 1,
+            "profile_limit": 0
+          },
+          "verified_kkt": 10,
+          "verified_rays": 42,
+          "accepted": 52,
+          "objective_accepted": 52
+        },
+        "updates_pd": {
+          "cases": 120,
+          "statuses": {
+            "solved": 108,
+            "primal_infeasible": 12,
+            "dual_infeasible": 0,
+            "limit": 0,
+            "numerical": 0,
+            "profile_limit": 0
+          },
+          "verified_kkt": 108,
+          "verified_rays": 12,
+          "accepted": 120,
+          "objective_accepted": 120
+        },
+        "updates_psd": {
+          "cases": 120,
+          "statuses": {
+            "solved": 108,
+            "primal_infeasible": 12,
+            "dual_infeasible": 0,
+            "limit": 0,
+            "numerical": 0,
+            "profile_limit": 0
+          },
+          "verified_kkt": 108,
+          "verified_rays": 12,
+          "accepted": 120,
+          "objective_accepted": 120
+        }
+      },
+      "status_mismatches": [],
+      "objective_misses": {}
+    }
+  ]
+}

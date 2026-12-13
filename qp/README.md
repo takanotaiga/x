@@ -49,8 +49,10 @@ int main() {
   O(Nw) storage and O(Nw²) factor work for system dimension N and maximum
   profile width w. This is not a general fill-reducing ordering: poorly
   ordered graphs can degenerate to dense storage and cubic work.
-- For challenging QPs with up to 1,024 variables a [scaled
-  predictor/corrector](V5.md) eliminates inequality slacks and reuses
+- For wide, sparse systems, a [structural LDLᵀ path](V6.md) uses elimination
+  tree reach to avoid storing a mostly empty skyline.
+- On challenging inputs, a [scaled predictor/corrector](V5.md) with
+  [structural work limits](V6.md) eliminates inequality slacks and reuses
   each factor for two solves. It is attempted first for very tall inputs,
   otherwise after working-set stalls. An ADMM fallback uses the full
   constraint set. Native results count working-set, interior-point and
@@ -75,7 +77,8 @@ for sensitive applications. `limit`, `numerical` and
 `profile_limit` are **not** proofs of either infeasibility or optimality.
 Bad inputs throw `std::invalid_argument`.
 
-The default profile budget is 24 Mi doubles. Ill scaling, degeneracy and
+The default profile budget is 24 Mi numerical factor entries; it is not
+a total memory cap (symbolic indices and work buffers are additional). Ill scaling, degeneracy and
 arbitrary sparsity can defeat the current method. Tests cover analytic
 examples, changed bounds, forced fallback, certificates, dependent rows
 and 49 constructed problems with known solutions. They are not evidence
@@ -87,5 +90,6 @@ independent quality gates, raw-run reproduction commands and observed losses.
 The [public Maros–Mészáros comparison](PUBLIC.md) includes all unsuccessful
 cases as well as a separate OSQP termination-interval sweep.
 
-The [v5 solver report](V5.md) records new development-set results and
-remaining losses. These public problems were used during development.
+The [v5 solver report](V5.md) and [v6 sparse factor report](V6.md)
+record development-set results and remaining losses. These public problems
+were used during development.

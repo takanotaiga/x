@@ -63,6 +63,16 @@ gate. After all gates, v5 passed **334 of 391** at each tolerance,
 up from 320 and 323 in [v4](v4.json). This deliberately adversarial
 small-instance audit says nothing about speed or larger sparse performance.
 
+## Sparsity-aware factorization snapshot
+
+[The v6 rerun](v6.json) passes 359/391 at 1e-7 and 360/391 at
+1e-4, including 79 exact rays at each tolerance. Every returned
+solution or certificate passed all gates, with no tolerance-level
+status mismatch or objective miss in these fixtures. The remaining
+cases are 31 and 30 iteration limits and one numerical failure per
+tolerance. Compare source hashes; this does not establish correctness
+beyond the tested cases.
+
 ## Checks
 
 Python fractions represent the **actual binary64 inputs and outputs** exactly.
