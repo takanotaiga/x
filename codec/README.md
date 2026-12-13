@@ -232,6 +232,31 @@ model data. Both searches use the same decoder; `encode-compact` still runs
 only the first. A bigger search costs more time and cannot guarantee a win
 on new footage.
 
+## GAL11: adaptive 32×32 regions
+
+```sh
+./xcodec encode-super clip.yuv regions.x 3840 2160 104 24
+./xcodec decode regions.x preview.yuv
+```
+
+This optional lossy profile takes Q from 1 to 255. The default encoder
+and `encode-rd` retain their prior formats. At each complete 32×32
+region the encoder compares splitting it into four 16×16 tiles against
+using one shared predictor. A shared inter predictor may skip residuals
+entirely. Otherwise the joint mode codes one 32×32 integer cosine
+transform for luma and one 16×16 transform per chroma plane, grouping
+their coefficients in 8×8 frequency bands. Partial edge regions split
+implicitly. The joint and regular 16×16 inter predictions use separable
+six-tap phase filters; fine 8×8 luma subpartitions retain GAL9 prediction.
+
+Each trial starts from the same coded state. The selection criterion
+uses reconstructed I420 squared error and a rate estimate from trial
+bytes, pending carries and arithmetic range. Only the winning coded
+bytes, contexts, motion fields and reconstructed samples survive. Neither
+the decoder nor the encoder requires an external model. Motion proposals
+are pruned, so the partition search is not a global optimum. Comparing
+two profiles at the same Q is not a matched-quality comparison.
+
 ## Framing and validity
 
 The 16-byte header contains `GAL`, a version byte, little-endian 16-bit

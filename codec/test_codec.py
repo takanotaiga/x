@@ -165,6 +165,33 @@ def test(executable, folder):
             raise AssertionError("nondeterministic partitioned encode")
     for invalid_q in (0, 256):
         run("encode-rd", src, stream, w, h, n, invalid_q, ok=False)
+    # GAL11: compare unpartitioned and split 32x32 regions, including
+    # incomplete edges and highly structured moving texture.
+    for w, h, n, q in ((2, 2, 1, 1), (32, 32, 2, 255), (34, 18, 3, 16),
+                       (98, 66, 10, 24), (128, 96, 9, 8)):
+        frame = w*h*3//2
+        data = b"".join(
+            bytes(((x+t)**2 // 11 + 2*y + 11*t) & 255
+                  for y in range(h) for x in range(w))
+            + bytes([125+t]) * (frame-w*h) for t in range(n))
+        src.write_bytes(data)
+        run("encode-super", src, stream, w, h, n, q)
+        first = stream.read_bytes()
+        if first[:4] != b"GAL\x0b" or first[11] != q:
+            raise AssertionError("missing large-region profile")
+        src.unlink()
+        run("decode", stream, decoded)
+        result = decoded.read_bytes()
+        if len(result) != len(data):
+            raise AssertionError("large-region output size")
+        if q <= 24 and sum((a-b)**2 for a, b in zip(result, data)) > len(data)*400:
+            raise AssertionError("large-region reconstruction error")
+        src.write_bytes(data)
+        run("encode-super", src, stream, w, h, n, q)
+        if stream.read_bytes() != first:
+            raise AssertionError("nondeterministic large-region encode")
+    for invalid_q in (0, 256):
+        run("encode-super", src, stream, w, h, n, invalid_q, ok=False)
     print("Gale tests passed: lossless, best search, repeatability, padding, bad streams.")
 
 
@@ -173,7 +200,3 @@ if __name__ == "__main__":
         raise SystemExit("usage: python3 test_codec.py ./xcodec")
     with tempfile.TemporaryDirectory() as tmp:
         test(Path(sys.argv[1]).resolve(), Path(tmp))
-
-
-
-

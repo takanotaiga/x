@@ -879,6 +879,9 @@ int residual_code(IO& io, Plane& dst, const Plane* src, int x, int y, const Byte
 
 // A second transform scale. Orthogonal DCT-II, basis rounded to 12
 // fractional bits, coefficients retained in the same units as the 8x8.
+namespace exact {
+template<int N> void fine_sample(Block&,const Plane&,int,int,Vec);
+}
 namespace multiscale {
 constexpr int cosine[16][16] = {
     {1024,1024,1024,1024,1024,1024,1024,1024,1024,1024,1024,1024,1024,1024,1024,1024},
@@ -1085,6 +1088,23 @@ struct MergeList {
     }
 };
 
+// Preserve GAL9's half-pel vector units, but evaluate the selected
+// prediction with GAL10's separable filter (including both chroma planes).
+template<int N> void fine_proj(Block& d, const Plane& cur, int x,int y,
+                               const Picture* a,const Picture* b,int p,
+                               Motion m) {
+    if(m.mode<5) return intra<N>(d,cur,x,y,m.mode);
+    auto scaled=[](Vec v) { return Vec{4*v.x,4*v.y}; };
+    if(m.mode!=6) exact::fine_sample<N>(d,a->p[p],x,y,scaled(m.a));
+    if(m.mode==6) exact::fine_sample<N>(d,b->p[p],x,y,scaled(m.b));
+    if(m.mode==7) {
+        Block e;
+        exact::fine_sample<N>(e,b->p[p],x,y,scaled(m.b));
+        for(int r=0;r<N;++r) for(int i=0;i<N;++i)
+            d[16*r+i]=Byte((d[16*r+i]+e[16*r+i]+1)>>1);
+    }
+}
+
 struct BlockState {
     Picture& cur;
     const Picture* src;
@@ -1093,6 +1113,7 @@ struct BlockState {
     MergeList merge;
     MotionPrior prior;
     int x,y,da,db,q16,type,near;
+    bool fine=false;
 
     // Negative or zero modes: merged skip from one of the list entries.
     // 1: explicit skip. 2: four independent 8x8 transforms. 3: unified
@@ -1115,7 +1136,10 @@ struct BlockState {
             Block b;
             auto& dst=cur.p[p];
             const Plane* original=src?&src->p[p]:nullptr;
-            if(p) projection<8>(b,dst,bx,by,prev,next,p,m);
+            if(fine) {
+                if(p) fine_proj<8>(b,dst,bx,by,prev,next,p,m);
+                else fine_proj<16>(b,dst,bx,by,prev,next,p,m);
+            } else if(p) projection<8>(b,dst,bx,by,prev,next,p,m);
             else projection<16>(b,dst,bx,by,prev,next,p,m);
             if(mode<2) {
                 for(int j=0;j<n;++j) std::memcpy(dst.row(by+j)+bx,b.data()+16*j,n);
@@ -1273,6 +1297,263 @@ template<class IO> void run(IO& io,Plane& out,const Plane* src,int q16) {
 }
 } // namespace restoration
 
+// GAL11: code a joint 32x32 region or four ordinary 16x16 tiles.
+// A joint partition uses one motion/spatial mode for all three planes.
+// Incomplete regions at the right and bottom always use 16x16 tiles.
+namespace super {
+using Wide=array<int,1024>;
+using Pixels=array<Byte,1024>;
+// Integer DCT-II. Generate the square basis from a quarter of a
+// cosine period at compile time. Each cosine is scaled by 1024,
+// except for the DC row which uses 1024/sqrt(2).
+constexpr auto matrix=[] {
+    constexpr int quarter[33]{
+        1024,1023,1019,1013,1004,993,980,964,946,926,903,
+        878,851,822,792,759,724,688,650,610,569,526,483,
+        438,392,345,297,249,200,150,100,50,0
+    };
+    array<array<int,32>,32> m{};
+    for(int k=0;k<32;++k) for(int i=0;i<32;++i) {
+        int phase=(k*(2*i+1))&127;
+        if(phase>64) phase=128-phase;
+        m[k][i]=!k?724:phase<=32?quarter[phase]:-quarter[64-phase];
+    }
+    return m;
+}();
+template<bool inverse,int shift>
+void pass(const Wide& input,Wide& output) {
+    for(int y=0;y<32;++y) for(int x=0;x<32;++x) {
+        std::int64_t v=1<<(shift-1);
+        for(int i=0;i<32;++i)
+            v+=std::int64_t(input[y*32+i])*(inverse?matrix[i][x]:matrix[x][i]);
+        output[32*x+y]=int(v>>shift);
+    }
+}
+template<class IO> int huge(IO& io,Plane& dst,const Plane* src,const Pixels& pred,
+                             int x,int y,bool intra,int q,int& a) {
+    Wide tile{},tmp;
+    if constexpr(IO::encoding) {
+        for(int j=0;j<32;++j) for(int i=0;i<32;++i)
+            tile[32*j+i]=int(src->row(y+j)[x+i])-pred[32*j+i];
+        pass<false,8>(tile,tmp);pass<false,12>(tmp,tile);
+    }
+    int count=0;
+    constexpr int order[16]{0,1,4,8,5,2,3,6,9,12,13,10,7,11,14,15};
+    for(int k=0;k<16;++k) {
+        int h=order[k]/4,v=order[k]%4;
+        int base=15000+800*(min(3,h+v)+4*int(intra));
+        int offset=256*h+8*v;
+        Coeff z;
+        for(int j=0;j<8;++j) for(int i=0;i<8;++i)
+            z[8*j+i]=tile[offset+32*j+i];
+        int n=frequency(io,z,base,q,a,135000);
+        a=(a+min(7,int(std::bit_width(unsigned(n))))+1)/2;
+        count+=n;
+        for(int j=0;j<8;++j) for(int i=0;i<8;++i)
+            tile[offset+32*j+i]=z[8*j+i];
+    }
+    pass<true,12>(tile,tmp);pass<true,16>(tmp,tile);
+    for(int j=0;j<32;++j) for(int i=0;i<32;++i)
+        dst.row(y+j)[x+i]=Byte(clamp(pred[32*j+i]+tile[32*j+i],0,255));
+    return count;
+}
+struct Region {
+    Picture& cur;
+    const Picture *src,*prev,*next;
+    Motion global;
+    int da,db,q16,cols,rows;
+    const Seeds &forward,&backward;
+    std::vector<multiscale::TileInfo> cells;
+    multiscale::TileInfo& at(int i,int j) {return cells[j*cols+i];}
+    auto local(int i,int j,array<Motion,3>& neighbors) {
+        const auto blank=multiscale::TileInfo{Motion{},0};
+        auto left=i?at(i-1,j):blank;
+        auto up=j?at(i,j-1):blank;
+        // Bottom-right children cannot see into the next group.
+        auto ur=j && i+1<cols && !((i&1)&&(j&1))?at(i+1,j-1):up;
+        neighbors={left.mv,up.mv,ur.mv};
+        Motion pred;
+        if(!j) pred=left.mv;
+        else if(!i) pred=up.mv;
+        else {pred.a=med(left.mv.a,up.mv.a,ur.mv.a);
+              pred.b=med(left.mv.b,up.mv.b,ur.mv.b);}
+        int type=int(left.mv.mode<5)+int(up.mv.mode<5);
+        int near=min(7,(left.activity+up.activity)/2);
+        auto prior=MotionPrior::derive(left.mv,up.mv,ur.mv,type,near,next!=nullptr);
+        Motion merge{next?7:5,pred.a,pred.b};
+        if(next && left.mv.mode==up.mv.mode && (left.mv.mode==5 || left.mv.mode==6)) {
+            merge.mode=left.mv.mode;
+            if(merge.mode==5) merge.b=temporal(merge.a,-db,da);
+            else merge.a=temporal(merge.b,-da,db);
+        }
+        multiscale::MergeList list;
+        if(prev) {
+            list.add(merge);list.add(left.mv);list.add(up.mv);list.add(ur.mv);
+            if(next) {
+                list.add({7,pred.a,pred.b});
+                list.add({7,pred.a,temporal(pred.a,-db,da)});
+                list.add({7,temporal(pred.b,-da,db),pred.b});
+                list.add({6,temporal(pred.b,-da,db),pred.b});
+            }
+            list.add({5,pred.a,next?temporal(pred.a,-db,da):Vec{}});
+        }
+        return multiscale::BlockState{cur,src,prev,next,pred,list,prior,
+                                      16*i,16*j,da,db,q16,type,near,true};
+    }
+
+    template<class IO> void separate(IO& io,int i0,int j0) {
+        for(int j=j0;j<min(rows,j0+2);++j) for(int i=i0;i<min(cols,i0+2);++i) {
+            array<Motion,3> neighbors;
+            auto st=local(i,j,neighbors);
+            Motion m;
+            if constexpr(IO::encoding) m=select_motion_rd(io.model,*src,cur,prev,next,16*i,16*j,
+                st.pred,global,{0,forward.get(i*16,j*16),backward.get(i*16,j*16)},
+                q16,da,db,st.type,st.near,st.prior,&neighbors);
+            at(i,j)=st.select(io,m);
+        }
+    }
+
+    void predict(Pixels& b,int i,int j,int p,Motion m) const {
+        int n=p?16:32,x=i*n/2,y=j*n/2;
+        const Plane& plane=cur.p[p];
+        if(m.mode>=5) {
+            for(int u=0;u<n;u+=n/2) for(int v=0;v<n;v+=n/2) {
+                Block a;
+                if(p) multiscale::fine_proj<8>(a,plane,x+u,y+v,prev,next,p,m);
+                else multiscale::fine_proj<16>(a,plane,x+u,y+v,prev,next,p,m);
+                for(int r=0;r<n/2;++r)
+                    std::memcpy(b.data()+32*(v+r)+u,a.data()+16*r,n/2);
+            }
+            return;
+        }
+        int dc=0;
+        array<int,32> top{},left{};
+        for(int r=0;r<n;++r) {
+            top[r]=y?plane.row(y-1)[x+r]:128;
+            left[r]=x?plane.row(y+r)[x-1]:128;
+            dc+=top[r]+left[r];
+        }
+        dc=(dc+n)/(2*n);
+        int corner=x&&y?plane.row(y-1)[x-1]:128;
+        for(int r=0;r<n;++r) for(int k=0;k<n;++k) {
+            int val=dc;
+            if(m.mode==1) val=top[k];
+            if(m.mode==2) val=left[r];
+            if(m.mode==3) val=clamp(top[k]+left[r]-corner,0,255);
+            if(m.mode==4) val=(top[k]+left[r]+1)/2;
+            b[32*r+k]=Byte(val);
+        }
+    }
+
+    template<class IO> void write(IO& io,int i,int j,int mode,Motion m) {
+        array<Motion,3> neighbors;
+        auto st=local(i,j,neighbors);
+        int ctx=14000+st.type+3*int(st.near!=0)+6*int(next!=nullptr)+12*int(prev!=nullptr);
+        if(!io.bit(ctx,mode>0)) return separate(io,i,j);
+        int k=st.merge.find(m);
+        if(prev && io.bit(ctx+32,k>=0)) m=st.merge.signal(io,k,next!=nullptr);
+        else m=motion_code(io,st.pred,m,prev!=nullptr,next!=nullptr,da,db,st.type,st.prior);
+        require(m.mode>=0,"invalid large mode");
+        bool skip=m.mode>=5 && io.bit(ctx+64,mode==1);
+        int total=0,a=st.near;
+        for(int p=0;p<3;++p) {
+            int n=p?16:32,x=i*n/2,y=j*n/2;
+            auto& dst=cur.p[p];
+            Pixels b;
+            predict(b,i,j,p,m);
+            if(skip) {
+                for(int r=0;r<n;++r) std::memcpy(dst.row(y+r)+x,b.data()+r*32,n);
+            } else if(!p) total+=huge(io,dst,src?&src->p[p]:nullptr,b,x,y,m.mode<5,q16,a);
+            else {
+                Block c;
+                for(int r=0;r<16;++r) std::memcpy(c.data()+r*16,b.data()+r*32,16);
+                total+=multiscale::large(io,dst,src?&src->p[p]:nullptr,x,y,c,m.mode<5,
+                                         max(12,(q16*7+4)/8),a);
+            }
+        }
+        for(int h=0;h<2;++h) for(int w=0;w<2;++w)
+            at(i+w,j+h)={m,int(std::bit_width(unsigned(total/12)))};
+    }
+    int error(int i,int j) {
+        int sum=0;
+        for(int p=0;p<3;++p) {
+            int n=p?16:32,x=i*n/2,y=j*n/2;
+            for(int r=0;r<n;++r) for(int k=0;k<n;++k) {
+                int v=int(cur.p[p].row(y+r)[x+k])-src->p[p].row(y+r)[x+k];
+                sum+=v*v;
+            }
+        }
+        return sum;
+    }
+    template<class IO> void code(IO& io,int i,int j) {
+        if(i*16+32>cur.p[0].w || j*16+32>cur.p[0].h) return separate(io,i,j);
+        if constexpr(!IO::encoding) write(io,i,j,0,{});
+        else {
+            // Snapshot output bytes, pending arithmetic carries, contexts,
+            // reconstructed samples and motion state together. Every new
+            // trial overwrites the whole region before it is scored.
+            Models winning;
+            Writer kept(winning);
+            array<Pixels,3> pixels;
+            array<multiscale::TileInfo,4> info;
+            double best=std::numeric_limits<double>::infinity();
+            auto trial=[&](int mode,Motion m) {
+                Models copy=io.model;
+                Writer w(copy);
+                w.range=io.range;w.low=io.low;w.run=io.run;w.pending=io.pending;
+                write(w,i,j,mode,m);
+                auto n=std::int64_t(w.data.size()+w.run)-std::int64_t(io.run);
+                double bits=8.*n+std::log2(double(io.range)/w.range);
+                double rd=error(i,j)+rd_lambda(q16)/256*bits;
+                if(rd>=best) return;
+                best=rd;
+                kept.range=w.range;kept.run=w.run;kept.low=w.low;kept.pending=w.pending;
+                kept.data=std::move(w.data);winning=std::move(copy);
+                for(int y=0;y<2;++y) for(int x=0;x<2;++x)
+                    info[y*2+x]=at(i+x,j+y);
+                for(int p=0;p<3;++p) {
+                    int width=p?16:32,x=i*width/2,y=j*width/2;
+                    for(int r=0;r<width;++r) std::memcpy(pixels[p].data()+32*r,cur.p[p].row(y+r)+x,width);
+                }
+            };
+            // Only this split trial reads internal tile neighbours. Run
+            // it first, before any joint candidate can write into them.
+            trial(0,{});
+            array<Motion,3> neighbors;
+            auto st=local(i,j,neighbors);
+            Motion inter{},intra{};
+            int min_inter=1<<30,min_intra=1<<30;
+            auto consider=[&](Motion m) {
+                if(m.mode<0) return;
+                Pixels b;
+                predict(b,i,j,0,m);
+                int sad=0;
+                for(int y=0;y<32;++y) for(int x=0;x<32;++x)
+                    sad+=std::abs(int(src->p[0].row(j*16+y)[i*16+x])-b[32*y+x]);
+                if(m.mode>=5 && sad<min_inter) {inter=m;min_inter=sad;}
+                if(m.mode<5 && sad<min_intra) {intra=m;min_intra=sad;}
+            };
+            for(int k=0;k<st.merge.size;++k) consider(st.merge.entries[k]);
+            for(auto x:info) consider(x.mv);
+            if(prev) {trial(1,inter);trial(2,inter);}
+            if(!prev || min_inter>q16*7) {
+                for(int k=0;k<5;++k) consider({k,{},{}});
+                trial(2,intra);
+            }
+            io.range=kept.range;io.low=kept.low;io.run=kept.run;io.pending=kept.pending;
+            io.data.insert(io.data.end(),kept.data.begin(),kept.data.end());
+            io.model=std::move(winning);
+            for(int y=0;y<2;++y) for(int x=0;x<2;++x)
+                at(i+x,j+y)=info[y*2+x];
+            for(int p=0;p<3;++p) {
+                int width=p?16:32,x=i*width/2,y=j*width/2;
+                for(int r=0;r<width;++r) std::memcpy(cur.p[p].row(y+r)+x,pixels[p].data()+32*r,width);
+            }
+        }
+    }
+};
+} // namespace super
+
 template<class IO>
 void picture_code(IO& io, Picture& cur, const Picture* src, const Picture* prev,
                   const Picture* next, int da, int db, int q16, int version) {
@@ -1290,6 +1571,14 @@ void picture_code(IO& io, Picture& cur, const Picture* src, const Picture* prev,
             global.b = {mv[0],mv[1]};
             backward.fit(src->p[0],next->p[0],global.b);
         }
+    }
+    if(version==11) {
+        super::Region groups{cur,src,prev,next,global,da,db,q16,cols,rows,forward,backward,{}};
+        groups.cells.resize(size_t(cols)*rows);
+        for(int j=0;j<rows;j+=2) for(int i=0;i<cols;i+=2)
+            groups.code(io,i,j);
+        restoration::run(io,cur.p[0],src?&src->p[0]:nullptr,q16);
+        return;
     }
     std::vector<Motion> above(cols);
     std::vector<int> activity(cols);
@@ -2034,11 +2323,11 @@ struct Format {
                 "dimensions must be even, at most 8192 per side and 36 MP");
         require(frames>0 && frames<=1000000, "bad frame count");
         require(q>=0 && q<=255, "quantizer must be in [0,255]");
-        if (version==9) require(q>0,"partition search requires Q in [1,255]");
+        if (version==9 || version==11) require(q>0,"partition search requires Q in [1,255]");
         if (version==7 || version==10) require(q==0,"adaptive entropy profile requires Q=0");
         if (version==6 || version==8) require(q>=1 && q<=16, "near-lossless bound must be in [1,16]");
     }
-    bool transform() const { return q && (version<6 || version==9); }
+    bool transform() const { return q && (version<6 || version==9 || version==11); }
     U64 frame_bytes() const { return U64(w)*h*3/2; }
     void write(std::ostream& out) const {
         const Byte b[] = {'G','A','L',Byte(version),Byte(w),Byte(w>>8),Byte(h),Byte(h>>8),
@@ -2050,7 +2339,7 @@ struct Format {
         Byte b[12];
         read_bytes(in,b,sizeof(b));
         require(get32(in) == checksum(b,sizeof(b)), "header CRC mismatch");
-        require(b[0]=='G' && b[1]=='A' && b[2]=='L' && (b[3]>=1 && b[3]<=10), "unsupported bitstream");
+        require(b[0]=='G' && b[1]=='A' && b[2]=='L' && (b[3]>=1 && b[3]<=11), "unsupported bitstream");
         Format f{b[4]+256*b[5],b[6]+256*b[7],b[8]+256*b[9]+65536*b[10],b[11],b[3]};
         f.check();
         return f;
@@ -2179,17 +2468,19 @@ int number(std::string_view v) {
 int main(int argc, char** argv) {
     using namespace gale;
     try {
+        bool wide = argc==8 && std::string_view(argv[1])=="encode-super";
         bool compact = argc==8 && std::string_view(argv[1])=="encode-compact";
         bool rd = argc==8 && std::string_view(argv[1])=="encode-rd";
         bool mix = argc==8 && std::string_view(argv[1])=="encode-mix";
         bool best = argc==8 && std::string_view(argv[1])=="encode-best";
         bool bounded_mix = argc==8 && std::string_view(argv[1])=="encode-near-mix";
         bool near = bounded_mix || (argc==8 && std::string_view(argv[1])=="encode-near");
-        bool enc = compact || rd || mix || near || best || (argc==8 && std::string_view(argv[1])=="encode");
+        bool enc = wide || compact || rd || mix || near || best || (argc==8 && std::string_view(argv[1])=="encode");
         bool dec = argc==4 && std::string_view(argv[1])=="decode";
         if (!enc && !dec) {
             std::cerr << "xcodec encode INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES Q\n"
                          "xcodec encode-rd INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES Q\n"
+                         "xcodec encode-super INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES Q\n"
                          "xcodec encode-mix INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES 0\n"
                          "xcodec encode-compact INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES 0\n"
                          "xcodec encode-best INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES 0\n"
@@ -2203,6 +2494,7 @@ int main(int argc, char** argv) {
         require(bool(in),"cannot open input");
         auto f = enc ? Format{number(argv[4]),number(argv[5]),number(argv[6]),number(argv[7])}
                      : Format::read(in);
+        if (wide) f.version=11;
         if (compact) f.version=10;
         if (rd) f.version=9;
         if (mix) f.version=7;
@@ -2215,7 +2507,7 @@ int main(int argc, char** argv) {
             auto plan=best_lossless(f,in);
             f.version=plan.version;
             gradients=plan.gradients;
-        } else if (enc && !near && !mix && !rd && !compact) f.version=f.q?5:4;
+        } else if (enc && !near && !mix && !rd && !compact && !wide) f.version=f.q?5:4;
         std::ofstream out(argv[3],std::ios::binary);
         require(bool(out),"cannot open output");
         if (enc) Sequence<true>(f,in,out,gradients).run();
@@ -2226,4 +2518,5 @@ int main(int argc, char** argv) {
         return 1;
     }
 }
+
 
