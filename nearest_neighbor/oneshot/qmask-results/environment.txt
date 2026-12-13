@@ -1,0 +1,6 @@
+prepare 2026-12-13T19:12:14Z
+model name	: INTEL(R) XEON(R) PLATINUM 8573C
+cpu 0
+g++ (Debian 14.2.0-19) 14.2.0
+flags -std=c++20 -O3 -march=native -ffp-contract=off -Wall -Wextra -I.. -DXNN_STREAM8
+AVX2 translation unit adds -mno-avx512f
