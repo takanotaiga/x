@@ -1,0 +1,45 @@
+name: AVX-512 first-answer scheduling holdout
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/avx512-sweep.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  scheduling:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        slot: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify capability, then lock and evaluate a schedule on one CPU
+        run: |
+          mkdir -p "$RUNNER_TEMP/sweep-artifact"
+          { lscpu; c++ --version; git rev-parse HEAD; } > "$RUNNER_TEMP/sweep-artifact/environment.txt"
+          if ! grep -qw avx512f /proc/cpuinfo || ! grep -qw avx512vl /proc/cpuinfo; then
+            echo "Skipped: this runner did not advertise AVX-512F plus VL." | tee "$RUNNER_TEMP/sweep-artifact/skipped.txt"
+            exit 0
+          fi
+          cd nearest_neighbor/oneshot
+          flags=(-std=c++20 -O3 -march=native -I.. -DXNN_SCAN_SWEEP)
+          c++ "${flags[@]}" check.cpp -o "$RUNNER_TEMP/sweep-check"
+          "$RUNNER_TEMP/sweep-check"
+          c++ "${flags[@]}" bench.cpp -o "$RUNNER_TEMP/sweep"
+          cpu=$(awk '/Cpus_allowed_list/ {split($2, a, /[,-]/); print a[1]}' /proc/self/status)
+          taskset -c "$cpu" python3 sweep.py "$RUNNER_TEMP/sweep-artifact/measurements" --exe "$RUNNER_TEMP/sweep"
+          python3 sweep.py "$RUNNER_TEMP/sweep-artifact/measurements" --replay
+          cat "$RUNNER_TEMP/sweep-artifact/measurements/summary.md"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: avx512-schedule-slot-${{ matrix.slot }}
+          path: ${{ runner.temp }}/sweep-artifact/
+          if-no-files-found: error
