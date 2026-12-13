@@ -77,3 +77,6 @@ arbitrary sparsity can defeat the current method. Tests cover analytic
 examples, changed bounds, forced fallback, certificates, dependent rows
 and 49 constructed problems with known solutions. They are not evidence
 of a speed advantage over established solvers.
+
+See the [first synthetic benchmark](BENCHMARK.md) for native timings,
+independent quality gates, raw-run reproduction commands and observed losses.
