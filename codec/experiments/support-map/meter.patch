@@ -1,0 +1,176 @@
+--- gal14.cpp
++++ meter.cpp
+@@ -13,6 +13,8 @@
+ #include <streambuf>
+ #include <iostream>
+ #include <limits>
++#include <iomanip>
++#include <map>
+ #include <stdexcept>
+ #include <string>
+ #include <string_view>
+@@ -838,6 +840,103 @@
+         return b;
+     }
+ };
++
++// Decoder-only diagnostic, never used to make coding decisions.
++// Record costs at the exact range boundaries. Preserve all original
++// histories, including updates to bins that an oracle could have forced.
++struct SupportMeter {
++    enum Family { Structure, Restoration, Presence, Support, Level, Sign, families };
++    struct Tier {
++        U64 counts[families]{};
++        double bits[families]{};
++        U64 maps=0,forced=0;
++        double free_bits=0,kt_bits=0;
++    } tiers[4];
++    struct Event { int pos; bool stop,bit; double cost; };
++    std::vector<Event> events;
++    std::map<array<int,4>,array<U64,16>> histogram;
++    int base=-1,near=0,position=0;
++    void begin(int b,int activity) {
++        require(base==-1,"nested spectral group");
++        base=b;near=activity;events.clear();
++    }
++    void observe(int layer,int context,bool bit,double cost) {
++        Family k=Structure;
++        if(base>=0) {
++            int f=context-base;
++            require(f>=0 && f<=700,"unknown spectral bin");
++            if(f<24) k=Presence;
++            else if(f==35 || f==700) k=Sign;
++            else if(f>=40 && f<400) {
++                k=Support;
++                require(position>=1 && position<=63,"AC location");
++                events.push_back({position,f<100,bit,cost});
++            } else k=Level;
++        } else if(context>=3599 && context<3700) k=Restoration;
++        auto& t=tiers[layer];
++        t.bits[k]+=cost;
++        ++t.counts[k];
++    }
++    static int region(int pos) {
++        int k=scan[pos];
++        return 1<<(((k>>2)&1)+2*(k>>5));
++    }
++    void finish(int layer,const Coeff& coefficients,int nonzero) {
++        require(base>=0,"missing spectral group");
++        const int key=base;
++        base=-1;
++        if(!nonzero) {require(events.empty(),"empty group contains AC");return;}
++        auto& t=tiers[layer];
++        array<int,64> seen{},later{};
++        int mask=0,availability=0;
++        for(int i=1;i<=63;++i) {
++            seen[i]=mask;
++            if(coefficients[scan[i]]) mask|=region(i);
++            later[64-i]=availability;
++            availability|=region(64-i);
++        }
++        // Charge one 16-symbol alphabet to every coded group. Only
++        // already decoded information is admitted as context.
++        auto& bins=histogram[{layer,key,near,int(coefficients[0]!=0)}];
++        U64 total=0;
++        for(auto count:bins) total+=count;
++        t.kt_bits+=std::log2((2.*total+16)/(2.*bins[mask]+1));
++        ++bins[mask]; ++t.maps;
++        for(auto e:events) {
++            int k=region(e.pos), pending=mask & ~seen[e.pos], tail=later[e.pos];
++            int forced=-1;
++            if(e.stop) {
++                if(pending) forced=1;
++                else if(!(mask & (k|tail))) forced=0;
++            } else {
++                if(!(mask&k)) forced=0;
++                else if((pending&k) && !(k&tail)) forced=1;
++                else if(!(mask&tail)) forced=1;
++            }
++            if(forced<0) continue;
++            require(int(e.bit)==forced,"oracle contradicts decoded support");
++            t.free_bits+=e.cost;
++            ++t.forced;
++        }
++    }
++    void report() const {
++        std::cout<<std::setprecision(17);
++        for(int i=0;i<4;++i) {
++            auto& t=tiers[i];
++            std::cout<<"layer "<<i<<' '<<t.maps<<' '<<t.forced<<' '<<t.free_bits<<' '<<t.kt_bits;
++            for(int j=0;j<families;++j) std::cout<<' '<<t.counts[j]<<' '<<t.bits[j];
++            std::cout<<'\n';
++        }
++        for(const auto& [key,bins]:histogram) {
++            std::cout<<"context";
++            for(int v:key) std::cout<<' '<<v;
++            for(U64 v:bins) std::cout<<' '<<v;
++            std::cout<<'\n';
++        }
++    }
++};
++SupportMeter counts;
++
+ struct Replay {
+     static constexpr bool encoding=false;
+     Reader& input;
+@@ -845,7 +944,13 @@
+     bool packed;
+     Writer* output;
+     Writer* check;
+-    bool bit(int ctx,bool) {return model.process(input,output,check,ctx,packed);}
++    bool bit(int ctx,bool) {
++        U32 before=input.range;
++        size_t at=input.cursor;
++        bool bit=model.process(input,output,check,ctx,packed);
++        if(packed) counts.observe(model.layer,ctx,bit,8.*(input.cursor-at)+std::log2(double(before)/input.range));
++        return bit;
++    }
+ };
+ 
+ double rd_lambda(int q16) { return 0.105 * double(q16) * q16; }
+@@ -1056,7 +1161,10 @@
+     int last=-1;
+     if constexpr(IO::encoding) last=quantize_rd(io.model,c,base,near,q16,dcstep);
+     int count = 0;
+-    if constexpr(std::is_same_v<IO,Replay>) io.model.prefix(0,dcstep);
++    if constexpr(std::is_same_v<IO,Replay>) {
++        if(io.packed) counts.begin(base,near);
++        io.model.prefix(0,dcstep);
++    }
+     if (io.bit(base + near, last >= 0)) {
+         int dc = c[0];
+         if (io.bit(base + 12 + near, dc != 0)) {
+@@ -1072,6 +1180,7 @@
+             int group = min(5, int(std::bit_width(unsigned(start)))-1);
+             const int stop_ctx = base + 40 + group * 6 + min(ac_count,2)*2 + (near>2);
+             if constexpr(std::is_same_v<IO,Replay>) {io.model.grid(c,start,q16,ac_count,start,near);io.model.prefix(scan[start],q16);}
++            if constexpr(std::is_same_v<IO,Replay>) counts.position=start;
+             if ((count != 0) && !io.bit(stop_ctx,last >= start)) break;
+             int pos = start;
+             while (pos < 63) {
+@@ -1079,6 +1188,7 @@
+                 int gap = min(3, pos - start);
+                 int sig_ctx = base + 100 + 48*band + 12*gap + min(ac_count,2)*4 + min(near/2,3);
+                 if constexpr(std::is_same_v<IO,Replay>) {io.model.grid(c,pos,q16,ac_count,start,near);io.model.prefix(scan[pos],q16);}
++                if constexpr(std::is_same_v<IO,Replay>) counts.position=pos;
+                 if (io.bit(sig_ctx,c[scan[pos]] != 0)) break;
+                 ++pos;
+             }
+@@ -1096,6 +1206,9 @@
+             ++ac_count;
+         }
+     }
++    if constexpr(std::is_same_v<IO,Replay>) {
++        if(io.packed) counts.finish(io.model.layer,c,count);
++    }
+     return count;
+ }
+ 
+@@ -3117,6 +3230,7 @@
+             f.write(out);
+             Sequence<false>(f,in,out,false,&raw).run();
+         } else Sequence<false>(f,in,out).run();
++        if(dec && f.version==14) counts.report();
+         return 0;
+     } catch (const std::exception& e) {
+         std::cerr << "xcodec: " << e.what() << '\n';

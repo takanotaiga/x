@@ -1,0 +1,14 @@
+{
+  "study": "S1, one decode-only support-cost diagnostic, no model selections or fitting after observation",
+  "input": "fixed 3840x304x33 development crop, GAL14 Q24, no GAF or CQA",
+  "coded_sha256": "c42e8b377351dfad07fc758b1b6de831978871bd7301d08e96dc6fa1b8fdc100",
+  "decoded_sha256": "7c0ff8d6fce593f91b451dbb1ba4e621ae9ce3dcb52c86870d62aed91cf6c5d7",
+  "bytes": 311810,
+  "reference_commit": "a831568528d468ca7ddc7b3b06fdf4c38bfbe7a9",
+  "cpp_sha256": "6c777a5a6f3b9c1c51b2b1c71cde59cb41df928fdaa3975b82c294ee71e4e0f4",
+  "groups": "Before the AC run, for every coded 8x8 spectral group (including subbands of larger transforms, even if DC-only), imagine 4 bits of side information identifying 4x4 quadrants containing one or more nonzero AC coefficients. DC excluded. Empty transform groups retain their original empty bit, no map.",
+  "accounting": "Record every picture bin by exact fractional arithmetic cost 8x byte-cursor advance + log2(old_range/new_range). Families fixed: non-spectral structure except restoration, in-loop restoration, coded/DC-present, AC stop and position, magnitude, sign. Keep framing, final flush, display and all unrelated symbols unchanged. Layer 0=I/P, 1..3=B tiers.",
+  "free": "Suppose the quadrant mask were already known: remove original stop cost if any occupied group unseen forces continuation or if all remaining locations are forbidden. Remove a position cost if its quadrant is empty, the pending occupied quadrant is at its last position, or no later allowed position can satisfy an active run. Retain original probabilities and update the original model at omitted symbols. This is conditional-bin accounting only, not a new file.",
+  "charged": "One 16-way map symbol per eligible group, keyed by (exact syntax base, layer, near, DC present). Show free omitted cost, then charge separately: (a) fixed 4 bits, (b) same-strip empirical entropy per fixed context (optimistic, no table charge, not a realizable bitstream), (c) adaptive categorical KT, half a prior count per symbol, no table transmission or tuning. No recoding or context changes. No theorem-general bound.",
+  "stop": "Stop this direction if charged KT ideal net gain is less than 3% of actual total bytes or optimistic charged same-strip net gain is less than 3%. No new codec/profile or additional inputs in this test."
+}

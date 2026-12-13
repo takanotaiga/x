@@ -1,0 +1,90 @@
+{
+  "total_bytes": 311810,
+  "contexts": 420,
+  "coded_groups": 76709,
+  "forced_symbols": 224956,
+  "omitted_bits": 62764.35111,
+  "families": {
+    "structure": {
+      "bits": 672468.99809,
+      "pct": 26.958284
+    },
+    "restoration": {
+      "bits": 2611.61275,
+      "pct": 0.104696
+    },
+    "present_dc": {
+      "bits": 152764.13795,
+      "pct": 6.124088
+    },
+    "ac_position": {
+      "bits": 725627.98202,
+      "pct": 29.089349
+    },
+    "level": {
+      "bits": 543962.61053,
+      "pct": 21.806654
+    },
+    "sign": {
+      "bits": 349169.95039,
+      "pct": 13.997705
+    },
+    "outside_picture_bins": {
+      "bits": 47874.70827,
+      "pct": 1.919226
+    }
+  },
+  "layers": {
+    "0": {
+      "groups": 42076,
+      "forced": 164143,
+      "omitted_bits": 39057.80518,
+      "estimated_kt_bits": 57062.59713,
+      "fitted_bits": 52383.14551
+    },
+    "1": {
+      "groups": 12678,
+      "forced": 28739,
+      "omitted_bits": 10153.75644,
+      "estimated_kt_bits": 15797.5085,
+      "fitted_bits": 13390.83728
+    },
+    "2": {
+      "groups": 12624,
+      "forced": 19842,
+      "omitted_bits": 8182.87427,
+      "estimated_kt_bits": 12117.21153,
+      "fitted_bits": 10234.00448
+    },
+    "3": {
+      "groups": 9331,
+      "forced": 12232,
+      "omitted_bits": 5369.91521,
+      "estimated_kt_bits": 7940.03986,
+      "fitted_bits": 6450.30012
+    }
+  },
+  "charges": {
+    "free": {
+      "side_bits": 0.0,
+      "change_bytes": -7845.54389,
+      "change_pct": -2.51613
+    },
+    "fixed": {
+      "side_bits": 306836.0,
+      "change_bytes": 30508.95611,
+      "change_pct": 9.78447
+    },
+    "empirical": {
+      "side_bits": 82458.28739,
+      "change_bytes": 2461.74204,
+      "change_pct": 0.789501
+    },
+    "kt": {
+      "side_bits": 92917.35702,
+      "change_bytes": 3769.12574,
+      "change_pct": 1.208789
+    }
+  },
+  "passed": false
+}
