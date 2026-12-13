@@ -80,6 +80,14 @@ beyond the tested cases.
 tolerance. The v7 source digest differs; the fixture digests do not.
 The test does not measure the additional sparse paths at large sizes.
 
+## Dense-path snapshot
+
+[The v8 rerun](v8.json) again reproduces the v6/v7 counts on this tiny
+adversarial suite: 359/391 and 360/391 including 79 verified exact rays
+at each tolerance, with no bad entries among returned outcomes. There
+remain 31 and 30 iteration limits and one numerical failure per tolerance.
+See [dense-case experiments](../V8.md) for a separate test of the new path.
+
 ## Checks
 
 Python fractions represent the **actual binary64 inputs and outputs** exactly.

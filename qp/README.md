@@ -43,6 +43,9 @@ int main() {
 - [Revision 7](V7.md) detects paired SPD blocks and projected box systems.
   Its other sparse paths use bounded minimum-degree ordering and, for
   eligible mixed problems, a matrix-free Schur iteration.
+- [Revision 8](V8.md) adds a blocked dense factor and caches transformed
+  constraint rows across changing working sets. The constructor can now
+  take ownership of temporary matrices without copying them twice.
 - General QPs use simultaneous working-set updates. A proximal regularization
   on both blocks of the saddle system permits dependent constraints; the
   residual is checked against the original, unregularized problem. The LDLᵀ
@@ -101,6 +104,12 @@ were used during development.
 but decomposable case. The numeric gains on these planted benchmarks do
 not establish general superiority over existing solvers.
 
-The [96 larger held-out cases](holdout/RESULTS.md) report failures and
-timeouts as well as verified solutions. The initial v5 results do not
-establish a broad performance advantage.
+[Revision 8](V8.md) compares denser Hessians and constraints against
+the sparse **and** dense PIQP and ProxQP baselines, and four OSQP
+termination settings.
+
+The larger public collection is reported in [v5](holdout/RESULTS.md),
+[v6](holdout/RESULTS-v6.md) and [v7](holdout/RESULTS-v7.md). It includes
+timeouts and failed gates. None of those results establishes a general
+performance advantage. The separate [ordered OQP protocol](oqp/PLAN.md)
+was fixed before running any sequence.

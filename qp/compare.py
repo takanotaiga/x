@@ -157,12 +157,16 @@ def run_piqp(p,a,samples,tol,lib,dense=False):
         yield status,result.x,y,i.setup_time if not k else 0.,i.solve_time+(i.update_time if k else 0.),wall,[i.iter]
 
 
-def run_proxqp(p,a,samples,tol,lib):
+def run_proxqp(p,a,samples,tol,lib,dense=False):
     import proxsuite as prox
     _,l,u,*_ = samples[0]
     eq = l==u
     h,ae,ai = p.tocsc(),a[eq].tocsc(),a[~eq].tocsc()
-    solver = prox.proxqp.sparse.QP(p.shape[0],ae.shape[0],ai.shape[0])
+    mode = prox.proxqp.sparse
+    if dense:
+        h,ae,ai = (np.asfortranarray(mat.toarray()) for mat in (h,ae,ai))
+        mode = prox.proxqp.dense
+    solver = mode.QP(p.shape[0],ae.shape[0],ai.shape[0])
     st = solver.settings
     st.compute_timings = True
     st.eps_abs = st.eps_rel = tol

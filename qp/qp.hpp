@@ -511,6 +511,189 @@ class Solver {
         return false;
     }
 
+    // SPD dense blocks: B=R'R; transform active rows through R only when
+    // first needed. Each classification then factors just its Schur block.
+    // Upper triangular factors store reciprocal diagonal entries.
+    struct Dense {
+        bool eligible = false, initialized = false;
+        Vec r, rows, gram, small;
+        Ids seen, used, previous;
+
+        static double inner(const double* x,const double* y,int n) {
+            double s0=0,s1=0,s2=0,s3=0;
+            int k = 0;
+            for (; k < n-3; k+=4) {
+                s0 += x[k]*y[k]; s1 += x[k+1]*y[k+1];
+                s2 += x[k+2]*y[k+2]; s3 += x[k+3]*y[k+3];
+            }
+            double v = (s0+s1)+(s2+s3);
+            for (; k < n; ++k) v += x[k]*y[k];
+            return v;
+        }
+        static bool factor(Vec& a,int dim) {
+            // Four adjacent pivots share the same trailing update.
+            for (int k = 0; k < dim; k+=4) {
+                int end = std::min(k+4,dim);
+                for (int i = k; i < end; ++i) {
+                    double* t = a.data()+i*dim;
+                    for (int j = k; j < i; ++j) {
+                        const double* rj = a.data()+j*dim;
+                        double c = rj[i];
+                        for (int col = i; col < dim; ++col) t[col] -= c*rj[col];
+                    }
+                    if (!(t[i] > 0.) || !std::isfinite(t[i])) return false;
+                    double inv = t[i] = 1./std::sqrt(t[i]);
+                    for (int col = i+1; col < dim; ++col) t[col] *= inv;
+                }
+                if (end == dim) break;
+                const double *a0 = a.data()+k*dim, *a1 = a0+dim, *a2 = a1+dim, *a3 = a2+dim;
+                for (int i = end; i < dim; ++i) {
+                    double *t = a.data()+i*dim;
+                    double x0=a0[i], x1=a1[i], x2=a2[i], x3=a3[i];
+                    for (int j = i; j < dim; ++j)
+                        t[j] -= (x0*a0[j]+x1*a1[j])+(x2*a2[j]+x3*a3[j]);
+                }
+            }
+            return true;
+        }
+        static void forward(const Vec& a,double *x,int dim) {
+            int k = 0;
+            for (; k < dim-3; k+=4) {
+                const double *a0 = a.data()+k*dim, *a1 = a0+dim, *a2 = a1+dim, *a3 = a2+dim;
+                double x0 = x[k] *= a0[k];
+                double x1 = x[k+1] = (x[k+1]-x0*a0[k+1])*a1[k+1];
+                double x2 = x[k+2] = (x[k+2]-x0*a0[k+2]-x1*a1[k+2])*a2[k+2];
+                double x3 = x[k+3] = (x[k+3]-x0*a0[k+3]-x1*a1[k+3]-x2*a2[k+3])*a3[k+3];
+                if (x0 || x1 || x2 || x3)
+                    for (int j = k+4; j < dim; ++j)
+                        x[j] -= (x0*a0[j]+x1*a1[j])+(x2*a2[j]+x3*a3[j]);
+            }
+            for (; k < dim; ++k) {
+                const double* t = a.data()+k*dim;
+                x[k] *= t[k];
+                for (int j = k+1; j < dim; ++j) x[j] -= x[k]*t[j];
+            }
+        }
+        static void backward(const Vec& a,Vec& x,int dim) {
+            for (int i = dim-1; i >= 0; --i) {
+                const double* t = a.data()+i*dim;
+                x[i] = (x[i]-inner(t+i+1,x.data()+i+1,dim-i-1))*t[i];
+            }
+        }
+        void select(int n,int m,const Csr& p,const Csr& a,size_t budget,bool diagonal) {
+            if (n < 48 || n > 3072 || m > 2*n) return;
+            if (p.val.size() < size_t(n)*n/4 &&
+                !(diagonal && m >= 8 && a.val.size() >= size_t(n)*m/2)) return;
+            size_t count = size_t(n)*m + 2*size_t(m)*m + (diagonal ? n : n*n);
+            if (count <= budget) eligible = true;
+        }
+        bool build(const Csr& p,int n,int m,bool diagonal,const Vec& diag) {
+            if (diagonal) {
+                r.resize(n);
+                for (int i = 0; i < n; ++i) {
+                    if (!(diag[i] > 0)) return false;
+                    r[i] = 1./std::sqrt(diag[i]);
+                }
+            } else {
+                r.assign(n*n,0.);
+                for (int i = 0; i < n; ++i)
+                    for (int k = p.ptr[i]; k < p.ptr[i+1]; ++k)
+                        r[p.col[k]*n+i] = p.val[k];
+                if (!factor(r,n)) return false;
+            }
+            rows.resize(n*m);
+            gram.resize(m*m);
+            seen.assign(m,0);
+            initialized = true;
+            return true;
+        }
+    } dense;
+
+    bool condensed(const Vec& q,const Vec& l,const Vec& u,Result& s) {
+        if (!dense.initialized) {
+            ++s.factorizations;
+            if (!dense.build(p,n,m,diagonal,diag)) {
+                dense.eligible = false;
+                return false;
+            }
+        }
+        auto project = [&](double *v) {
+            if (diagonal) {
+                for (int i = 0; i < n; ++i) v[i] *= dense.r[i];
+            } else Dense::forward(dense.r,v,n);
+        };
+        Vec base(n), rhs;
+        for (int i = 0; i < n; ++i) base[i] = -q[i];
+        project(base.data());
+        Ids current;
+        for (int step = 1; step <= opt.max_newton; ++step) {
+            s.newton = step;
+            current.clear();
+            rhs.clear();
+            for (int i = 0; i < m; ++i) if (active[i]) {
+                if (int(current.size()) == n) return false;
+                current.push_back(i);
+                double* v = dense.rows.data()+i*n;
+                if (!dense.seen[i]) {
+                    for (int k = a.ptr[i]; k < a.ptr[i+1]; ++k) v[a.col[k]] = a.val[k];
+                    project(v);
+                    dense.used.push_back(i);
+                    for (int j : dense.used) {
+                        double g = Dense::inner(v,dense.rows.data()+j*n,n);
+                        dense.gram[i*m+j] = dense.gram[j*m+i] = g;
+                    }
+                    dense.seen[i] = 1;
+                }
+                double b = active[i] == 1 ? u[i] : l[i];
+                rhs.push_back(Dense::inner(base.data(),v,n)-b);
+            }
+            int r = int(current.size());
+            if (dense.previous != current) {
+                dense.previous.clear();
+                dense.small.resize(r*r);
+                for (int i = 0; i < r; ++i)
+                    for (int j = i; j < r; ++j)
+                        dense.small[i*r+j] = dense.gram[current[i]*m+current[j]];
+                ++s.factorizations;
+                if (!Dense::factor(dense.small,r)) return false;
+                dense.previous = current;
+            }
+            Dense::forward(dense.small,rhs.data(),r);
+            Dense::backward(dense.small,rhs,r);
+            s.x = base;
+            std::fill(s.y.begin(),s.y.end(),0.);
+            for (int i = 0; i < r; ++i) {
+                int j = current[i];
+                s.y[j] = rhs[i];
+                const double* v = dense.rows.data()+j*n;
+                for (int k = 0; k < n; ++k) s.x[k] -= v[k]*rhs[i];
+            }
+            if (diagonal) project(s.x.data());
+            else Dense::backward(dense.r,s.x,n);
+            bool changed = false;
+            for (int i = 0; i < m; ++i) if (active[i] != 2) {
+                int t = active[i];
+                if (t) {
+                    // Release wrong-sign multipliers before testing the
+                    // opposite face; an unconditional Schur diagonal can
+                    // severely overestimate the conditional displacement.
+                    if (t*s.y[i] < -opt.abs_tol/4) t = 0;
+                } else {
+                    double z = a.dot(i,s.x);
+                    t = z > u[i]+opt.abs_tol/4 ? 1 : z < l[i]-opt.abs_tol/4 ? -1 : 0;
+                }
+                changed |= t != active[i];
+                active[i] = t;
+            }
+            if (!changed) {
+                if (!optimal(q,l,u,s)) return false;
+                s.status = Status::solved;
+                return true;
+            }
+        }
+        return false;
+    }
+
     // Sparse Hessian with long-range constraints. Reuse one factor of P
     // across changing active sets; PCG sees only products A_W P^-1 A_W^T.
     // Strict diagonal dominance is sufficient for SPD, not necessary.
@@ -1114,9 +1297,9 @@ class Solver {
     }
 
 public:
-    Solver(const Csr& P, const Csr& A, Options o = {}) : p(P), a(A), opt(o) {
-        if (P.ptr.size() < 2 || A.ptr.empty() ||
-            P.ptr.size()+A.ptr.size() >= static_cast<size_t>(std::numeric_limits<int>::max()) ||
+    Solver(Csr P, Csr A, Options o = {}) : p(std::move(P)), a(std::move(A)), opt(o) {
+        if (p.ptr.size() < 2 || a.ptr.empty() ||
+            p.ptr.size()+a.ptr.size() >= static_cast<size_t>(std::numeric_limits<int>::max()) ||
             !std::isfinite(o.abs_tol) || !std::isfinite(o.rel_tol) ||
             o.abs_tol <= 0 || o.rel_tol < 0 || o.max_admm < 1 || o.max_newton < 0)
             throw std::invalid_argument("invalid dimensions or settings");
@@ -1148,7 +1331,10 @@ public:
                 row_scale[i] = std::max(row_scale[i],std::abs(a.val[k]));
             if (!row_scale[i]) zero_rows.push_back(i);
         }
-        if (blocks.empty() && box_row.empty()) select_iterative();
+        if (blocks.empty() && box_row.empty()) {
+            dense.select(n,m,p,a,opt.max_profile,diagonal);
+            if (!dense.eligible) select_iterative();
+        }
         grad.resize(n); aty.resize(n); ax.resize(m);
         active.assign(m,0);
     }
@@ -1235,6 +1421,12 @@ private:
             if (l[i] == u[i]) active[i] = 2;
             else if (!ready || active[i] == 2 || (active[i] == 1 && u[i] == inf) ||
                      (active[i] == -1 && l[i] == -inf)) active[i] = 0;
+        }
+        if (dense.eligible && opt.max_newton) {
+            if (condensed(q,l,u,s)) return s;
+            s.x.assign(n,0.);
+            s.y.assign(m,0.);
+            for (int i = 0; i < m; ++i) active[i] = l[i] == u[i] ? 2 : 0;
         }
         if (iterative && opt.max_newton && eqcount < m) {
             if (schur(q,l,u,s)) return s;

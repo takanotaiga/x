@@ -295,7 +295,66 @@ static void irregular() {
     near(s.certificate,q);
 }
 
+// Dense positive-definite Gram blocks with non-multiple-of-four dimensions.
+// Exercise repeated and changing equality sets, signed faces, size limits,
+// and a semidefinite problem where the SPD route must decline.
+static void dense_sequence() {
+    for (int n : {60,61,62,63}) {
+        Csr h, a;
+        const int m = n/4;
+        Vec x(n), q(n), y(m), b(m), lo(m), hi(m);
+        for (int i = 0; i < n; ++i) {
+            for (int j = 0; j <= i; ++j) {
+                h.col.push_back(j);
+                h.val.push_back((i==j ? 2. : 0.) + (i%5-2)*(j%5-2)/double(n));
+            }
+            h.ptr.push_back(int(h.col.size()));
+        }
+        for (int i = 0; i < m; ++i) {
+            for (int j = 0; j < n; ++j) {
+                a.col.push_back(j);
+                a.val.push_back((i==j ? 1. : 0.) + ((i+j)%7-3)/(4.*n));
+            }
+            a.ptr.push_back(int(a.col.size()));
+        }
+        Solver s(h,a);
+        for (int t = 0; t < 8; ++t) {
+            for (int i = 0; i < n; ++i) x[i] = .2*((i+3*t)%13-6);
+            for (int i = 0; i < m; ++i) y[i] = .15*((i+5*t)%3-1);
+            double z = 0.;
+            for (int j = 0; j < n; ++j) z += (j%5-2)*x[j]/n;
+            for (int j = 0; j < n; ++j) {
+                q[j] = -2*x[j]-(j%5-2)*z;
+                for (int i = 0; i < m; ++i)
+                    q[j] -= ((i==j ? 1. : 0.)+((i+j)%7-3)/(4.*n))*y[i];
+            }
+            for (int i = 0; i < m; ++i) {
+                b[i] = x[i];
+                for (int j = 0; j < n; ++j) b[i] += ((i+j)%7-3)*x[j]/(4.*n);
+                bool eq = t<2 || t>=6 || i%4==0;
+                lo[i] = eq || y[i]<0 ? b[i] : -inf;
+                hi[i] = eq || y[i]>0 ? b[i] : inf;
+            }
+            auto r = s.solve(q,lo,hi);
+            require(r.status==Status::solved, "dense mixed sequence");
+            near(r.x,x); near(r.y,y);
+            if (t==0) require(r.factorizations==2, "primal and condensed factors");
+            if (t==1 || t==7) require(r.factorizations==0, "dense equality cache");
+        }
+        Options budget;
+        budget.max_profile = 4;
+        auto capped = Solver(h,a,budget).solve(q,lo,hi);
+        require(capped.status==Status::profile_limit, "dense profile limit");
+        for (double& v : h.val) v = 1.;
+        auto rank_one = Solver(h,{}).solve(Vec(n,-1.),{},{});
+        require(rank_one.status==Status::solved, "PSD fallback");
+        require(std::abs(std::accumulate(rank_one.x.begin(),rank_one.x.end(),0.)-1.) < 1e-6,
+                "rank-one optimum");
+    }
+}
+
 int main() {
+    dense_sequence();
     irregular();
     examples();
     wide_sparse();
