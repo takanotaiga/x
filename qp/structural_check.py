@@ -46,16 +46,22 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--lib",required=True)
     ap.add_argument("--seed",type=int,default=913371)
-    ap.add_argument("--breadth",action="store_true")
+    suite = ap.add_mutually_exclusive_group()
+    suite.add_argument("--breadth",action="store_true")
+    suite.add_argument("--stress",action="store_true")
+    ap.add_argument("--all-sizes",action="store_true")
     args = ap.parse_args()
     presets, make = PRESETS, fixture
     if args.breadth:
         from breadth import PRESETS as presets, fixture as make
+    if args.stress:
+        from stress import PRESETS as presets, fixture as make
     lib = bridge(args.lib)
     failures = 0
     print("case,n,checks,failed,normal_inf,stationarity_inf,relative_objective")
-    for kind,sizes in presets.items():
-        n = sizes[0]
+    groups = [(kind,n) for kind,sizes in presets.items()
+              for n in (sizes if args.all_sizes else sizes[:1])]
+    for kind,n in groups:
         p,a,samples = make(kind,n,args.seed,4)
         pe,ae = rows(p),rows(a)
         worst = [F(0)]*3

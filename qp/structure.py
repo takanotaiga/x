@@ -130,7 +130,7 @@ def worker(conn,kind,n,tag,args,make,extra):
             run = {"xqp":run_xqp,"prior":run_xqp,"piqp":run_piqp,"proxqp":run_proxqp,**extra}[tag]
         p,a,samples = make(kind,n,args.seed,args.updates+1)
         records = [[],[]]
-        for r in range(-1,args.repeats):
+        for r in range(-args.warmups,args.repeats):
             for k,(status,x,y,setup,solve,wall,stats) in enumerate(run(p,a,samples,args.tol,lib)):
                 e = check(p,a,samples[k],x,y)
                 if not np.all(np.isfinite(e)):
@@ -139,7 +139,7 @@ def worker(conn,kind,n,tag,args,make,extra):
                     valid = status=="solved" and max(e)<=args.gate
                     records[int(k>0)].append((valid,status,setup,solve,wall,e))
         result = []
-        for data in records:
+        for data in (records if args.updates else records[:1]):
             us = [median(v)*1e6 for v in zip(*[(d+e,d,e,f) for _,_,d,e,f,_ in data])]
             worst = np.max([r[-1] for r in data],axis=0).tolist()
             result.append([a.shape[0],"|".join(sorted({r[1] for r in data})),
@@ -160,7 +160,9 @@ def main(presets=PRESETS,make=fixture,extra=None):
     ap.add_argument("--cases",nargs="+",choices=presets,default=list(presets))
     ap.add_argument("--solvers",nargs="+",default=["xqp","osqp_1","osqp_5","osqp_10","osqp_25","piqp","proxqp",*extra])
     ap.add_argument("--seed",type=int,default=18403)
-    ap.add_argument("--updates",type=int,default=3)
+    ap.add_argument("--updates",type=int,default=3,help="zero for a cold-only run")
+    ap.add_argument("--warmups",type=int,default=1)
+    ap.add_argument("--minimum",type=int,default=1)
     ap.add_argument("--repeats",type=int,default=3)
     ap.add_argument("--tol",type=float,default=1e-7)
     ap.add_argument("--gate",type=float,default=1e-6)
@@ -168,6 +170,8 @@ def main(presets=PRESETS,make=fixture,extra=None):
     ap.add_argument("--memory-mib",type=int,default=2048)
     ap.add_argument("--limit",type=int,default=65536)
     args = ap.parse_args()
+    if args.repeats<1 or args.warmups<0 or args.updates<0:
+        ap.error("need positive repeats and nonnegative warmups and updates")
     out = csv.writer(sys.stdout,lineterminator="\n")
     out.writerow(["case","n","solver","phase","m","status","passed","total",
                   "native_us","setup_us","solve_update_us","binding_us",
@@ -175,7 +179,7 @@ def main(presets=PRESETS,make=fixture,extra=None):
     ctx = mp.get_context("fork")
     for kind in args.cases:
         for n in presets[kind]:
-            if n > args.limit:
+            if not args.minimum <= n <= args.limit:
                 continue
             tags = args.solvers
             first = (n+len(kind))%len(tags)
@@ -195,7 +199,8 @@ def main(presets=PRESETS,make=fixture,extra=None):
                     except EOFError:
                         data = f"exit_{proc.exitcode}"
                 receiver.close()
-                for j,phase in enumerate(("cold","warm")):
+                phases = ("cold","warm") if args.updates else ("cold",)
+                for j,phase in enumerate(phases):
                     count = args.repeats*(args.updates if j else 1)
                     row = ["",data,0,count]+[""]*8 if isinstance(data,str) else data[j]
                     out.writerow([kind,n,tag,phase,*row])
