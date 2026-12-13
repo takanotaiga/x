@@ -44,7 +44,7 @@ struct Validator {
     void finish() const { if(bad(bit_or(a,bit_or(b,c)))) invalid(); }
 };
 #endif
-template<bool Ahead>
+template<bool Ahead,u32 Distance=256>
 inline Hit scan(const std::vector<Point>& pts,Point q) {
     check(pts,q);
     Hit h;
@@ -68,8 +68,8 @@ inline Hit scan(const std::vector<Point>& pts,Point q) {
     };
     for(;i+width<=n;i+=width) {
         if constexpr(Ahead) {
-            if(i+256+width<=n) {
-                const auto* next=reinterpret_cast<const std::byte*>(pts.data()+i+256);
+            if(i+Distance+width<=n) {
+                const auto* next=reinterpret_cast<const std::byte*>(pts.data()+i+Distance);
                 for(u32 k=0;k<width*sizeof(Point);k+=64) prefetch(next+k);
             }
         }
@@ -126,8 +126,8 @@ inline Hit scan(const std::vector<Point>& pts,Point q) {
     auto pe=read(even),po=read(odd),be=fill(h.d2),bo=be,ie=fill(none),io=ie;
     for(;i+width<=n;i+=width) {
         if constexpr(Ahead) {
-            if(i+256+width<=n) {
-                const auto* next=reinterpret_cast<const std::byte*>(pts.data()+i+256);
+            if(i+Distance+width<=n) {
+                const auto* next=reinterpret_cast<const std::byte*>(pts.data()+i+Distance);
                 for(u32 k=0;k<width*sizeof(Point);k+=64) prefetch(next+k);
             }
         }

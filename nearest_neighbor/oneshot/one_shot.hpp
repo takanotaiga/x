@@ -112,7 +112,7 @@ struct Envelope {
         return m&(m>>1)&(m>>2)&0x249249249249ull;
     }
 };
-template<bool Track>
+template<bool Track,u32 Group=4,u32 Ahead=256,bool MinFold=false>
 inline Hit window(std::span<const Point> p,Point q,Stats* s) {
     input(p,q);
     Hit best;
@@ -125,30 +125,47 @@ inline Hit window(std::span<const Point> p,Point q,Stats* s) {
     if(i==n) return best;
     Envelope env(q,floor_radius(best.d2));
     Validator validator;
-    // Four interleaved blocks share one survivor mask. For each XYZ
+    // One group (four blocks by default) shares a survivor mask. For each XYZ
     // lane we keep the union of in-envelope coordinates across blocks.
     // Cross-block combinations can produce false positives; never discard
     // any member of a surviving stripe. The exact min-ID comparison below
     // is essential because the stripe iteration can reorder equal sites.
     {
-        constexpr u32 Group=4, Ahead=256;
+        static_assert(Group>=1 && Group<=16 && Ahead<65536);
         constexpr u32 span=Group*W;
         for(;i+span<=n;i+=span) {
-            if(i+Ahead+span<=n) {
+            if(Ahead && i+Ahead+span<=n) {
                 const auto* next=reinterpret_cast<const std::byte*>(p.data()+i+Ahead);
                 for(u32 k=0;k<sizeof(Point)*span;k+=64) prefetch(next+k);
             }
 #if defined(__AVX512F__)
-            // Each mask retains lanes outside the window in ALL blocks.
-            __mmask16 ma=0xffff,mb=0xffff,mc=0xffff;
-            for(u32 j=0;j<Group;++j) {
-                const Raw block(p.data()+i+j*W);
-                validator.push(block);
-                ma=_mm512_mask_cmp_epu32_mask(ma,sub(block.a,env.a),env.r,_MM_CMPINT_GT);
-                mb=_mm512_mask_cmp_epu32_mask(mb,sub(block.b,env.b),env.r,_MM_CMPINT_GT);
-                mc=_mm512_mask_cmp_epu32_mask(mc,sub(block.c,env.c),env.r,_MM_CMPINT_GT);
+            u64 m;
+            if constexpr(MinFold) {
+                // A coordinate passes if any block's unsigned offset is
+                // <= 2R. Integer vector minima avoid a mask dependency
+                // chain; comparisons occur only after all blocks arrive.
+                V a=fill(-1),b=a,c=a;
+                for(u32 j=0;j<Group;++j) {
+                    const Raw block(p.data()+i+j*W);
+                    validator.push(block);
+                    a=_mm512_mask_min_epu32(a,0xffff,a,sub(block.a,env.a));
+                    b=_mm512_mask_min_epu32(b,0xffff,b,sub(block.b,env.b));
+                    c=_mm512_mask_min_epu32(c,0xffff,c,sub(block.c,env.c));
+                }
+                auto pass=[&](V x) {return u64(_mm512_cmple_epu32_mask(x,env.r));};
+                m=pass(a)|(pass(b)<<W)|(pass(c)<<(2*W));
+            } else {
+                // Each mask retains lanes outside the window in ALL blocks.
+                __mmask16 ma=0xffff,mb=0xffff,mc=0xffff;
+                for(u32 j=0;j<Group;++j) {
+                    const Raw block(p.data()+i+j*W);
+                    validator.push(block);
+                    ma=_mm512_mask_cmp_epu32_mask(ma,sub(block.a,env.a),env.r,_MM_CMPINT_GT);
+                    mb=_mm512_mask_cmp_epu32_mask(mb,sub(block.b,env.b),env.r,_MM_CMPINT_GT);
+                    mc=_mm512_mask_cmp_epu32_mask(mc,sub(block.c,env.c),env.r,_MM_CMPINT_GT);
+                }
+                m=~(u64(ma)|(u64(mb)<<W)|(u64(mc)<<(2*W)));
             }
-            const u64 m=~(u64(ma)|(u64(mb)<<W)|(u64(mc)<<(2*W)));
 #else
             V a=fill(INT32_MAX),b=a,c=a;
             for(u32 j=0;j<Group;++j) {
@@ -202,7 +219,7 @@ inline Hit window(std::span<const Point> p,Point q,Stats* s) {
     return best;
 }
 #else
-template<bool Track>
+template<bool Track,u32 Group=4,u32 Ahead=256,bool MinFold=false>
 inline Hit window(std::span<const Point> p,Point q,Stats* s) {
     input(p,q);
     Hit best;

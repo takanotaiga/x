@@ -79,12 +79,12 @@ Hit partial(const std::vector<Point>& p,Point q,stream::Stats* s=nullptr) {
     return h;
 }
 enum class Direct {Window,Raw,Prefetch,Partial,Pairs,PairsPF};
-template<Direct mode>
+template<Direct mode,u32 G=4,u32 Ahead=256,bool MinFold=false>
 Sample direct(const std::vector<Point>& p,Input block) {
     auto solve=[&](Point q) {
-        if constexpr(mode==Direct::Window) return stream::nearest(p,q);
+        if constexpr(mode==Direct::Window) return stream::impl::window<false,G,Ahead,MinFold>(p,q,nullptr);
         if constexpr(mode==Direct::Raw) return raw::full(p,q);
-        if constexpr(mode==Direct::Prefetch) return raw::scan<true>(p,q);
+        if constexpr(mode==Direct::Prefetch) return raw::scan<true,Ahead>(p,q);
 #if defined(__AVX2__) && !defined(__AVX512F__)
         if constexpr(mode==Direct::Pairs) return raw::pairs<false>(p,q);
         if constexpr(mode==Direct::PairsPF) return raw::pairs<true>(p,q);
@@ -108,7 +108,7 @@ Sample direct(const std::vector<Point>& p,Input block) {
     if constexpr(mode!=Direct::Window&&mode!=Direct::Partial) v.full=p.size();
     else {
         stream::Stats stats;
-        const auto hit=mode==Direct::Window?stream::nearest(p,block.first,&stats):
+        const auto hit=mode==Direct::Window?stream::impl::window<true,G,Ahead,MinFold>(p,block.first,&stats):
                                           partial<true>(p,block.first,&stats);
         if(hit!=v.result) throw std::runtime_error("counter mismatch");
         v.full=stats.exact;
@@ -132,6 +132,23 @@ void bench(u32 n,u32 rounds,u64 seed,std::string_view law,bool raw_only) {
 #if defined(__AVX2__) && !defined(__AVX512F__)
     methods.push_back({"pairs",[&](Input b){return direct<Direct::Pairs>(p,b);}});
     methods.push_back({"pairs-pf",[&](Input b){return direct<Direct::PairsPF>(p,b);}});
+#endif
+#if defined(XNN_SCAN_SWEEP) && defined(__AVX512F__)
+    if(!raw_only) throw std::invalid_argument("scan sweep requires: N rounds seed all raw");
+    // Experimental schedules. Fixed candidates, no per-query winner selection.
+    methods.push_back({"raw512",[&](Input b){return direct<Direct::Prefetch,4,512>(p,b);}});
+    methods.push_back({"raw1024",[&](Input b){return direct<Direct::Prefetch,4,1024>(p,b);}});
+    auto schedule=[&]<u32 G,u32 A,bool M>() {
+        auto name=std::string(M?"min":"mask")+std::to_string(G)+"-"+std::to_string(A);
+        methods.push_back({name,[&](Input b){return direct<Direct::Window,G,A,M>(p,b);}});
+    };
+    schedule.operator()<3,512,false>();
+    schedule.operator()<4,512,false>();
+    schedule.operator()<4,1024,false>();
+    schedule.operator()<3,512,true>();
+    schedule.operator()<4,256,true>();
+    schedule.operator()<4,512,true>();
+    schedule.operator()<4,1024,true>();
 #endif
     if(!raw_only) {
         for(u32 leaf:{8,16,32,64,128,256})

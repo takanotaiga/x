@@ -21,6 +21,24 @@ void compare(const std::vector<Point>& p,const std::vector<Point>& queries) {
            a.nearest(q)!=truth || b.nearest(q)!=truth ||
            s.read!=p.size() || s.exact>p.size())
             throw std::runtime_error("wrong distance, ID or count at check "+std::to_string(checks));
+#if defined(XNN_SCAN_SWEEP) && defined(__AVX512F__)
+        auto verify=[&]<u32 G,u32 A,bool M>() {
+            stream::Stats count;
+            if(stream::impl::window<true,G,A,M>(p,q,&count)!=truth ||
+               stream::impl::window<false,G,A,M>(p,q,nullptr)!=truth ||
+               count.read!=p.size() || count.exact>p.size())
+                throw std::runtime_error("sweep schedule mismatch");
+        };
+        verify.operator()<3,512,false>();
+        verify.operator()<4,512,false>();
+        verify.operator()<4,1024,false>();
+        verify.operator()<3,512,true>();
+        verify.operator()<4,256,true>();
+        verify.operator()<4,512,true>();
+        verify.operator()<4,1024,true>();
+        if(raw::scan<true,512>(p,q)!=truth || raw::scan<true,1024>(p,q)!=truth)
+            throw std::runtime_error("raw prefetch mismatch");
+#endif
         ++checks;
     }
 }
