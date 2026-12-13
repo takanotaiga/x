@@ -1,0 +1,47 @@
+{
+  "mode": "encode-near-mix",
+  "raw_sha256": "467d93f5dee7835995e4cb187fa08aa4eef907665f3f4aad1f5aa94cdcd4d4d1",
+  "method": "Log-linear interpolation at individual control scores, not simultaneous matches.",
+  "points": [
+    {
+      "control": "hevc",
+      "q": 0,
+      "measured_control_bytes": 212756656,
+      "estimates": {
+        "psnr": {
+          "control_quality": 57.103287,
+          "estimated_x_bytes": 122866046.55868872,
+          "estimated_delta_pct": -42.25043349116715
+        },
+        "ssim": {
+          "control_quality": 0.999125,
+          "estimated_x_bytes": 122127661.16583869,
+          "estimated_delta_pct": -42.597489797997824
+        },
+        "vmaf": {
+          "status": "no candidate interval"
+        }
+      }
+    },
+    {
+      "control": "x264",
+      "q": 1,
+      "measured_control_bytes": 139926469,
+      "estimates": {
+        "psnr": {
+          "control_quality": 56.49718,
+          "estimated_x_bytes": 120672373.24425778,
+          "estimated_delta_pct": -13.760152666856918
+        },
+        "ssim": {
+          "control_quality": 0.999132,
+          "estimated_x_bytes": 122254682.41875711,
+          "estimated_delta_pct": -12.629337899781412
+        },
+        "vmaf": {
+          "status": "no candidate interval"
+        }
+      }
+    }
+  ]
+}

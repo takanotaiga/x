@@ -1,0 +1,69 @@
+{
+  "config": {
+    "source": {
+      "source_sha256": "2f2dadc34dd92d66dfad60d207edbb9f2924fa2002c5cd400fa7e644d9bcb2fd",
+      "stream": {
+        "codec_name": "h264",
+        "width": 3840,
+        "height": 2160,
+        "pix_fmt": "yuv420p",
+        "color_range": "tv",
+        "color_space": "bt709",
+        "r_frame_rate": "30/1",
+        "avg_frame_rate": "30/1",
+        "time_base": "1/90000",
+        "nb_frames": "104"
+      },
+      "width": 3840,
+      "height": 2160,
+      "frames": 104,
+      "fps": "30/1",
+      "filter": "format=yuv420p",
+      "native_full_clip": true,
+      "first_timestamp": 0,
+      "pts_step": 3000,
+      "ffmpeg": "ffmpeg version 7.1.6-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers",
+      "raw_sha256": "467d93f5dee7835995e4cb187fa08aa4eef907665f3f4aad1f5aa94cdcd4d4d1"
+    },
+    "lossless": false,
+    "vmaf_model": "vmaf_4k_v0.6.1",
+    "vmaf_sha256": "55e2eeff3ecefe8585467afc215d25ab27dcba109bc03f65e71a77ea4e634cdd",
+    "single_thread": true
+  },
+  "versions": {
+    "x264": "core 164 r3108 31e19f9"
+  },
+  "points": [
+    {
+      "encoder": "x264",
+      "q": 1,
+      "options": [
+        "-c:v",
+        "libx264",
+        "-preset",
+        "veryslow",
+        "-threads",
+        "1",
+        "-crf",
+        "1",
+        "-bsf:v",
+        "filter_units=remove_types=6"
+      ],
+      "format": "h264",
+      "bytes": 139926469,
+      "file_bytes": 139926469,
+      "packets": 104,
+      "packet_bytes": 139926469,
+      "external_header_bytes": 0,
+      "file_sha256": "a064ce0a214dfcc5174594c6c5a0bd13d763d40fd0329f6db74f425e545fd6fb",
+      "decoded_sha256": "cad29fd025810a3647e7bcfe2bd65cb9bd1e84542078b1af757d8bc94623fe69",
+      "psnr_y": 55.438879,
+      "psnr": 56.49718,
+      "ssim_y": 0.999171,
+      "ssim": 0.999132,
+      "vmaf": 100.0,
+      "encode_s": 536.498537,
+      "decode_s": 21.305873
+    }
+  ]
+}
