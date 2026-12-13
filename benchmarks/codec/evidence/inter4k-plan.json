@@ -1,0 +1,143 @@
+{
+  "scope": "Full raster, frame indices 0 and 1 only. Not a complete GOP or sequence. An active reference list cannot establish block-level motion use.",
+  "source_sha256": "2f2dadc34dd92d66dfad60d207edbb9f2924fa2002c5cd400fa7e644d9bcb2fd",
+  "width": 3840,
+  "height": 2160,
+  "fps": "30/1",
+  "format": "8-bit I420",
+  "raw_bytes": 24883200,
+  "raw_sha256": "58d46a0a437cb99376a482aea291ddf889e12e9ce1fcdb1ffa0ef92ecfbbeb40",
+  "runner_sha256": "9532795634739cf01f4599fd6b9938c5d625f0ca4db12b6a61723f197bc8931c",
+  "versions": {
+    "ffmpeg": "7.1.6-0+deb13u1",
+    "GAL7": "68ccb8e2a82d50ec6f84ccb8e5a3e71f4a971321",
+    "VTM": "JVET VTM 24.0 low-delay + lossless, two pictures"
+  },
+  "binary_and_configuration_sha256": {
+    "ffmpeg": "51ed6e2755d9e0a99607670e0783784be02bde417c933e7fc41ec5693b450983",
+    "gal7": "2f4518a2a2f20946f72f518c2bca4b2cd5a53fd7ea97c9323997cecd6be32e91",
+    "EncoderApp": "02c3f40102dfbbbf97d4ac97e19b7051178f5d82f43438d68ec4a1cd323cb336",
+    "DecoderApp": "059abb77aaa2beb2711f1538398784aeaea7e4f189484c91ce7f5ea11cb1b1d1",
+    "encoder_lowdelay_vtm.cfg": "ee8b7aa309d76245ad746b32011d84f921fa9f3fce9999accd8aaf93c6cb351e",
+    "lossless/lossless.cfg": "cdee9a4d4be234b9a3570448b6eca6517c20ff453775ffb6d547b2a152c0cfc3"
+  },
+  "order": [
+    "extract",
+    "GAL7_encode",
+    "GAL7_decode",
+    "VTM_encode",
+    "VTM_decode"
+  ],
+  "commands": {
+    "extract": [
+      "ffmpeg",
+      "-nostdin",
+      "-v",
+      "error",
+      "-xerror",
+      "-threads",
+      "1",
+      "-noautorotate",
+      "-i",
+      "CLEAN_MP4",
+      "-map",
+      "0:v:0",
+      "-an",
+      "-sn",
+      "-dn",
+      "-map_metadata",
+      "-1",
+      "-map_chapters",
+      "-1",
+      "-filter_threads",
+      "1",
+      "-vf",
+      "format=yuv420p",
+      "-frames:v",
+      "2",
+      "-fps_mode",
+      "passthrough",
+      "-pix_fmt",
+      "yuv420p",
+      "-threads",
+      "1",
+      "-f",
+      "rawvideo",
+      "-n",
+      "INPUT"
+    ],
+    "GAL7_encode": [
+      "gal7",
+      "encode-mix",
+      "INPUT",
+      "GAL_STREAM",
+      "3840",
+      "2160",
+      "2",
+      "0"
+    ],
+    "GAL7_decode": [
+      "gal7",
+      "decode",
+      "GAL_STREAM",
+      "GAL_OUTPUT"
+    ],
+    "VTM_encode": [
+      "EncoderApp",
+      "-c",
+      "encoder_lowdelay_vtm.cfg",
+      "-c",
+      "lossless/lossless.cfg",
+      "--InputBitDepth=8",
+      "--InternalBitDepth=8",
+      "--OutputBitDepth=8",
+      "--InputChromaFormat=420",
+      "--TemporalFilter=0",
+      "-wdt",
+      "3840",
+      "-hgt",
+      "2160",
+      "-fr",
+      "30",
+      "-f",
+      "2",
+      "-i",
+      "INPUT",
+      "-b",
+      "VTM_STREAM",
+      "-o",
+      "RECON"
+    ],
+    "VTM_decode": [
+      "DecoderApp",
+      "-b",
+      "VTM_STREAM",
+      "-o",
+      "VTM_OUTPUT"
+    ]
+  },
+  "limits": {
+    "cpu": 4,
+    "idle_seconds_before_each_command": 12,
+    "min_idle_fraction": 0.9,
+    "min_available_bytes_exclusive": 6442450944,
+    "per_process_address_space_bytes": 4294967296,
+    "overall_seconds_including_extraction": 7200,
+    "child_cutoff_seconds": 7140,
+    "serial": true,
+    "retries": 0,
+    "on_failure": "stop; no size comparison"
+  },
+  "measurement": "Linux wait4 per child, ru_maxrss in KiB. Wall seconds use a common monotonic origin.",
+  "rule": "Complete standalone files only after per-frame and joint exact decodes, exact VTM reconstruction and matching VTM encoder/decoder reports: POC0 I, POC1 P/B with active reference POC0. Negative delta means GAL7 is smaller.",
+  "frame_indices": [
+    0,
+    1
+  ],
+  "frame_bytes": 12441600,
+  "frame_sha256": [
+    "0714b790ba15e1a55564f12de8cb97c60a7bbfb7f4306120ce89d206c8fd49e2",
+    "4781b06be82a8fe4505c92efb318ec2cd11ea392435e9d22f1a5c986a42b70ac"
+  ],
+  "intra4k_sha256": "a397a56e2cf7e7fc78b226d4fc959480dda7f6f4bc0f3090d308de2552998a54"
+}
