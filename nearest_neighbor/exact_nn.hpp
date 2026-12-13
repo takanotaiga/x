@@ -66,6 +66,7 @@ inline Hit brute_force(const std::vector<Point>& points, Point q) {
     }
     return h;
 }
+#ifndef XNN_RAW_TYPES_ONLY
 namespace detail {
 struct Site { Point p; u32 id; };
 inline std::vector<Site> sites(const std::vector<Point>& pts) {
@@ -678,4 +679,5 @@ public:
         }
     }
 };
+#endif // XNN_RAW_TYPES_ONLY
 } // namespace xnn

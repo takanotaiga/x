@@ -1,0 +1,36 @@
+{
+  "run": "https://github.com/takanotaiga/x/actions/runs/49134281985",
+  "generalization": "Single locked candidate per host, selected only on the development seed. All normalized speed ratios are per host and not pooled across CPU models. Raw trial logs and lock files are in the GitHub artifacts.",
+  "slots": {
+    "1": {
+      "environment": [
+        "Architecture:                            x86_64",
+        "CPU(s):                                  4",
+        "Model name:                              INTEL(R) XEON(R) PLATINUM 8573C",
+        "c++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "5dc85831231d0dfb625dae225d06ad30472c5fa6"
+      ],
+      "summary": "# AVX-512F+VL: INTEL(R) XEON(R) PLATINUM 8573C\n\nOne schedule locked before hold-out: `min4-512`. Development seed 7907; hold-out seeds 684137, 953143, 731159.\n\nRatios are fastest raw / named schedule. First result measures wall time on a cache-conditioned raw vector.\n\n| N | law | window \u00d7 | locked \u00d7 [seed range] | CPU \u00d7 | warm \u00d7 | wins / trials |\n|---:|:--|--:|:--|--:|--:|--:|\n| 262144 | uniform | 1.032 | 1.052 [1.041, 1.062] | 1.041 | 1.039 | 22/33 |\n| 262144 | clustered | 1.040 | 0.996 [0.978, 1.035] | 1.000 | 1.054 | 16/33 |\n| 262144 | skew | 1.035 | 1.075 [1.039, 1.100] | 1.070 | 1.040 | 22/33 |\n| 1000003 | uniform | 1.040 | 1.050 [1.033, 1.120] | 1.047 | 1.030 | 23/33 |\n| 1000003 | clustered | 1.037 | 1.048 [1.024, 1.078] | 1.047 | 1.027 | 21/33 |\n| 1000003 | skew | 1.058 | 1.041 [0.980, 1.117] | 1.041 | 1.029 | 14/33 |\n"
+    },
+    "2": {
+      "environment": [
+        "Architecture:                            x86_64",
+        "CPU(s):                                  4",
+        "Model name:                              AMD EPYC 9V74 80-Core Processor",
+        "c++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "5dc85831231d0dfb625dae225d06ad30472c5fa6"
+      ],
+      "summary": "# AVX-512F+VL: AMD EPYC 9V74 80-Core Processor\n\nOne schedule locked before hold-out: `mask4-1024`. Development seed 7907; hold-out seeds 684137, 953143, 731159.\n\nRatios are fastest raw / named schedule. First result measures wall time on a cache-conditioned raw vector.\n\n| N | law | window \u00d7 | locked \u00d7 [seed range] | CPU \u00d7 | warm \u00d7 | wins / trials |\n|---:|:--|--:|:--|--:|--:|--:|\n| 262144 | uniform | 0.930 | 1.161 [1.108, 1.182] | 1.157 | 1.602 | 29/33 |\n| 262144 | clustered | 0.936 | 1.182 [1.157, 1.185] | 1.174 | 1.657 | 29/33 |\n| 262144 | skew | 0.939 | 1.128 [1.121, 1.156] | 1.125 | 1.648 | 32/33 |\n| 1000003 | uniform | 1.028 | 1.276 [1.225, 1.285] | 1.278 | 1.587 | 27/33 |\n| 1000003 | clustered | 1.021 | 1.260 [1.239, 1.327] | 1.257 | 1.593 | 30/33 |\n| 1000003 | skew | 1.029 | 1.341 [1.073, 1.359] | 1.338 | 1.630 | 27/33 |\n"
+    },
+    "3": {
+      "environment": [
+        "Architecture:                            x86_64",
+        "CPU(s):                                  4",
+        "Model name:                              INTEL(R) XEON(R) PLATINUM 8573C",
+        "c++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "5dc85831231d0dfb625dae225d06ad30472c5fa6"
+      ],
+      "summary": "# AVX-512F+VL: INTEL(R) XEON(R) PLATINUM 8573C\n\nOne schedule locked before hold-out: `mask4-512`. Development seed 7907; hold-out seeds 684137, 953143, 731159.\n\nRatios are fastest raw / named schedule. First result measures wall time on a cache-conditioned raw vector.\n\n| N | law | window \u00d7 | locked \u00d7 [seed range] | CPU \u00d7 | warm \u00d7 | wins / trials |\n|---:|:--|--:|:--|--:|--:|--:|\n| 262144 | uniform | 1.012 | 1.050 [0.964, 1.096] | 1.058 | 1.009 | 17/33 |\n| 262144 | clustered | 1.007 | 1.085 [1.033, 1.107] | 1.080 | 1.008 | 18/33 |\n| 262144 | skew | 0.969 | 1.038 [0.951, 1.110] | 1.033 | 1.020 | 16/33 |\n| 1000003 | uniform | 1.041 | 1.098 [1.067, 1.119] | 1.097 | 1.013 | 22/33 |\n| 1000003 | clustered | 1.010 | 1.043 [0.972, 1.055] | 1.046 | 1.014 | 18/33 |\n| 1000003 | skew | 1.030 | 1.075 [1.059, 1.126] | 1.074 | 1.013 | 23/33 |\n"
+    }
+  }
+}
