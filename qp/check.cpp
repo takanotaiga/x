@@ -386,8 +386,8 @@ static void constrained_graph() {
     verify(solver.solve(q,b,b),target);
     b[7] += .125;
     auto bad = solver.solve(q,b,b);
-    require(bad.status!=Status::solved && bad.status!=Status::dual_infeasible,
-            "contradictory cycle must not be accepted");
+    require(bad.status==Status::primal_infeasible &&
+            bad.certificate.size()==size_t(m), "contradictory cycle certificate");
     b[7] -= .125;
     verify(solver.solve(q,b,b),target);
 
@@ -417,7 +417,28 @@ static void constrained_graph() {
     }
 }
 
+static void signed_certificate() {
+    Csr h{{0,1,2,3},{0,1,2},{1.,1.,1.}};
+    Csr a{{0,2,4,6},{0,1,1,2,0,2},{3.,-3.,5.,-5.,-7.,7.}};
+    Solver solver(h,a);
+    Vec q(3), b{3.*0x1p80,5.,-7.*0x1p80};
+    auto s = solver.solve(q,b,b);
+    require(s.status==Status::primal_infeasible && s.certificate.size()==3,
+            "cancelled cycle proof");
+    const Vec& v = s.certificate;
+    require(3*v[0] == 5*v[1] && 5*v[1] == 7*v[2] && v[0] < 0,
+            "signed three-mantissa cycle");
+    b = {0.,0.,0.};
+    s = solver.solve(q,b,b);
+    require(s.status==Status::solved && s.certificate.empty(),"no stale cycle");
+    b[1] = -0x1p-52;
+    s = solver.solve(q,b,b);
+    require(s.status==Status::primal_infeasible && s.certificate[0] > 0,
+            "exact contradiction below tolerance");
+}
+
 int main() {
+    signed_certificate();
     constrained_graph();
     dense_sequence();
     irregular();

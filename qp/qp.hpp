@@ -1,6 +1,8 @@
 // xqp: dependency-free convex QP solver. See README for the input contract.
 #pragma once
 #include <algorithm>
+#include <bit>
+#include <cstdint>
 #include <functional>
 #include <cmath>
 #include <cstddef>
@@ -1147,19 +1149,129 @@ class Solver {
         v.clear();
         return false;
     }
+    bool primal_witness(const Vec& v, const Vec& l, const Vec& u) const {
+        std::vector<Sum> atv(n);
+        Sum cost;
+        for (int i = 0; i < m; ++i) if (v[i]) {
+            for (int k = a.ptr[i]; k < a.ptr[i+1]; ++k)
+                atv[a.col[k]].add(a.val[k],v[i]);
+            cost.add(v[i],v[i] > 0 ? u[i] : l[i]);
+        }
+        if (!cost.negative()) return false;
+        for (const auto& t : atv) if (!t.zero()) return false;
+        return true;
+    }
     bool primal_ray(Vec& v, const Vec& l, const Vec& u) {
-        return ray(v,[&] {
-            std::vector<Sum> atv(n);
-            Sum cost;
-            for (int i = 0; i < m; ++i) if (v[i]) {
-                for (int k = a.ptr[i]; k < a.ptr[i+1]; ++k)
-                    atv[a.col[k]].add(a.val[k],v[i]);
-                cost.add(v[i],v[i] > 0 ? u[i] : l[i]);
+        return ray(v,[&] { return primal_witness(v,l,u); });
+    }
+    // A signed cycle in a graph of differences is a sparse Farkas candidate.
+    // Inspect a bounded number of fundamental paths, not all simple cycles.
+    // Graph arithmetic proposes a vector; only expansion arithmetic accepts it.
+    bool circuit(const Vec& l,const Vec& u,Result& s) const {
+        if (m < 2 || m > 16000000 || n > 16000000 || a.val.size() > 4*size_t(m)) return false;
+        Ids head(n+1,-1), next(2*m);
+        std::vector<Arc> graph(m);
+        int count = 0;
+        for (int t = 0; t < m; ++t) {
+            int k = a.ptr[t], width = a.ptr[t+1]-k;
+            if (width < 1 || width > 2 || !a.val[k] ||
+                (width==2 && a.val[k]!=-a.val[k+1]) || (l[t]==-inf && u[t]==inf)) continue;
+            int i = a.col[k], j = width==1 ? n : a.col[k+1];
+            graph[t] = {i,j,a.val[k]};
+            next[2*t] = head[i]; head[i] = 2*t;
+            next[2*t+1] = head[j]; head[j] = 2*t+1;
+            ++count;
+        }
+        if (count < 2) return false;
+        Ids parent(n+1,-1), depth(n+1,-1), queue;
+        queue.reserve(n+1);
+        for (int root = n; root >= 0; --root) if (depth[root] < 0 && head[root] >= 0) {
+            depth[root] = 0;
+            queue.clear();
+            queue.push_back(root);
+            for (size_t k = 0; k < queue.size(); ++k) {
+                int i = queue[k];
+                for (int h = head[i]; h >= 0; h = next[h]) {
+                    const auto& e = graph[h/2];
+                    int j = h%2 ? e.i : e.j;
+                    if (depth[j] >= 0) continue;
+                    depth[j] = depth[i]+1;
+                    parent[j] = h;
+                    queue.push_back(j);
+                }
             }
-            if (!cost.negative()) return false;
-            for (const auto& t : atv) if (!t.zero()) return false;
-            return true;
-        });
+        }
+        Ids cycle;
+        Vec v(m);
+        size_t remaining = 12*size_t(n+m);
+        int attempts = 0;
+        for (int t = 0; t < m; ++t) if (graph[t].c) {
+            int left = graph[t].i, right = graph[t].j;
+            if ((parent[left]>=0 && parent[left]/2==t) ||
+                (parent[right]>=0 && parent[right]/2==t)) continue;
+            cycle.clear();
+            cycle.push_back(2*t); // even encodes +1, odd encodes -1
+            while (left != right) {
+                if (!remaining--) return false;
+                bool up = depth[right] >= depth[left];
+                int& a0 = up ? right : left;
+                int h = parent[a0];
+                if (h < 0) return false;
+                cycle.push_back(h^int(up));
+                a0 = h%2 ? graph[h/2].j : graph[h/2].i;
+            }
+            // At most two distinct significands permit cross multiplication
+            // with no division. Otherwise try an exactly representable LCM
+            // of their odd parts. Neither route rounds ratios such as 1/3.
+            auto odd = [](double mantissa,int& exponent) {
+                auto v = std::uint64_t(std::scalbn(mantissa,53));
+                int shift = std::countr_zero(v);
+                exponent += shift-53;
+                return v>>shift;
+            };
+            constexpr std::uint64_t cap = (std::uint64_t(1)<<53)-1;
+            double first = 0., second = 0.;
+            std::uint64_t lcm = 1;
+            int low = 2000, high = -2000;
+            bool many = false;
+            for (int h : cycle) {
+                int e;
+                double b = std::frexp(std::abs(graph[h/2].c),&e);
+                low = std::min(low,e); high = std::max(high,e);
+                if (!first) first = b;
+                else if (b!=first && !second) second = b;
+                else if (b!=first && b!=second) many = true;
+                if (lcm) {
+                    auto part = odd(b,e);
+                    auto factor = part/std::gcd(lcm,part);
+                    lcm = lcm <= cap/factor ? lcm*factor : 0;
+                }
+            }
+            if ((many && !lcm) || high-low>1750) continue;
+            int scale = std::clamp((low+high)/2,-800,800);
+            for (double sign : {1.,-1.}) {
+                Sum support;
+                for (int h : cycle) {
+                    int e, k = h/2;
+                    double c = graph[k].c;
+                    double b = std::frexp(std::abs(c),&e);
+                    double other = second ? (b==first ? second : first) : 1.;
+                    if (many) other = double(lcm/odd(b,e));
+                    double d = std::copysign(std::scalbn(other,scale-e),c);
+                    v[k] = (h%2 ? -sign : sign)*d;
+                    support.add(v[k],v[k]>0 ? u[k] : l[k]);
+                }
+                if (!support.negative()) continue;
+                if (++attempts > 8) return false;
+                if (primal_witness(v,l,u)) {
+                    s.certificate = std::move(v);
+                    s.status = Status::primal_infeasible;
+                    return true;
+                }
+            }
+            for (int h : cycle) v[h/2] = 0.;
+        }
+        return false;
     }
     bool dual_ray(Vec& v, const Vec& q, const Vec& l, const Vec& u) {
         return ray(v,[&] {
@@ -1580,8 +1692,9 @@ public:
 
 private:
     Result solve_impl(const Vec& q, const Vec& l, const Vec& u) {
+        double qnorm = detail::norm(q);
         if (q.size() != size_t(n) || l.size() != size_t(m) || u.size() != size_t(m) ||
-            !std::isfinite(detail::norm(q))) throw std::invalid_argument("bad vectors");
+            !std::isfinite(qnorm)) throw std::invalid_argument("bad vectors");
         for (int i = 0; i < m; ++i)
             if (!(l[i] <= u[i]) || l[i] == inf || u[i] == -inf)
                 throw std::invalid_argument("invalid bounds");
@@ -1645,8 +1758,20 @@ private:
             else if (!ready || active[i] == 2 || (active[i] == 1 && u[i] == inf) ||
                      (active[i] == -1 && l[i] == -inf)) active[i] = 0;
         }
+        if (eqcount == m && m >= 2 && a.val.size() <= 2*size_t(m) &&
+            circuit(l,u,s)) return s;
+        if (diagonal && opt.max_newton &&
+            qnorm*std::numeric_limits<double>::epsilon() > opt.abs_tol/16 &&
+            std::all_of(diag.begin(),diag.end(),[](double v){return v>0.;})) {
+            // Avoid loss of a large exact unconstrained minimizer to a
+            // proximal shift. Its feasibility is still checked in full.
+            for (int i = 0; i < n; ++i) s.x[i] = -q[i]/diag[i];
+            if (optimal(q,l,u,s)) { s.status = Status::solved; return s; }
+            std::fill(s.x.begin(),s.x.end(),0.);
+        }
         if (!arcs.empty() && opt.max_newton) {
             if (forest(q,l,u,s)) return s;
+            if (eqcount != m && circuit(l,u,s)) return s;
             s.x.assign(n,0.);
             s.y.assign(m,0.);
             for (int i = 0; i < m; ++i) active[i] = l[i] == u[i] ? 2 : 0;
@@ -1725,6 +1850,7 @@ private:
                 break;
         }
         if (opt.max_newton && m <= 4LL*n && interior(q,l,u,s)) return s;
+        if (eqcount != m && arcs.empty() && circuit(l,u,s)) return s;
         fallback(q,l,u,s);
         return s;
     }

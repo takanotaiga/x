@@ -95,6 +95,14 @@ See [dense-case experiments](../V8.md) for a separate test of the new path.
 tolerance. See [v9 stress tests](../V9.md) for a separate exercise of
 the new incidence-graph solver on planted problems and its timeouts.
 
+## Signed difference-cycle snapshot
+
+[The v10 rerun](v10.json) retains the v6–v9 adversarial counts,
+359/391 and 360/391, including 79 exact rays at each tolerance.
+The separate [signed-cycle exact checks](../V10.md) report the
+new certificate cases and unsupported inputs; neither result
+is a timing comparison.
+
 ## Checks
 
 Python fractions represent the **actual binary64 inputs and outputs** exactly.

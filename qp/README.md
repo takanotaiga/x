@@ -79,7 +79,8 @@ a descent direction in the Hessian nullspace (unbounded objective **if**
 primal feasibility is known). Ray verification uses FMA and TwoSum expansions rather than a
 rounded dot product; overflow or possible product underflow is treated as
 inconclusive. An integer candidate can recover rays not representable after
-normalization. Large-coefficient solutions also get a stricter KKT recheck.
+normalization. A [bounded graph-cycle check](V10.md) also tests signed
+difference constraints for exact separating multipliers. Large-coefficient solutions also get a stricter KKT recheck.
 Use IEEE binary64 round-to-nearest, gradual underflow and **no fast-math**.
 Inconclusive results may hit the iteration limit. Verify results independently
 for sensitive applications. `limit`, `numerical` and
@@ -115,8 +116,12 @@ termination settings.
 variables and 24,576 constraints. It separates verified paired timings
 from timeouts and includes all-size rational checks.
 
-Independent public evidence includes [the 96 larger Maros–Mészáros cases
-with v5](holdout/RESULTS.md) and [the candidate-only v6](holdout/RESULTS-v6.md)
-and [v7](holdout/RESULTS-v7.md) reruns. None demonstrates a broad speed
-advantage. The [ordered OQP](oqp/PLAN.md) and [separate QPLIB](fresh/PLAN.md)
-protocols were registered before solving their instances.
+[Revision 10](V10.md) checks signed infeasibility certificates on cycles
+up to 65,537 variables, retaining all inconclusive results. It is a
+correctness change, not a new speed comparison.
+
+
+Public results include the [96 larger Maros–Mészáros cases](holdout/RESULTS.md)
+with [v6](holdout/RESULTS-v6.md) and [v7](holdout/RESULTS-v7.md) reruns and
+the [ordered OQP benchmark](oqp/RESULTS-v8.md). No result establishes a
+general speed advantage. See the [separate QPLIB protocol](fresh/PLAN.md).
