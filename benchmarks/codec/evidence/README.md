@@ -19,15 +19,18 @@ bytes than the named reference. **The first 8 frames are only a prefix test.**
 |---|---:|---|---:|---:|---:|---:|---:|
 | [GAL2](lossless-gal2-4k-all.json) | 104 | slow | 225,061,330 | 315,012,610 | pending | -28.55% | pending |
 | [GAL1](lossless-4k-all.json) | 104 | slow | 262,309,825 | 315,012,610 | pending | -16.73% | pending |
+| [GAL2](lossless-gal2-4k-first8-thorough.json) | 8 | thorough | 17,492,553 | 24,965,706 | 25,150,569 | -29.93% | -30.45% |
+| [GAL1](lossless-4k-first8-thorough.json) | 8 | thorough | 21,321,074 | 24,965,706 | 25,150,569 | -14.60% | -15.23% |
 | [GAL2](lossless-gal2-4k-first8.json) | 8 | slow | 17,492,553 | 26,001,654 | 25,945,249 | -32.73% | -32.58% |
 | [GAL1](lossless-4k-first8.json) | 8 | slow | 21,321,074 | 26,001,654 | 25,945,249 | -18.00% | -17.82% |
 
 `slow` = x265 slow / libaom CPU-used 3; `thorough` = veryslow / 1;
 `probe` = fast / 7. X does not use the reference preset setting.
 Lossless controls use x265 `lossless=1`, libaom CRF 0 and X Q0.
-The first eight GAL2 frames also decoded byte-for-byte with an independent
-Clang 19.1.7 build using `-O2 -DXCODEC_PORTABLE -fno-vectorize
--fno-slp-vectorize -ffp-contract=off` on x86-64.
+For GAL2 on the first eight frames, a separate Clang 19.1.7 x86-64 build
+decoded the GCC SIMD bitstream exactly **and** regenerated it byte for byte.
+It used `-O2 -DXCODEC_PORTABLE -fno-vectorize -fno-slp-vectorize -ffp-contract=off`.
+This checks those two builds, not portability to every architecture.
 
 ## Early lossy tests (v1 only)
 
@@ -73,8 +76,9 @@ a v1 lossy pilot replace `--lossless --profile slow` with either of:
 --profile slow --size 640x360 --vmaf-bin /path/to/vmaf
 ```
 
-The archived measurements used GCC 14.2, FFmpeg 7.1.6 and Netflix VMAF CLI
-3.2.1. Compiler, CPU target, source filename and linked libraries can change
+The archived measurements used GCC 14.2, FFmpeg 7.1.6 with x265
+`4.1+1-1d117be` and libaom `v3.12.1`, and Netflix VMAF CLI 3.2.1.
+Compiler, CPU target, source filename and linked libraries can change
 executable digests; timings on shared CPUs are informational. Record files
 contain the individual encoded and decoded hashes. A JSON-only check verifies
 consistency, not the original measurements; reproducing them requires encoding
