@@ -19,6 +19,19 @@ template<class T> static int route(const T& value) {
 }
 extern "C" int xqp_pin_route() noexcept { return last_route; }
 
+// Optional diagnostic for the multi-row sequence benchmark.
+// Outside the timed region; supports the unmodified v14 header too.
+static thread_local int work[6];
+template<class T> static void record(const T& s) {
+    work[0]=s.interior; work[1]=s.sweeps;
+    work[2]=s.krylov; work[3]=s.band_iterations;
+    if constexpr (requires { s.projected_steps; s.projected_solved; }) {
+        work[4]=s.projected_steps;
+        work[5]=int(s.projected_solved);
+    } else work[4]=work[5]=0;
+}
+extern "C" int xqp_diagnostic(int i) noexcept { return i>=0 && i<6 ? work[i] : -1; }
+
 struct Matrix {
     int rows;
     const int *ptr, *col;
@@ -32,6 +45,9 @@ extern "C" void* xqp_create(Matrix p, Matrix a, double tol, double* secs) noexce
     try {
         auto begin = Clock::now();
         xqp::Options opt;
+#ifdef XQP_PROJECT_UPDATES
+        opt.project_updates = true;
+#endif
         opt.abs_tol = opt.rel_tol = tol;
         auto* solver = new xqp::Solver(p.copy(),a.copy(),opt);
         *secs = std::chrono::duration<double>(Clock::now()-begin).count();
@@ -45,6 +61,7 @@ extern "C" int xqp_solve(void* ptr, int n, int m, const double* q, const double*
         auto begin = Clock::now();
         auto s = static_cast<xqp::Solver*>(ptr)->solve({q,q+n},{l,l+m},{u,u+m});
         *secs = std::chrono::duration<double>(Clock::now()-begin).count();
+        record(s);
         last_route = route(s);
         last_prediction = prediction(s);
         std::copy(s.x.begin(),s.x.end(),x);

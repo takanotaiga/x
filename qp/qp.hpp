@@ -70,6 +70,7 @@ struct Options {
     double abs_tol = 1e-7, rel_tol = 1e-7;
     int max_admm = 4000, max_newton = 12;
     size_t max_profile = 24u * 1024u * 1024u; // doubles
+    bool project_updates = false; // opt-in sparse working-set continuation
 };
 struct Result {
     Status status = Status::limit;
@@ -78,6 +79,8 @@ struct Result {
     bool pin_attempted = false, pin_solved = false;
     bool predicted = false;
     int band_iterations = 0; // subset of the interior iterations
+    int projected_steps = 0;
+    bool projected_solved = false;
 };
 
 namespace detail {
@@ -304,7 +307,7 @@ class Solver {
     double accumulation_scale = 0;
     // Save only the last verified solution, in internal coordinates.
     Vec last_x,last_y,last_q,last_l,last_u;
-    bool history=false, reuse=false;
+    bool history=false, reuse=false, local_history=false;
     void remember(const Vec& q,const Vec& l,const Vec& u,const Result& s) {
         if (n+m>65536) return;
         last_q=q; last_l=l; last_u=u; last_x=s.x; last_y=s.y;
@@ -322,6 +325,71 @@ class Solver {
             if (!close(l[i],last_l[i]) || !close(u[i],last_u[i])) return false;
         }
         return true;
+    }
+
+    // Warm continuation for locally sparse, nonseparable interval QPs
+    // which needed a generic barrier solve on the preceding call.
+    void retain_local(const Vec& q,const Vec& l,const Vec& u,const Result& s) {
+        if (!opt.project_updates || n<64 || n+m>65536 || m<n/2 || m>4*n ||
+            diagonal || !tau.empty() || !arcs.empty() || dense.eligible || iterative ||
+            p.val.size()>16*size_t(n) || a.val.size()>20*size_t(n)) return;
+        size_t span=0;
+        for (int i=0; i<n; ++i) {
+            if (!(diag[i]>1e-8 && diag[i]<1e8)) return;
+            span+=i-p.col[p.ptr[i]];
+        }
+        for (int i=0; i<m; ++i) {
+            int b=a.ptr[i],e=a.ptr[i+1];
+            if (b==e || e-b>12 || !(row_scale[i]>1e-8 && row_scale[i]<1e8) ||
+                l[i]==u[i] || !std::isfinite(l[i]) || !std::isfinite(u[i])) return;
+            span+=a.col[e-1]-a.col[b];
+        }
+        if (span>64*size_t(n)) return;
+        remember(q,l,u,s);
+        local_history=true;
+    }
+    bool project(const Vec& q,const Vec& l,const Vec& u,Result& s) {
+        // IPM duals are generally not exactly zero on inactive rows.
+        // Reproject against the PREVIOUS interval before guessing signs.
+        Ids face(m);
+        constexpr double shift=1e-10;
+        Vec penalty(m,shift);
+        for (int i=0; i<m; ++i) {
+            double v=a.dot(i,last_x)+last_y[i];
+            face[i]=v>last_u[i] ? 1 : v<last_l[i] ? -1 : 0;
+        }
+        // This work uses a local face vector, not active or cached.
+        // The caller has no valid factor here and refactors on rejection.
+        const size_t budget=std::min(opt.max_profile,96*size_t(n));
+        s.predicted=true;
+        for (int it=0; it<std::min(opt.max_newton,8); ++it) {
+            ++s.projected_steps;
+            ++s.factorizations;
+            if (!factor.build(p,a,face,shift,penalty,budget)) return false;
+            for (int j=0; j<n; ++j) s.x[j]=-q[j]+shift*last_x[j];
+            for (int i=0; i<m; ++i) if (face[i])
+                s.y[i]=(face[i]>0 ? u[i] : l[i])-shift*last_y[i];
+            factor.solve(s.x,s.y);
+            if (optimal(q,l,u,s)) {
+                s.status=Status::solved;
+                s.projected_solved=true;
+                return true;
+            }
+            if (!std::isfinite(detail::norm(s.x)) || !std::isfinite(detail::norm(s.y))) return false;
+            bool changed=false;
+            for (int i=0; i<m; ++i) {
+                int next=face[i];
+                if (next) {
+                    if (next*s.y[i]<0.) next=0;
+                } else {
+                    next=ax[i]>u[i] ? 1 : ax[i]<l[i] ? -1 : 0;
+                }
+                changed|=face[i]!=next;
+                face[i]=next;
+            }
+            if (!changed) break;
+        }
+        return false;
     }
 
     // Optional minimum-degree peeling of the primal interaction graph.
@@ -2386,7 +2454,8 @@ private:
         Result s;
         s.x.resize(n); s.y.resize(m);
         reuse=history && nearby(q,l,u);
-        history=false;
+        const bool continue_local=local_history && reuse;
+        history=local_history=false;
         for (int i : zero_rows) if (l[i] > 0 || u[i] < 0) {
             s.certificate.assign(m,0.);
             s.certificate[i] = l[i] > 0 ? -1 : 1;
@@ -2517,6 +2586,14 @@ private:
         direct_ready = false;
         constexpr double delta = 1e-7;
         if (opt.max_newton && m > 4LL*n && interior(q,l,u,s)) return s;
+        if (continue_local && !ready && !direct_ready) {
+            if (project(q,l,u,s)) {
+                retain_local(q,l,u,s);
+                return s;
+            }
+            s.x.assign(n,0.);
+            s.y.assign(m,0.);
+        }
         int unchanged = 0;
         bool warm = ready;
         for (int step = 1; step <= opt.max_newton; ++step) {
@@ -2558,7 +2635,10 @@ private:
                 std::count_if(active.begin(),active.end(),[](int v){return v!=0;}) > n)
                 break;
         }
-        if (opt.max_newton && m <= 4LL*n && interior(q,l,u,s)) return s;
+        if (opt.max_newton && m <= 4LL*n && interior(q,l,u,s)) {
+            retain_local(q,l,u,s);
+            return s;
+        }
         if (eqcount != m && arcs.empty() && circuit(l,u,s)) return s;
         fallback(q,l,u,s);
         return s;

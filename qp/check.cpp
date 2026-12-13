@@ -707,7 +707,69 @@ static void prediction() {
     probe(true);
 }
 
+// Isolate the interval continuation path. One permitted direct step
+// forces a barrier solve cold, then success or a real reset on updates.
+static void projected_intervals() {
+    constexpr int n=96;
+    Csr p,a;
+    for (int i=0; i<n; ++i) {
+        if (i) { p.col.push_back(i-1); p.val.push_back(-.125); }
+        p.col.push_back(i); p.val.push_back(2.);
+        p.ptr.push_back(int(p.col.size()));
+        int j=i==n-1 ? i-1 : i+1;
+        a.col.insert(a.col.end(),{std::min(i,j),std::max(i,j)});
+        a.val.insert(a.val.end(),{i<j ? 1. : .125, i<j ? .125 : 1.});
+        a.ptr.push_back(int(a.col.size()));
+    }
+    Options o;
+    o.max_newton=1;
+    require(!o.project_updates,"opt-in only");
+    Solver base(p,a,o);
+    o.project_updates=true;
+    Solver trial(p,a,o);
+    Vec q(n,.15),lo(n,-.03125),hi(n,.03125);
+    auto step=[&](int count,bool expected) {
+        auto b=base.solve(q,lo,hi);
+        auto s=trial.solve(q,lo,hi);
+        require(s.status==Status::solved && b.status==s.status,"interval status");
+        require(!b.projected_steps && !b.projected_solved,"disabled projection");
+        require(s.projected_steps==count && s.projected_solved==expected,
+                "attempt and success must differ on reset");
+        if (!expected) {
+            require(b.x==s.x && b.y==s.y,"unchanged fallback output");
+            require(s.factorizations==b.factorizations+count,"reset work counted");
+        }
+        near(s.x,b.x);
+        Vec grad(n);
+        p.symmetric_product(s.x,grad);
+        for (int j=0; j<n; ++j) grad[j]+=q[j];
+        for (int j=0; j<n; ++j) {
+            double z=a.dot(j,s.x);
+            require(std::abs(z-std::clamp(z+s.y[j],lo[j],hi[j]))<1e-6,
+                    "interval projection residual");
+            a.add(j,s.y[j],grad);
+        }
+        near(grad,Vec(n),1e-6);
+    };
+    step(0,false);
+    q[4]+=.01; hi[5]+=.01;
+    step(1,true);
+    // A sign flip forces the sole correction to be rejected.
+    q[4]=-.1;
+    step(1,false);
+    step(1,true);
+    // The old signs must not be tried after a jump or a mask change.
+    q[4]=1.;
+    step(0,false);
+    hi[2]=inf;
+    step(0,false);
+    hi[2]=.03125;
+    step(0,false);
+    step(1,true);
+}
+
 int main() {
+    projected_intervals();
     prediction();
     signed_pins();
     narrow_intervals();

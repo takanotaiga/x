@@ -62,6 +62,9 @@ int main() {
   for small changes in q and the bounds on selected sparse, graph and
   dense paths. `Result::predicted` signals use, not success without
   fallback. Every solve checks the current problem.
+- [Revision 15](V15.md) offers an optional continuation after sparse
+  interval barrier solves. Set `Options::project_updates` to true to
+  try signed face corrections on a nearby update. It is off by default.
 - General QPs use simultaneous working-set updates. A proximal regularization
   on both blocks of the saddle system permits dependent constraints; the
   residual is checked against the original, unregularized problem. The LDLᵀ
@@ -150,9 +153,13 @@ a new active set at every step. It separates setup, first solve, individual
 updates and entire sequences, including regressions and failed controls.
 
 
+[Revision 15](V15.md) measures the optional correction on new coupled
+interval sequences, including failed attempts, unchanged default output
+and whole-sequence wall times. Cold solves often lose to external controls.
+
 See [Maros–Mészáros](holdout/RESULTS-v7.md), [ordered OQP](oqp/RESULTS-v8.md)
 and [QPLIB](fresh/RESULTS-v9.md) for independent public comparisons,
 including [the v13 repeat](fresh/RESULTS-v13.md) with unchanged QPLIB
 coverage. [The evidence map](EVIDENCE-MAP.md) separates failure modes.
 
-[The v14 OQP repeat protocol](oqp/PLAN-v14.md) preserves the original sequences and controls.
+[The v14 OQP repeat](oqp/RESULTS-v14.md) preserves the original sequences and controls.
