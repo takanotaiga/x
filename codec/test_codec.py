@@ -112,8 +112,18 @@ def test(executable, folder):
             peak = max(abs(a-b) for a, b in zip(data, restored))
             if peak > bound or (n > 1 and w*h < 16384 and peak != bound):
                 raise AssertionError(("sample bound", w, h, n, bound, peak))
+            # Changing the entropy model must preserve GAL6 samples.
+            src.write_bytes(data)
+            run("encode-near-mix", src, stream, w, h, n, bound)
+            if stream.read_bytes()[:4] != b"GAL\x08":
+                raise AssertionError("missing bounded-error mixed profile")
+            src.unlink()
+            run("decode", stream, decoded)
+            if decoded.read_bytes() != restored:
+                raise AssertionError(("near entropy mismatch", w, h, n, bound))
     src.write_bytes(data)
     for bound in (0, 17, 256):
+        run("encode-near-mix", src, stream, w, h, n, bound, ok=False)
         run("encode-near", src, stream, w, h, n, bound, ok=False)
     print("Gale tests passed: lossless, best search, repeatability, padding, bad streams.")
 

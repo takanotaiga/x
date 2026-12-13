@@ -93,7 +93,9 @@ struct Blend {
                     int plane,int a,int spatial,int temporal,int frac,
                     int group,int phase,int motion,int sign,int near,
                     int neighborhood,int agreeing,int edge) {
-        if(weights.empty()) weights.resize(3*16384);
+        // Separate the exact and quantized symbol populations. Allocate
+        // the second bank only for a bounded-error interior picture.
+        if(weights.size()<=size_t(type)*16384) weights.resize((type<3?3:6)*16384);
         auto* w=weights.data()+16384*type;
         const int s=plane*12+a;
         // Each term occupies a disjoint bank within its symbol type.
@@ -1264,7 +1266,10 @@ template<class IO> void plane_code(IO& io, Plane& out, const Plane* y, const Pla
             const int ctx = 4096 + (((int(chroma)*12 + a)*8+spatial)*8+temporal)*16;
             const int frac_bin=std::abs(frac) >= 128;
             if (mixed) {
-                const int dmc=inter?mc.row(r)[x]-p:0;
+                // Measure temporal agreement in the residual lattice rather
+                // than raw sample units. B=0 reproduces the GAL7 contexts.
+                const int dm=inter?mc.row(r)[x]-p:0;
+                const int dmc=((std::abs(dm)+(stride-1)/2)/stride)*(dm<0?-1:1);
                 const int feature=min(3,std::abs(frac)>>6);
                 const int phase=min(x&7,7-(x&7))*4+min(r&7,7-(r&7));
                 const int motion=min(7,log2p(std::abs(dmc)));
@@ -1274,7 +1279,7 @@ template<class IO> void plane_code(IO& io, Plane& out, const Plane* y, const Pla
                 int neighborhood=0,agreeing=0;
                 for(int j=0;j<4;++j) {
                     int d=obs.x[11+j]-obs.x[10];
-                    neighborhood+=int(d==0)<<j;
+                    neighborhood+=int(std::abs(d)<=bound)<<j;
                     agreeing+=int((d<0)!=(frac<0))<<j;
                 }
                 auto code=[&](int type,bool val,int magnitude_value=0) {
@@ -1282,7 +1287,7 @@ template<class IO> void plane_code(IO& io, Plane& out, const Plane* y, const Pla
                     if(type==2) near=int(std::abs(dmc)==magnitude_value)+2*int(magnitude_value==1);
                     const int edge=int(obs.x[0]+obs.base==p)+2*int(obs.x[1]+obs.base==p)
                                     +4*int(std::abs(dmc)==magnitude_value);
-                    return io.model.blend.predict(io,val,type,int(chroma),a,spatial,temporal,
+                    return io.model.blend.predict(io,val,type+(bound?3:0),int(chroma),a,spatial,temporal,
                                              feature,obs.group,phase,motion,(dmc<0)!=(frac<0),near,
                                              neighborhood,agreeing,edge);
                 };
@@ -1445,7 +1450,7 @@ struct Format {
         require(frames>0 && frames<=1000000, "bad frame count");
         require(q>=0 && q<=255, "quantizer must be in [0,255]");
         if (version==7) require(q==0,"adaptive entropy profile requires Q=0");
-        if (version==6) require(q>=1 && q<=16, "near-lossless bound must be in [1,16]");
+        if (version==6 || version==8) require(q>=1 && q<=16, "near-lossless bound must be in [1,16]");
     }
     U64 frame_bytes() const { return U64(w)*h*3/2; }
     void write(std::ostream& out) const {
@@ -1458,7 +1463,7 @@ struct Format {
         Byte b[12];
         read_bytes(in,b,sizeof(b));
         require(get32(in) == checksum(b,sizeof(b)), "header CRC mismatch");
-        require(b[0]=='G' && b[1]=='A' && b[2]=='L' && (b[3]>=1 && b[3]<=7), "unsupported bitstream");
+        require(b[0]=='G' && b[1]=='A' && b[2]=='L' && (b[3]>=1 && b[3]<=8), "unsupported bitstream");
         Format f{b[4]+256*b[5],b[6]+256*b[7],b[8]+256*b[9]+65536*b[10],b[11],b[3]};
         f.check();
         return f;
@@ -1493,14 +1498,14 @@ template<bool encode> class Sequence {
             src.read(in);
             Writer coder(contexts);
             interval(coder,da,end);
-            if (f.q && f.version!=6) picture_code(coder,cur,&src,prev,next,da,db,step,f.version);
-            else exact::picture(coder,cur,&src,prev,next,da,db,f.version>=2,f.q,f.version==7);
+            if (f.q && f.version<6) picture_code(coder,cur,&src,prev,next,da,db,step,f.version);
+            else exact::picture(coder,cur,&src,prev,next,da,db,f.version>=2,f.q,f.version>=7);
             coder.finish(out);
         } else {
             Reader coder(contexts,in,f.frame_bytes()*8+32768);
             interval(coder,da,end);
-            if (f.q && f.version!=6) picture_code(coder,cur,nullptr,prev,next,da,db,step,f.version);
-            else exact::picture(coder,cur,nullptr,prev,next,da,db,f.version>=2,f.q,f.version==7);
+            if (f.q && f.version<6) picture_code(coder,cur,nullptr,prev,next,da,db,step,f.version);
+            else exact::picture(coder,cur,nullptr,prev,next,da,db,f.version>=2,f.q,f.version>=7);
             coder.finish();
         }
         return cur;
@@ -1524,12 +1529,12 @@ public:
             f.write(out);
         }
         std::vector<Byte> steps;
-        const bool variable=(!f.q && f.version>=4) || f.version==6;
+        const bool variable=(!f.q && f.version>=4) || f.version==6 || f.version==8;
         if constexpr (encode) if (variable) steps=exact::anchors(in,f.w,f.h,f.frames);
         auto frame = code(0,nullptr,nullptr,1,1,11);
         if constexpr (!encode) frame.write(out);
         for (int t = 0; t < f.frames-1; ) {
-            int last = min(t+(f.q && f.version!=6 ? 8 : 4),f.frames-1);
+            int last = min(t+(f.q && f.version<6 ? 8 : 4),f.frames-1);
             if constexpr (encode) if (variable) last=t+steps[t];
             auto anchor = code(last,&frame,nullptr,last-t,1,11,variable?&last:nullptr);
             interpolate(t,last,frame,anchor);
@@ -1582,7 +1587,8 @@ int main(int argc, char** argv) {
     try {
         bool mix = argc==8 && std::string_view(argv[1])=="encode-mix";
         bool best = argc==8 && std::string_view(argv[1])=="encode-best";
-        bool near = argc==8 && std::string_view(argv[1])=="encode-near";
+        bool bounded_mix = argc==8 && std::string_view(argv[1])=="encode-near-mix";
+        bool near = bounded_mix || (argc==8 && std::string_view(argv[1])=="encode-near");
         bool enc = mix || near || best || (argc==8 && std::string_view(argv[1])=="encode");
         bool dec = argc==4 && std::string_view(argv[1])=="decode";
         if (!enc && !dec) {
@@ -1590,6 +1596,7 @@ int main(int argc, char** argv) {
                          "xcodec encode-mix INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES 0\n"
                          "xcodec encode-best INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES 0\n"
                          "xcodec encode-near INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES BOUND\n"
+                         "xcodec encode-near-mix INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES BOUND\n"
                          "xcodec decode INPUT.x OUTPUT.yuv\n";
             return 2;
         }
@@ -1599,7 +1606,7 @@ int main(int argc, char** argv) {
         auto f = enc ? Format{number(argv[4]),number(argv[5]),number(argv[6]),number(argv[7])}
                      : Format::read(in);
         if (mix) f.version=7;
-        if (near) f.version=6;
+        if (near) f.version=bounded_mix?8:6;
         f.check();
         require(!std::filesystem::exists(argv[3]) || !std::filesystem::equivalent(argv[2],argv[3]),
                 "input and output must differ");

@@ -149,6 +149,24 @@ size. The decoder uses neither source footage nor a pre-trained model.
 This is a distinct high-fidelity operating regime; compare decoded
 metrics and file sizes rather than assuming a bound specifies a PSNR.
 
+## GAL8: bounded-error coding with adaptive probability mixing
+
+```sh
+./xcodec encode-near-mix clip.yuv near-mix.x 3840 2160 104 1
+./xcodec decode near-mix.x restored.yuv
+```
+
+This profile changes entropy coding, not the predicted or reconstructed
+samples. For a fixed input, encoder build and error bound, its decoder
+must reproduce the GAL6 reconstruction byte for byte. The integer
+probability model uses different, online-trained weights for exact anchor
+pictures and bounded-error interior pictures. Temporal agreement and
+the size of a possible motion correction are evaluated on the quantized
+residual grid; the original GAL7 contexts are unchanged at zero bound.
+The two sets of weights are updated from decoded symbols only.
+They add no side file, but mixing increases compute and is not guaranteed
+to improve every stream.
+
 ## Framing and validity
 
 The 16-byte header contains `GAL`, a version byte, little-endian 16-bit
