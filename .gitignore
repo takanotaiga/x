@@ -1,0 +1,29 @@
+# Build and local run directories
+/build/
+/runs/
+/benchmarks/codec/runs/
+__pycache__/
+*.py[cod]
+*.o
+*.so
+*.dylib
+
+# Footage, decoded frames and benchmark bitstreams
+*.mov
+*.MOV
+*.mp4
+*.mkv
+*.webm
+*.yuv
+*.y4m
+*.ivf
+*.obu
+*.hevc
+*.h265
+
+# Local secrets and private inputs
+.env
+.env.*
+*.pem
+*token*.txt
+/private-inputs/
