@@ -1,0 +1,64 @@
+name: Exact parallel AoS first-answer experiment
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/parallel-aos.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - slot: two-a
+            threads: 2
+          - slot: two-b
+            threads: 2
+          - slot: four-a
+            threads: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Compare fresh threads, existing pools and raw SIMD controls
+        env:
+          THREADS: ${{ matrix.threads }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/parallel-evidence"
+          mkdir -p "$out"
+          { lscpu; c++ --version; git rev-parse HEAD; } > "$out/environment.txt"
+          allowed=$(python3 - "$THREADS" <<'PY'
+          import os, sys
+          from pathlib import Path
+          count = int(sys.argv[1])
+          cores = {}
+          for cpu in sorted(os.sched_getaffinity(0)):
+              top = Path(f"/sys/devices/system/cpu/cpu{cpu}/topology")
+              key = tuple((top / n).read_text().strip() for n in ("physical_package_id", "core_id"))
+              cores.setdefault(key, cpu)
+          print(",".join(str(v) for v in list(cores.values())[:count]) if len(cores) >= count else "")
+          PY
+          )
+          if [[ -z "$allowed" ]]; then
+            echo "Skipped: fewer than $THREADS separately identified allowed physical cores" | tee "$out/skipped.txt"
+            exit 0
+          fi
+          echo "$allowed" | tee "$out/affinity.txt"
+          cd nearest_neighbor/oneshot
+          taskset -c "$allowed" sh parallel.sh | tee "$out/correctness.txt"
+          taskset -c "$allowed" sh parallel_run.sh "$THREADS" "$out/trials"
+          python3 -B parallel_report.py --campaign "$out"/trials/*.csv | tee "$out/summary.md"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: parallel-aos-${{ matrix.slot }}
+          path: ${{ runner.temp }}/parallel-evidence/
+          if-no-files-found: error
