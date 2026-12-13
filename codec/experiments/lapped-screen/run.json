@@ -1,0 +1,25 @@
+{
+  "wall_s": 8.696,
+  "peak_rss_KiB": 34132,
+  "cpp": "a2d9cad31a3f028680a2944367e4c3f1c49c260f05a60d5097c706d4825eb865",
+  "exe": "f34ef80d555f3e1e59c47410177682d1ac9236cc0bfbd26513f01f998196fbbb",
+  "display": "7c0ff8d6fce593f91b451dbb1ba4e621ae9ce3dcb52c86870d62aed91cf6c5d7",
+  "stats": "fe53b67dbac542cde1ebfaa87f6103716aee66c858d2861fca2b808535663a7f",
+  "patch": "79fe0d089f83067aec748b9b78f98c6f5cde91ff790d56044ed7f5fe4fed52a7",
+  "tests": {
+    "wall_s": 0.418,
+    "peak_rss_KiB": 6796,
+    "lap": "9ca449757c969dce6182c645ec0317d53c59ed67648993bb5c0f8ed52580e2f1",
+    "test": "ec4d96174f67d865947d02fd898df0798872b494856dd7f45a7df03a40707499"
+  },
+  "protocol": "338490189d8cea9707de148df0cb1fcc41bb8a6748e939ff0776a8f5e57f2b01",
+  "local": {
+    "wall_s": 1.574,
+    "peak_rss_KiB": 8800,
+    "cpp": "af264222ec944a6d04872808e7dedb09f88974e085a1cd6f6575702fe9e2449f",
+    "exe": "bf8edab3b0985a022ae7a841e5899a4835fc9168b370b4435cbabd5d36318140",
+    "packets": "155d5fe52700a26959d9d8164c54dedf7639592a7a9cbb4bf2055e9f715e2644",
+    "raw": "49aa6c8367663b84c31b596e2d91fcc1af99e45867c5d2e2a1523abe45cf2097",
+    "trace": "cd8a85cd377bd63e56e135677e191420c5994afda16c5e4b80e1c80d57c54db2"
+  }
+}

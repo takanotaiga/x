@@ -1,0 +1,201 @@
+--- gal14.cpp
++++ meter.cpp
+@@ -13,6 +13,7 @@
+ #include <streambuf>
+ #include <iostream>
+ #include <limits>
++#include <iomanip>
+ #include <stdexcept>
+ #include <string>
+ #include <string_view>
+@@ -838,6 +839,60 @@
+         return b;
+     }
+ };
++// Timing-independent instrumentation. All predictor bytes go to a
++// private trace (required only if the predefined eligibility gate passes).
++struct Eligibility {
++    struct Totals {
++        U64 tiles=0,bins=0,bytes=0;
++        double range_bits=0,bin_bits=0;
++    };
++    std::ofstream trace;
++    array<array<Totals,2>,33> frames{};
++    array<int,33> scales{};
++    int frame=-1,mode=0;
++    size_t cursor=0;
++    U32 range=0;
++    void enter(int t,int scale) {
++        require(!mode && t>=0 && t<33 && scales[t]==0,"unexpected frame");
++        frame=t;scales[t]=scale;
++    }
++    void begin(const Reader& r,int m,int x,int y,int near,bool spatial,const Block& pred) {
++        require(!mode && (m==2 || m==3) && frame>=0 && near>=0 && near<=7,"bad region");
++        mode=m;
++        range=r.range;cursor=r.cursor;
++        Byte meta[]{Byte(frame),Byte(x/16),Byte(y/16),Byte(scales[frame]),
++                    Byte(near),Byte(spatial),Byte(m)};
++        write_bytes(trace,meta,sizeof meta);
++        write_bytes(trace,pred.data(),pred.size());
++    }
++    void bin(int ctx,double bits) {
++        require(mode==2?(ctx>=200 && ctx<1800):(ctx>=6200 && ctx<12600),
++                "non-luma or structure bin included");
++        auto& a=frames[frame][mode-2];
++        ++a.bins;
++        a.bin_bits+=bits;
++    }
++    void end(const Reader& r) {
++        auto& a=frames[frame][mode-2];
++        ++a.tiles;
++        a.bytes+=r.cursor-cursor;
++        a.range_bits+=std::log2(double(range)/r.range);
++        mode=0;
++    }
++    void report() {
++        trace.close();
++        require(bool(trace) && !mode,"trace did not finish");
++        std::cout<<std::setprecision(17);
++        for(int t=0;t<33;++t) for(int i=0;i<2;++i) {
++            auto& a=frames[t][i];
++            require(scales[t] && std::abs(8.*a.bytes+a.range_bits-a.bin_bits)<1e-5,
++                    "fractional price mismatch");
++            std::cout<<t<<' '<<scales[t]<<' '<<i+2<<' '<<a.tiles<<' '<<a.bins
++                     <<' '<<a.bytes<<' '<<a.range_bits<<' '<<a.bin_bits<<'\n';
++        }
++    }
++} meter;
++
+ struct Replay {
+     static constexpr bool encoding=false;
+     Reader& input;
+@@ -845,7 +900,14 @@
+     bool packed;
+     Writer* output;
+     Writer* check;
+-    bool bit(int ctx,bool) {return model.process(input,output,check,ctx,packed);}
++    bool bit(int ctx,bool) {
++        U32 range=input.range;
++        size_t cursor=input.cursor;
++        bool b=model.process(input,output,check,ctx,packed);
++        if(meter.mode)
++            meter.bin(ctx,8.*(input.cursor-cursor)+std::log2(double(range)/input.range));
++        return b;
++    }
+ };
+ 
+ double rd_lambda(int q16) { return 0.105 * double(q16) * q16; }
+@@ -1381,6 +1443,9 @@
+             } else if(p) projection<8>(b,dst,bx,by,prev,next,p,m);
+             else projection<16>(b,dst,bx,by,prev,next,p,m);
+             if constexpr(std::is_same_v<IO,Replay>) io.model.projection(b.data(),n,16,m.mode,mode);
++            if constexpr(std::is_same_v<IO,Replay>)
++                if(io.packed && !p && (mode==2 || mode==3) && x+16<=dst.w && y+16<=dst.h)
++                    meter.begin(io.input,mode,x,y,near,m.mode<5,b);
+             if(mode<2) {
+                 for(int j=0;j<n;++j) std::memcpy(dst.row(by+j)+bx,b.data()+16*j,n);
+             } else if(mode==4 && !p) {
+@@ -1397,6 +1462,7 @@
+                     activity=(activity+min(7,int(std::bit_width(unsigned(count))))+1)/2;
+                 }
+             }
++            if constexpr(std::is_same_v<IO,Replay>) if(meter.mode) meter.end(io.input);
+         }
+         return {m,int(std::bit_width(unsigned(total/3)))};
+     }
+@@ -2943,6 +3009,7 @@
+         } else {
+             Reader coder(contexts,in,f.frame_bytes()*8+32768);
+             if(entropy) {
++                meter.enter(t,scale);
+                 entropy->picture(coder,cur,prev,next,da,db,step,scale,f.version>=13,
+                                  transcode?&out:nullptr);
+                 return cur;
+@@ -3049,74 +3116,21 @@
+ int main(int argc, char** argv) {
+     using namespace gale;
+     try {
+-        bool repack = argc==4 && std::string_view(argv[1])=="repack";
+-        bool unpack = argc==4 && std::string_view(argv[1])=="unpack";
+-        bool refine = argc==5 && std::string_view(argv[1])=="refine";
+-        bool wide = argc==8 && std::string_view(argv[1])=="encode-super";
+-        bool compact = argc==8 && std::string_view(argv[1])=="encode-compact";
+-        bool rd = argc==8 && std::string_view(argv[1])=="encode-rd";
+-        bool mix = argc==8 && std::string_view(argv[1])=="encode-mix";
+-        bool best = argc==8 && std::string_view(argv[1])=="encode-best";
+-        bool bounded_mix = argc==8 && std::string_view(argv[1])=="encode-near-mix";
+-        bool near = bounded_mix || (argc==8 && std::string_view(argv[1])=="encode-near");
+-        bool enc = wide || compact || rd || mix || near || best || (argc==8 && std::string_view(argv[1])=="encode");
+-        bool dec = argc==4 && std::string_view(argv[1])=="decode";
+-        if (!enc && !dec && !refine && !repack && !unpack) {
+-            std::cerr << "xcodec encode INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES Q\n"
+-                         "xcodec encode-rd INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES Q\n"
+-                         "xcodec encode-super INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES Q\n"
+-                         "xcodec encode-mix INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES 0\n"
+-                         "xcodec encode-compact INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES 0\n"
+-                         "xcodec encode-best INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES 0\n"
+-                         "xcodec encode-near INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES BOUND\n"
+-                         "xcodec encode-near-mix INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES BOUND\n"
+-                         "xcodec refine BASE.x OUTPUT.x ORIGINAL.yuv\n"
+-                         "xcodec repack BASE.x PACKED.x\n"
+-                         "xcodec unpack PACKED.x BASE.x\n"
+-                         "xcodec decode INPUT.x OUTPUT.yuv\n";
+-            return 2;
+-        }
+-        require(std::string_view(argv[2])!=argv[3],"input and output must differ");
++        require(argc==5 && std::string_view(argv[1])=="decode",
++                "meter decode STRIP.x OUTPUT.yuv PRIVATE.trace");
+         std::ifstream in(argv[2],std::ios::binary);
+-        require(bool(in),"cannot open input");
+-        auto f = enc ? Format{number(argv[4]),number(argv[5]),number(argv[6]),number(argv[7])}
+-                     : Format::read(in);
+-        if(repack) require(f.version==11 || f.version==12,"repack requires GAL11 or GAL12");
+-        if(unpack) require(f.version==13 || f.version==14,"unpack requires GAL13 or GAL14");
+-        if (wide) f.version=11;
+-        if (compact) f.version=10;
+-        if (rd) f.version=9;
+-        if (mix) f.version=7;
+-        if (near) f.version=bounded_mix?8:6;
+-        f.check();
+-        require(!std::filesystem::exists(argv[3]) || !std::filesystem::equivalent(argv[2],argv[3]),
+-                "input and output must differ");
+-        std::ifstream raw;
+-        if(refine) {
+-            require(f.version==11,"refine requires a GAL11 base");
+-            raw.open(argv[4],std::ios::binary|std::ios::ate);
+-            require(bool(raw),"cannot open original source");
+-            require(!std::filesystem::equivalent(argv[2],argv[4]),"base and original must differ");
+-            require(raw.tellg()>=std::streamoff(f.frame_bytes()*f.frames),"source shorter than requested");
+-            raw.seekg(0);
+-            require(!std::filesystem::exists(argv[3]) || !std::filesystem::equivalent(argv[4],argv[3]),
+-                    "original and output must differ");
+-            f.version=12;
+-        }
+-        bool gradients=false;
+-        if (best) {
+-            auto plan=best_lossless(f,in);
+-            f.version=plan.version;
+-            gradients=plan.gradients;
+-        } else if (enc && !near && !mix && !rd && !compact && !wide) f.version=f.q?5:4;
++        require(bool(in),"cannot open strip");
++        auto f=Format::read(in);
++        require(f.w==3840 && f.h==304 && f.frames==33 && f.version==14 && f.q==24,
++                "unexpected sample");
++        require(!std::filesystem::exists(argv[3]),"display exists");
+         std::ofstream out(argv[3],std::ios::binary);
+-        require(bool(out),"cannot open output");
+-        if (enc) Sequence<true>(f,in,out,gradients).run();
+-        else if(repack || unpack) Sequence<false>(f,in,out,false,nullptr,true).run();
+-        else if(refine) {
+-            f.write(out);
+-            Sequence<false>(f,in,out,false,&raw).run();
+-        } else Sequence<false>(f,in,out).run();
++        require(bool(out),"cannot open display");
++        require(!std::filesystem::exists(argv[4]),"trace exists");
++        meter.trace.open(argv[4],std::ios::binary);
++        require(bool(meter.trace),"cannot open trace");
++        Sequence<false>(f,in,out).run();
++        meter.report();
+         return 0;
+     } catch (const std::exception& e) {
+         std::cerr << "xcodec: " << e.what() << '\n';

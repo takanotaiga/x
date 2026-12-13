@@ -1,0 +1,114 @@
+{
+  "eligibility": {
+    "total": {
+      "tiles": 12768,
+      "bits": 507819.7293978106,
+      "bytes_equivalent": 63477.46617472632,
+      "share_percent": 20.35773906376522
+    },
+    "by_mode": {
+      "2": {
+        "tiles": 1976,
+        "bits": 75641.39797354335,
+        "bytes_equivalent": 9455.17474669292,
+        "share_percent": 3.032351350724133
+      },
+      "3": {
+        "tiles": 10792,
+        "bits": 432178.33142426726,
+        "bytes_equivalent": 54022.29142803341,
+        "share_percent": 17.325387713041085
+      }
+    },
+    "by_picture_type": {
+      "I": {
+        "tiles": 1530,
+        "bits": 133303.05269870628,
+        "bytes_equivalent": 16662.881587338285,
+        "share_percent": 5.343921486590643
+      },
+      "P": {
+        "tiles": 5328,
+        "bits": 204859.9218199283,
+        "bytes_equivalent": 25607.49022749104,
+        "share_percent": 8.212530139344805
+      },
+      "B": {
+        "tiles": 5910,
+        "bits": 169656.75487917603,
+        "bytes_equivalent": 21207.094359897004,
+        "share_percent": 6.801287437829769
+      }
+    },
+    "gate1_pass": true
+  },
+  "local": {
+    "incumbent": [
+      {
+        "q": 20,
+        "bytes": 86892,
+        "squared_error": 29164436,
+        "psnr": 38.6258961799594,
+        "selected_from_mode2": 0,
+        "selected_from_mode3": 0,
+        "selector_bits": 0.0
+      },
+      {
+        "q": 24,
+        "bytes": 71358,
+        "squared_error": 33302613,
+        "psnr": 38.049648895942056,
+        "selected_from_mode2": 0,
+        "selected_from_mode3": 0,
+        "selector_bits": 0.0
+      },
+      {
+        "q": 28,
+        "bytes": 60463,
+        "squared_error": 38059407,
+        "psnr": 37.46981182883707,
+        "selected_from_mode2": 0,
+        "selected_from_mode3": 0,
+        "selector_bits": 0.0
+      }
+    ],
+    "with_lap": [
+      {
+        "q": 20,
+        "bytes": 88457,
+        "squared_error": 28708014,
+        "psnr": 38.69440050834257,
+        "selected_from_mode2": 546,
+        "selected_from_mode3": 1358,
+        "selector_bits": 6409.210857491608
+      },
+      {
+        "q": 24,
+        "bytes": 71833,
+        "squared_error": 33254508,
+        "psnr": 38.05592673349751,
+        "selected_from_mode2": 540,
+        "selected_from_mode3": 980,
+        "selector_bits": 4466.406592496991
+      },
+      {
+        "q": 28,
+        "bytes": 60810,
+        "squared_error": 38047522,
+        "psnr": 37.47116823357635,
+        "selected_from_mode2": 492,
+        "selected_from_mode3": 1512,
+        "selector_bits": 5971.695626512848
+      }
+    ]
+  },
+  "comparison": {
+    "common_psnr": [
+      37.47116823357635,
+      38.6258961799594
+    ],
+    "local_rate_change_percent": 0.25798270780820565,
+    "projected_change_percent": 0.05251944648523037,
+    "gate2_pass": false
+  }
+}
