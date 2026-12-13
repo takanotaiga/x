@@ -117,7 +117,7 @@ def fixture(kind,n,seed,steps):
     return p,a,samples
 
 
-def worker(conn,kind,n,tag,args,make,extra):
+def worker(conn,kind,n,tag,args,make,extra,verify):
     try:
         ceiling = args.memory_mib*1024*1024
         resource.setrlimit(resource.RLIMIT_AS,(ceiling,ceiling))
@@ -132,7 +132,7 @@ def worker(conn,kind,n,tag,args,make,extra):
         records = [[],[]]
         for r in range(-args.warmups,args.repeats):
             for k,(status,x,y,setup,solve,wall,stats) in enumerate(run(p,a,samples,args.tol,lib)):
-                e = check(p,a,samples[k],x,y)
+                e = verify(p,a,samples[k],x,y)
                 if not np.all(np.isfinite(e)):
                     e = [float("inf")]*4
                 if r>=0:
@@ -152,7 +152,7 @@ def worker(conn,kind,n,tag,args,make,extra):
         conn.close()
 
 
-def main(presets=PRESETS,make=fixture,extra=None):
+def main(presets=PRESETS,make=fixture,extra=None,verify=check,objective="objective"):
     extra = extra or {}
     ap = argparse.ArgumentParser()
     ap.add_argument("--lib",required=True)
@@ -175,7 +175,7 @@ def main(presets=PRESETS,make=fixture,extra=None):
     out = csv.writer(sys.stdout,lineterminator="\n")
     out.writerow(["case","n","solver","phase","m","status","passed","total",
                   "native_us","setup_us","solve_update_us","binding_us",
-                  "primal","dual","complementarity","objective"])
+                  "primal","dual","complementarity",objective])
     ctx = mp.get_context("fork")
     for kind in args.cases:
         for n in presets[kind]:
@@ -185,7 +185,7 @@ def main(presets=PRESETS,make=fixture,extra=None):
             first = (n+len(kind))%len(tags)
             for tag in tags[first:]+tags[:first]:
                 receiver,sender = ctx.Pipe(duplex=False)
-                proc = ctx.Process(target=worker,args=(sender,kind,n,tag,args,make,extra))
+                proc = ctx.Process(target=worker,args=(sender,kind,n,tag,args,make,extra,verify))
                 proc.start()
                 sender.close()
                 proc.join(args.timeout)
