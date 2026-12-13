@@ -167,6 +167,33 @@ The two sets of weights are updated from decoded symbols only.
 They add no side file, but mixing increases compute and is not guaranteed
 to improve every stream.
 
+## GAL9: transform-scale and prediction partition search
+
+```sh
+./xcodec encode-rd clip.yuv partitioned.x 3840 2160 104 24
+./xcodec decode partitioned.x preview.yuv
+```
+
+The optional `encode-rd` accepts Q from 1 to 255, using the same
+quantizer scale as the original transform mode. The default `encode`
+still writes GAL5 for positive Q. GAL9 is a distinct lossy bitstream.
+
+For each 16×16 region the encoder can copy a motion hypothesis derived
+from previously coded neighbors, send explicit motion with no residual,
+send four 8×8 residual transforms, code one 16×16 luma transform in four
+frequency groups, or split luma prediction into 8×8 angular or locally
+motion-compensated children. Chroma keeps its parent motion. The
+candidate search also refines motion near the best translation.
+
+Each competing partition starts from the same live arithmetic-coder and
+probability state. The encoder compares actual reconstructed squared error
+against a rate estimate from bytes emitted in the trial, pending carries,
+and the change in log range. The chosen partition is replayed on the
+real stream. Motion and coefficient candidates are still pruned; this
+is not an exhaustive global rate–distortion optimum. This search trades
+encoding time for coding efficiency. Compare full decoded outputs and
+bytes at common quality rather than comparing Q numbers between codecs.
+
 ## Framing and validity
 
 The 16-byte header contains `GAL`, a version byte, little-endian 16-bit

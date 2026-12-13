@@ -125,6 +125,28 @@ def test(executable, folder):
     for bound in (0, 17, 256):
         run("encode-near-mix", src, stream, w, h, n, bound, ok=False)
         run("encode-near", src, stream, w, h, n, bound, ok=False)
+    # GAL9: inferred and explicit motion, split predictions, large and
+    # small residual transforms. Include short and non-aligned GOPs.
+    for w, h, n, q in ((2, 2, 1, 1), (18, 30, 5, 19), (64, 48, 11, 32),
+                       (98, 66, 10, 255), (128, 96, 9, 8)):
+        frame = w*h*3//2
+        texture = bytes(rng.getrandbits(8) for _ in range(frame))
+        data = b"".join(texture[t:] + texture[:t] for t in range(n))
+        src.write_bytes(data)
+        run("encode-rd", src, stream, w, h, n, q)
+        first = stream.read_bytes()
+        if first[:4] != b"GAL\x09" or first[11] != q:
+            raise AssertionError("missing multiscale partition profile")
+        src.unlink()
+        run("decode", stream, decoded)
+        if decoded.stat().st_size != len(data):
+            raise AssertionError("partitioned output size")
+        src.write_bytes(data)
+        run("encode-rd", src, stream, w, h, n, q)
+        if stream.read_bytes() != first:
+            raise AssertionError("nondeterministic partitioned encode")
+    for invalid_q in (0, 256):
+        run("encode-rd", src, stream, w, h, n, invalid_q, ok=False)
     print("Gale tests passed: lossless, best search, repeatability, padding, bad streams.")
 
 
@@ -133,6 +155,7 @@ if __name__ == "__main__":
         raise SystemExit("usage: python3 test_codec.py ./xcodec")
     with tempfile.TemporaryDirectory() as tmp:
         test(Path(sys.argv[1]).resolve(), Path(tmp))
+
 
 
 

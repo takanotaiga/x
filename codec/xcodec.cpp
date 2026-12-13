@@ -724,11 +724,12 @@ int quantize_rd(const Models& model, Coeff& c, int base, int near, int q16, int 
 // with the real evolving contexts. No decisions need decoder side data.
 Motion select_motion_rd(const Models& model, const Picture& src, const Picture& cur,
                      const Picture* a, const Picture* b, int x, int y, Motion pred,
-                     Motion global, Motion seeds, int q16, int da, int db, int type, int initial, MotionPrior prior) {
+                     Motion global, Motion seeds, int q16, int da, int db, int type, int initial, MotionPrior prior,
+                     const array<Motion,3>* neighbors=nullptr) {
     const int q = (q16 + 8) / 16;
     Motion choice;
     double best = std::numeric_limits<double>::infinity();
-    array<Motion,24> tried;
+    array<Motion,64> tried;
     int ntried=0;
     auto score = [&](Motion m) {
         const auto allowed=[](Vec v) {
@@ -739,6 +740,7 @@ Motion select_motion_rd(const Models& model, const Picture& src, const Picture& 
             const auto& v=tried[k];
             if (m.mode==v.mode && m.a==v.a && m.b==v.b) return;
         }
+        require(ntried<int(tried.size()),"candidate overflow");
         tried[ntried++]=m;
         Rate rate{model};
         m=motion_code(rate,pred,m,a!=nullptr,b!=nullptr,da,db,type,prior);
@@ -782,6 +784,28 @@ Motion select_motion_rd(const Models& model, const Picture& src, const Picture& 
         score({5,pred.a,{}});
         score({5,f.mv,{}});
         score({5,global.a,{}});
+        if(neighbors) for(auto m:*neighbors) if(m.mode>=5) score(m);
+        if(neighbors && q>=5 && value>q*12) {
+            // Refine the winning rate-distortion hypothesis, not just the
+            // translation minimizing SAD, in its local half-sample region.
+            const auto center=choice;
+            if(center.mode==7) {
+                for(int dy=-1;dy<=1;++dy) for(int dx=-1;dx<=1;++dx) {
+                    if(!dx && !dy) continue;
+                    score({7,center.a+Vec{dx,dy},center.b-Vec{dx,dy}});
+                }
+            }
+            if(center.mode!=6) {
+                const auto m=choice;
+                for(int dy=-1;dy<=1;++dy) for(int dx=-1;dx<=1;++dx)
+                    if(dx || dy) score({m.mode,m.a+Vec{dx,dy},m.b});
+            }
+            if(center.mode!=5) {
+                const auto m=choice;
+                for(int dy=-1;dy<=1;++dy) for(int dx=-1;dx<=1;++dx)
+                    if(dx || dy) score({m.mode,m.a,m.b+Vec{dx,dy}});
+            }
+        }
         if (value<=q*40) return choice;
     }
     for (int mode=0; mode<5; ++mode) score({mode,{},{}});
@@ -797,22 +821,16 @@ Motion select_motion_rd(const Models& model, const Picture& src, const Picture& 
 }
 
 template<class IO>
-int residual_code(IO& io, Plane& dst, const Plane* src, int x, int y, const Byte* pred,
-                  bool spatial, int p, int q16, int near) {
-    Coeff c{};
-    int last = -1;
-    int dcstep = max(12,(q16*7+4)/8);
-    const int base = 200 + 800 * ((p != 0)*2 + int(spatial));
-    if constexpr (IO::encoding) {
-        forward(*src,x,y,pred,c);
-        last=quantize_rd(io.model,c,base,near,q16,dcstep);
-    }
+int frequency(IO& io,Coeff& c,int base,int q16,int near,int limit) {
+    const int dcstep=max(12,(q16*7+4)/8);
+    int last=-1;
+    if constexpr(IO::encoding) last=quantize_rd(io.model,c,base,near,q16,dcstep);
     int count = 0;
     if (io.bit(base + near, last >= 0)) {
         int dc = c[0];
         if (io.bit(base + 12 + near, dc != 0)) {
             int mag = magnitude(io,base+24,std::abs(dc));
-            require(mag*dcstep <= 40000, "DC coefficient out of range");
+            require(mag*dcstep <= limit, "DC coefficient out of range");
             c[0] = sign(io,base+35,mag,dc)*dcstep;
             count = 1;
         }
@@ -832,19 +850,331 @@ int residual_code(IO& io, Plane& dst, const Plane* src, int x, int y, const Byte
             int& v = c[scan[pos]];
             int mag_ctx = base + 400 + (group*4 + min(activity,3))*12;
             int mag = magnitude(io,mag_ctx,std::abs(v));
-            require(mag*q16 <= 40000, "AC coefficient out of range");
+            require(mag*q16 <= limit, "AC coefficient out of range");
             v = sign(io,base+700,mag,v)*q16;
             activity = (activity + min(mag,8)) >> 1;
             start = pos + 1;
             ++count;
             ++ac_count;
         }
-        reconstruct(dst,x,y,pred,c,ac_count != 0);
-    } else {
-        for (int r=0; r<8; ++r) std::memcpy(dst.row(y+r)+x,pred+r*16,8);
     }
     return count;
 }
+
+template<class IO>
+int residual_code(IO& io, Plane& dst, const Plane* src, int x, int y, const Byte* pred,
+                  bool spatial, int p, int q16, int near) {
+    Coeff c{};
+    const int base = 200 + 800 * ((p != 0)*2 + int(spatial));
+    if constexpr (IO::encoding) forward(*src,x,y,pred,c);
+    int count=frequency(io,c,base,q16,near,40000);
+    if(count) reconstruct(dst,x,y,pred,c,count>int(c[0]!=0));
+    else for(int r=0;r<8;++r) std::memcpy(dst.row(y+r)+x,pred+r*16,8);
+    return count;
+}
+
+// A second transform scale. Orthogonal DCT-II, basis rounded to 12
+// fractional bits, coefficients retained in the same units as the 8x8.
+namespace multiscale {
+constexpr int cosine[16][16] = {
+    {1024,1024,1024,1024,1024,1024,1024,1024,1024,1024,1024,1024,1024,1024,1024,1024},
+    {1441,1386,1277,1119,919,683,420,142,-142,-420,-683,-919,-1119,-1277,-1386,-1441},
+    {1420,1204,805,283,-283,-805,-1204,-1420,-1420,-1204,-805,-283,283,805,1204,1420},
+    {1386,919,142,-683,-1277,-1441,-1119,-420,420,1119,1441,1277,683,-142,-919,-1386},
+    {1338,554,-554,-1338,-1338,-554,554,1338,1338,554,-554,-1338,-1338,-554,554,1338},
+    {1277,142,-1119,-1386,-420,919,1441,683,-683,-1441,-919,420,1386,1119,-142,-1277},
+    {1204,-283,-1420,-805,805,1420,283,-1204,-1204,283,1420,805,-805,-1420,-283,1204},
+    {1119,-683,-1386,142,1441,420,-1277,-919,919,1277,-420,-1441,-142,1386,683,-1119},
+    {1024,-1024,-1024,1024,1024,-1024,-1024,1024,1024,-1024,-1024,1024,1024,-1024,-1024,1024},
+    {919,-1277,-420,1441,-142,-1386,683,1119,-1119,-683,1386,142,-1441,420,1277,-919},
+    {805,-1420,283,1204,-1204,-283,1420,-805,-805,1420,-283,-1204,1204,283,-1420,805},
+    {683,-1441,919,420,-1386,1119,142,-1277,1277,-142,-1119,1386,-420,-919,1441,-683},
+    {554,-1338,1338,-554,-554,1338,-1338,554,554,-1338,1338,-554,-554,1338,-1338,554},
+    {420,-1119,1441,-1277,683,142,-919,1386,-1386,919,-142,-683,1277,-1441,1119,-420},
+    {283,-805,1204,-1420,1420,-1204,805,-283,-283,805,-1204,1420,-1420,1204,-805,283},
+    {142,-420,683,-919,1119,-1277,1386,-1441,1441,-1386,1277,-1119,919,-683,420,-142}
+};
+using Tile=array<int,256>;
+template<bool inverse,int shift> void transform(const Tile& in,Tile& out) {
+    for(int y=0;y<16;++y) for(int x=0;x<16;++x) {
+        std::int64_t v=1<<(shift-1);
+        for(int i=0;i<16;++i) v+=std::int64_t(in[y*16+i])*(inverse?cosine[i][x]:cosine[x][i]);
+        out[x*16+y]=int(v>>shift);
+    }
+}
+
+template<class IO>
+int large(IO& io,Plane& dst,const Plane* src,int x,int y,const Block& pred,
+          bool spatial,int q16,int& near) {
+    Tile tile{},tmp;
+    if constexpr(IO::encoding) {
+        for(int j=0;j<16;++j) for(int i=0;i<16;++i)
+            tile[16*j+i]=int(src->row(y+j)[x+i])-pred[16*j+i];
+        transform<false,8>(tile,tmp);
+        transform<false,12>(tmp,tile);
+    }
+    int total=0;
+    for(int k=0;k<4;++k) {
+        const int offset=8*(k&1)+128*(k>>1);
+        Coeff part{};
+        for(int j=0;j<8;++j) for(int i=0;i<8;++i)
+            part[j*8+i]=tile[offset+j*16+i];
+        const int base=6200+800*(k+4*int(spatial));
+        int count=frequency(io,part,base,q16,near,71000);
+        near=(near+min(7,int(std::bit_width(unsigned(count))))+1)/2;
+        total+=count;
+        for(int j=0;j<8;++j) for(int i=0;i<8;++i)
+            tile[offset+j*16+i]=part[j*8+i];
+    }
+    transform<true,12>(tile,tmp);
+    transform<true,16>(tmp,tile);
+    for(int j=0;j<16;++j) for(int i=0;i<16;++i)
+        dst.row(y+j)[x+i]=Byte(clamp(pred[16*j+i]+tile[16*j+i],0,255));
+    return total;
+}
+
+
+// Optional luma subdivision. Each 8x8 may refer to the reconstructed
+// top/left subblock within its own 16x16 tile.
+template<class IO> int direction(IO& io,int parent,int actual) {
+    if(!io.bit(5790+(parent<0),parent!=actual)) return parent;
+    constexpr array<int,13> order{0,1,2,-8,3,4,-1,-2,-3,-4,-5,-6,-7};
+    int rank=int(std::find(order.begin(),order.end(),actual)-order.begin());
+    int n=1;
+    for(int i=3;i>=0;--i) n=2*n+io.bit(5800+n,(rank>>i)&1);
+    require(n-16<13,"bad subblock predictor");
+    return order[n-16];
+}
+template<class IO> int angular(IO& io, Plane& dst,const Plane* src,int x,int y,int parent,
+                              int q16,int& near) {
+    int count=0;
+    for(int j=0;j<16;j+=8) for(int i=0;i<16;i+=8) {
+        int selected=parent;
+        Block p;
+        if constexpr(IO::encoding) {
+            double best=std::numeric_limits<double>::infinity();
+            for(int k=-8;k<=4;++k) {
+                intra<8>(p,dst,x+i,y+j,k);
+                Coeff c;
+                forward(*src,x+i,y+j,p.data(),c);
+                Rate r{io.model};
+                direction(r,parent,k);
+                double cost=0;
+                quantize_rd(io.model,c,1000,near,q16,max(12,(q16*7+4)/8),&cost);
+                cost+=rd_lambda(q16)*r.bits;
+                if(cost<best) { best=cost; selected=k; }
+            }
+        }
+        selected=direction(io,parent,selected);
+        intra<8>(p,dst,x+i,y+j,selected);
+        int n=residual_code(io,dst,src,x+i,y+j,p.data(),true,0,q16,near);
+        near=(near+min(7,int(std::bit_width(unsigned(n))))+1)/2;
+        count+=n;
+    }
+    return count;
+}
+
+
+// Use a separate motion model in 8x8 luma children. Chroma retains the
+// parent motion. A dedicated symbol copies the parent at low cost.
+template<class IO> Motion child_vector(IO& io,Motion parent,Motion m,int near,
+                                       bool next,int da,int db) {
+    bool same=m.mode==parent.mode && (m.mode==6 || m.a==parent.a)
+                                   && (m.mode==5 || m.b==parent.b);
+    if(!io.bit(13000+min(3,near)+4*int(next),!same)) return parent;
+    MotionPrior p{13010,13011,13012,13013,13020,13060};
+    return motion_code(io,parent,m,true,next,da,db,0,p);
+}
+
+template<class IO> int split_motion(IO& io, Plane& dst,const Plane* src,int x,int y,
+                                   Motion parent,const Picture* prev,const Picture* next,
+                                   int da,int db,int q16,int& near) {
+    int total=0;
+    for(int j=0;j<16;j+=8) for(int i=0;i<16;i+=8) {
+        int bx=x+i,by=y+j;
+        auto predict_child=[&](Block& p,Motion m) {
+            if(m.mode<5) intra<8>(p,dst,bx,by,m.mode);
+            else projection<16>(p,dst,bx,by,prev,next,0,m);
+        };
+        Motion selected=parent;
+        Block p;
+        if constexpr(IO::encoding) {
+            using Choice=std::pair<double,Motion>;
+            array<Choice,4> choices;
+            for(auto& e:choices) e.first=std::numeric_limits<double>::infinity();
+            auto consider=[&](Motion m) {
+                if(std::abs(m.a.x)>8192 || std::abs(m.a.y)>8192 ||
+                   std::abs(m.b.x)>8192 || std::abs(m.b.y)>8192) return;
+                Rate cost{io.model};
+                m=child_vector(cost,parent,m,near,next!=nullptr,da,db);
+                predict_child(p,m);
+                int sad=0;
+                for(int v=0;v<8;++v) for(int u=0;u<8;++u)
+                    sad+=std::abs(int(src->row(by+v)[bx+u])-p[16*v+u]);
+                double value=sad+cost.bits*q16/16;
+                for(auto& e:choices) if(value<e.first) {
+                    std::swap(value,e.first);
+                    std::swap(m,e.second);
+                }
+            };
+            consider(parent);
+            if(choices.front().first>q16*0.5) {
+                for(int dy=-1;dy<=1;++dy) for(int dx=-1;dx<=1;++dx) {
+                    Vec d{dx,dy};
+                    if(dx || dy || parent.mode!=5) consider({5,parent.a+d,{}});
+                    if(!next) continue;
+                    if(dx || dy || parent.mode!=6) consider({6,{},parent.b-d});
+                    if(dx || dy || parent.mode!=7) consider({7,parent.a+d,parent.b-d});
+                }
+                for(int k=0;k<3;++k) consider({k,{},{}});
+            }
+            double best=std::numeric_limits<double>::infinity();
+            for(auto& e:choices) {
+                if(!std::isfinite(e.first)) continue;
+                Motion m=e.second;
+                Rate r{io.model};
+                child_vector(r,parent,m,near,next!=nullptr,da,db);
+                predict_child(p,m);
+                Coeff c;
+                forward(*src,bx,by,p.data(),c);
+                double cost=0;
+                quantize_rd(io.model,c,m.mode<5?1000:200,near,q16,max(12,(q16*7+4)/8),&cost);
+                cost+=rd_lambda(q16)*r.bits;
+                if(cost<best) { best=cost; selected=m; }
+            }
+        }
+        selected=child_vector(io,parent,selected,near,next!=nullptr,da,db);
+        predict_child(p,selected);
+        int n=residual_code(io,dst,src,bx,by,p.data(),selected.mode<5,0,q16,near);
+        near=(near+min(7,int(std::bit_width(unsigned(n))))+1)/2;
+        total+=n;
+    }
+    return total;
+}
+
+struct TileInfo {
+    Motion mv;
+    int activity;
+};
+
+
+struct MergeList {
+    array<Motion,9> entries{};
+    int size=0;
+    int find(Motion m) const {
+        for(int i=0;i<size;++i) {
+            Motion c=entries[i];
+            if(c.mode==m.mode && (c.mode==6 || c.a==m.a) && (c.mode==5 || c.b==m.b)) return i;
+        }
+        return -1;
+    }
+    void add(Motion m) {
+        if(m.mode>=5 && find(m)<0) {
+            require(size<int(entries.size()),"merge list overflow");
+            entries[size++]=m;
+        }
+    }
+    template<class IO> Motion signal(IO& io,int k,bool next) const {
+        int i=0;
+        while(i+1<size && io.bit(12600+int(next)*16+i,k>i)) ++i;
+        return entries[i];
+    }
+};
+
+struct BlockState {
+    Picture& cur;
+    const Picture* src;
+    const Picture *prev, *next;
+    Motion pred;
+    MergeList merge;
+    MotionPrior prior;
+    int x,y,da,db,q16,type,near;
+
+    // Negative or zero modes: merged skip from one of the list entries.
+    // 1: explicit skip. 2: four independent 8x8 transforms. 3: unified
+    // 16x16 luma transform. 4: 8x8 prediction + transform subdivision.
+    template<class IO> TileInfo write(IO& io,Motion m,int mode) const {
+        const int ctx=5600+type+3*min(3,near)+12*int(next!=nullptr);
+        if(prev && io.bit(ctx,mode<=0)) { m=merge.signal(io,-mode,next!=nullptr); mode=0; }
+        else {
+            int index=merge.find(m);
+            if(prev && io.bit(12700+ctx-5600,index>=0))
+                m=merge.signal(io,index,next!=nullptr);
+            else m=motion_code(io,pred,m,prev!=nullptr,next!=nullptr,da,db,type,prior);
+            if(io.bit(ctx+32+24*int(m.mode<5),mode==1)) mode=1;
+            else if(io.bit(ctx+128+24*int(m.mode>=5),mode==4)) mode=4;
+            else mode=2+int(io.bit(ctx+80+24*int(m.mode<5),mode==3));
+        }
+        int total=0, activity=near;
+        for(int p=0;p<3;++p) {
+            const int n=p?8:16, bx=p?x/2:x, by=p?y/2:y;
+            Block b;
+            auto& dst=cur.p[p];
+            const Plane* original=src?&src->p[p]:nullptr;
+            if(p) projection<8>(b,dst,bx,by,prev,next,p,m);
+            else projection<16>(b,dst,bx,by,prev,next,p,m);
+            if(mode<2) {
+                for(int j=0;j<n;++j) std::memcpy(dst.row(by+j)+bx,b.data()+16*j,n);
+            } else if(mode==4 && !p) {
+                if(m.mode<5) total+=angular(io,dst,original,bx,by,m.mode,q16,activity);
+                else total+=split_motion(io,dst,original,bx,by,m,prev,next,da,db,q16,activity);
+            } else if(mode==3 && !p) {
+                total+=large(io,dst,original,bx,by,b,m.mode<5,q16,activity);
+            } else {
+                int step=p?max(12,(q16*7+4)/8):q16;
+                for(int j=0;j<n;j+=8) for(int i=0;i<n;i+=8) {
+                    int count=residual_code(io,dst,original,bx+i,by+j,b.data()+16*j+i,
+                                            m.mode<5,p,step,activity);
+                    total+=count;
+                    activity=(activity+min(7,int(std::bit_width(unsigned(count))))+1)/2;
+                }
+            }
+        }
+        return {m,int(std::bit_width(unsigned(total/3)))};
+    }
+
+    double squared_error() const {
+        double distortion=0;
+        for(int p=0;p<3;++p) {
+            const auto& dst=cur.p[p];
+            const int n=p?8:16, bx=p?x/2:x, by=p?y/2:y;
+            int sum=0;
+            for(int r=by;r<min(by+n,dst.h);++r) for(int i=bx;i<min(bx+n,dst.w);++i) {
+                int e=int(dst.row(r)[i])-src->p[p].row(r)[i];
+                sum+=e*e;
+            }
+            distortion+=sum;
+        }
+        return distortion;
+    }
+
+    // Fork exactly the range state at this coding boundary. Compare actual
+    // emitted bytes, pending carries, fractional range and reconstructed
+    // sample error. Nothing outside this tile is read back from a trial.
+    template<class IO> TileInfo select(IO& io, Motion candidate) const {
+        if constexpr(!IO::encoding) return write(io,{},-1);
+        else {
+            double best=std::numeric_limits<double>::infinity();
+            int selected=-1;
+            for(int m=prev?1-merge.size:1;m<=4;++m) {
+                if(m==4 && candidate.mode>=5 && selected<2 && near==0) continue;
+                Models models=io.model;
+                Writer trial(models);
+                trial.range=io.range;
+                trial.low=io.low;
+                trial.run=io.run;
+                trial.pending=io.pending;
+                write(trial,candidate,m);
+                auto pending=std::int64_t(trial.data.size()+trial.run)-std::int64_t(io.run);
+                double bits=8.0*pending+std::log2(double(io.range)/trial.range);
+                double cost=squared_error()+bits*rd_lambda(q16)/256;
+                if(cost<best) {best=cost; selected=m;}
+            }
+            return write(io,candidate,selected);
+        }
+    }
+};
+} // namespace multiscale
 
 // GAL3 luma restoration. Each coded picture carries its own small linear
 // correction in the payload. Use clipped differences to preserve strong
@@ -976,10 +1306,36 @@ void picture_code(IO& io, Picture& cur, const Picture* src, const Picture* prev,
             MotionPrior prior;
             if (version>=5) prior=MotionPrior::derive(left,up,ur,type,near,next!=nullptr);
             Motion mv;
+            array<Motion,3> neighbors{left,up,ur};
             if constexpr (IO::encoding)
                 mv = select_motion_rd(io.model,*src,cur,prev,next,16*i,16*j,pred,global,
                                    {0,forward.get(i*16,j*16),backward.get(i*16,j*16)},
-                                   q16,da,db,type,near,prior);
+                                   q16,da,db,type,near,prior,version==9?&neighbors:nullptr);
+            if(version==9) {
+                Motion merge{next?7:5,pred.a,pred.b};
+                if(next && left.mode==up.mode && (left.mode==5 || left.mode==6)) {
+                    merge.mode=left.mode;
+                    if(merge.mode==5) merge.b=temporal(merge.a,-db,da);
+                    else merge.a=temporal(merge.b,-da,db);
+                }
+                multiscale::MergeList list;
+                if(prev) {
+                    list.add(merge); list.add(left); list.add(up); list.add(ur);
+                    if(next) {
+                        list.add({7,pred.a,pred.b});
+                        list.add({7,pred.a,temporal(pred.a,-db,da)});
+                        list.add({7,temporal(pred.b,-da,db),pred.b});
+                        list.add({6,temporal(pred.b,-da,db),pred.b});
+                    }
+                    list.add({5,pred.a,next?temporal(pred.a,-db,da):Vec{}});
+                }
+                multiscale::BlockState state{cur,src,prev,next,pred,list,prior,
+                                             16*i,16*j,da,db,q16,type,near};
+                auto info=state.select(io,mv);
+                left=above[i]=info.mv;
+                recent=activity[i]=info.activity;
+                continue;
+            }
             mv = motion_code(io, pred,mv,prev!=nullptr,next!=nullptr,da,db,type,prior);
             left = above[i] = mv;
             for (int p=0; p<3; ++p) {
@@ -1443,15 +1799,17 @@ std::vector<Byte> anchors(std::istream& in, int w, int h, int n) {
 
 struct Format {
     int w, h, frames, q;
-    int version = 2; // v3: lossy restoration. v4: lossless anchor search. v5: motion priors and angular intra.
+    int version = 2; // The encoder selects a profile before writing. v5: motion priors and angular intra.
     void check() const {
         require(w>0 && h>0 && !(w&1) && !(h&1) && w<=8192 && h<=8192 && U64(w)*h<=36000000,
                 "dimensions must be even, at most 8192 per side and 36 MP");
         require(frames>0 && frames<=1000000, "bad frame count");
         require(q>=0 && q<=255, "quantizer must be in [0,255]");
+        if (version==9) require(q>0,"partition search requires Q in [1,255]");
         if (version==7) require(q==0,"adaptive entropy profile requires Q=0");
         if (version==6 || version==8) require(q>=1 && q<=16, "near-lossless bound must be in [1,16]");
     }
+    bool transform() const { return q && (version<6 || version==9); }
     U64 frame_bytes() const { return U64(w)*h*3/2; }
     void write(std::ostream& out) const {
         const Byte b[] = {'G','A','L',Byte(version),Byte(w),Byte(w>>8),Byte(h),Byte(h>>8),
@@ -1463,7 +1821,7 @@ struct Format {
         Byte b[12];
         read_bytes(in,b,sizeof(b));
         require(get32(in) == checksum(b,sizeof(b)), "header CRC mismatch");
-        require(b[0]=='G' && b[1]=='A' && b[2]=='L' && (b[3]>=1 && b[3]<=8), "unsupported bitstream");
+        require(b[0]=='G' && b[1]=='A' && b[2]=='L' && (b[3]>=1 && b[3]<=9), "unsupported bitstream");
         Format f{b[4]+256*b[5],b[6]+256*b[7],b[8]+256*b[9]+65536*b[10],b[11],b[3]};
         f.check();
         return f;
@@ -1498,13 +1856,13 @@ template<bool encode> class Sequence {
             src.read(in);
             Writer coder(contexts);
             interval(coder,da,end);
-            if (f.q && f.version<6) picture_code(coder,cur,&src,prev,next,da,db,step,f.version);
+            if (f.transform()) picture_code(coder,cur,&src,prev,next,da,db,step,f.version);
             else exact::picture(coder,cur,&src,prev,next,da,db,f.version>=2,f.q,f.version>=7);
             coder.finish(out);
         } else {
             Reader coder(contexts,in,f.frame_bytes()*8+32768);
             interval(coder,da,end);
-            if (f.q && f.version<6) picture_code(coder,cur,nullptr,prev,next,da,db,step,f.version);
+            if (f.transform()) picture_code(coder,cur,nullptr,prev,next,da,db,step,f.version);
             else exact::picture(coder,cur,nullptr,prev,next,da,db,f.version>=2,f.q,f.version>=7);
             coder.finish();
         }
@@ -1534,7 +1892,7 @@ public:
         auto frame = code(0,nullptr,nullptr,1,1,11);
         if constexpr (!encode) frame.write(out);
         for (int t = 0; t < f.frames-1; ) {
-            int last = min(t+(f.q && f.version<6 ? 8 : 4),f.frames-1);
+            int last = min(t+(f.transform() ? 8 : 4),f.frames-1);
             if constexpr (encode) if (variable) last=t+steps[t];
             auto anchor = code(last,&frame,nullptr,last-t,1,11,variable?&last:nullptr);
             interpolate(t,last,frame,anchor);
@@ -1585,14 +1943,16 @@ int number(std::string_view v) {
 int main(int argc, char** argv) {
     using namespace gale;
     try {
+        bool rd = argc==8 && std::string_view(argv[1])=="encode-rd";
         bool mix = argc==8 && std::string_view(argv[1])=="encode-mix";
         bool best = argc==8 && std::string_view(argv[1])=="encode-best";
         bool bounded_mix = argc==8 && std::string_view(argv[1])=="encode-near-mix";
         bool near = bounded_mix || (argc==8 && std::string_view(argv[1])=="encode-near");
-        bool enc = mix || near || best || (argc==8 && std::string_view(argv[1])=="encode");
+        bool enc = rd || mix || near || best || (argc==8 && std::string_view(argv[1])=="encode");
         bool dec = argc==4 && std::string_view(argv[1])=="decode";
         if (!enc && !dec) {
             std::cerr << "xcodec encode INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES Q\n"
+                         "xcodec encode-rd INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES Q\n"
                          "xcodec encode-mix INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES 0\n"
                          "xcodec encode-best INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES 0\n"
                          "xcodec encode-near INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES BOUND\n"
@@ -1605,12 +1965,13 @@ int main(int argc, char** argv) {
         require(bool(in),"cannot open input");
         auto f = enc ? Format{number(argv[4]),number(argv[5]),number(argv[6]),number(argv[7])}
                      : Format::read(in);
+        if (rd) f.version=9;
         if (mix) f.version=7;
         if (near) f.version=bounded_mix?8:6;
         f.check();
         require(!std::filesystem::exists(argv[3]) || !std::filesystem::equivalent(argv[2],argv[3]),
                 "input and output must differ");
-        if (enc && !near && !mix) f.version=best?best_lossless(f,in):(f.q?5:4);
+        if (enc && !near && !mix && !rd) f.version=best?best_lossless(f,in):(f.q?5:4);
         std::ofstream out(argv[3],std::ios::binary);
         require(bool(out),"cannot open output");
         if (enc) Sequence<true>(f,in,out).run();
