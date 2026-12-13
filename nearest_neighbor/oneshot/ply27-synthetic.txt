@@ -1,0 +1,81 @@
+source_sha256 2a7040d23303ed23c35940b69e7ff5f3fcc355ea2fcd0de3dcf21c885a5f6c04
+queries_skip_sha256 789da35242464f859ded143a099e9eadc7ca81b0dfc45cdb1da9098662d4f52d
+bytes 9238486
+family regime method median_wall_ns median_cpu_ns wins7 dynamic_call_bytes
+surface resident fused4 16317584 16321000 1 0
+surface resident full16 16745626 16751000 0 0
+surface resident cube16 16154572 16160000 3 0
+surface resident partial 16567028 16573000 2 0
+surface resident cols_full 16818429 16823000 0 4105584
+surface resident cols_cube 16601965 16607000 0 4105584
+surface resident cols_rivet 16529988 16535000 1 4105584
+surface resident tile_full 16464885 16470000 0 24576
+surface warm fused4 16340739 16279000 2 0
+surface warm full16 16693702 16698000 0 0
+surface warm cube16 16194339 16199000 1 0
+surface warm partial 16940961 16943000 1 0
+surface warm cols_full 16950000 16956000 0 4105584
+surface warm cols_cube 16362476 16366000 1 4105584
+surface warm cols_rivet 16318296 16306000 2 4105584
+surface warm tile_full 16319406 16322000 0 24576
+surface file fused4 17149121 17153000 2 9238486
+surface file full16 16935028 16939000 3 9238486
+surface file cube16 17294809 17299000 1 9238486
+surface file partial 17477208 17481000 0 9238486
+surface file cols_full 17618513 17624000 0 13344070
+surface file cols_cube 17298805 17302000 0 13344070
+surface file cols_rivet 17401758 17406000 1 13344070
+surface file tile_full 18130832 18135000 0 9263062
+interior resident fused4 16763522 16768000 0 0
+interior resident full16 15849150 15853000 4 0
+interior resident cube16 16576581 16580000 0 0
+interior resident partial 18877776 18882000 0 0
+interior resident cols_full 15977427 15982000 1 4105584
+interior resident cols_cube 16795297 16800000 0 4105584
+interior resident cols_rivet 17196449 17201000 0 4105584
+interior resident tile_full 16490868 16495000 2 24576
+interior warm fused4 16281532 16285000 1 0
+interior warm full16 16417801 16421000 2 0
+interior warm cube16 16197616 16201000 2 0
+interior warm partial 19971760 19975000 0 0
+interior warm cols_full 16378414 16422000 1 4105584
+interior warm cols_cube 17255309 17259000 1 4105584
+interior warm cols_rivet 17280144 17283000 0 4105584
+interior warm tile_full 16709307 16713000 0 24576
+interior file fused4 18384267 18388000 0 9238486
+interior file full16 17592868 17597000 2 9238486
+interior file cube16 17176740 17182000 3 9238486
+interior file partial 19673794 19678000 0 9238486
+interior file cols_full 17849591 17881000 1 13344070
+interior file cols_cube 18066073 18070000 0 13344070
+interior file cols_rivet 17947226 17951000 0 13344070
+interior file tile_full 17539759 17543000 1 9263062
+exterior resident fused4 16714608 16718000 2 0
+exterior resident full16 16355870 16398000 3 0
+exterior resident cube16 16884478 16888000 1 0
+exterior resident partial 18430857 18435000 0 0
+exterior resident cols_full 16745109 16749000 0 4105584
+exterior resident cols_cube 17003631 17009000 0 4105584
+exterior resident cols_rivet 16667106 16672000 1 4105584
+exterior resident tile_full 16662837 16668000 0 24576
+exterior warm fused4 16178978 16174000 2 0
+exterior warm full16 16318171 16321000 0 0
+exterior warm cube16 16743918 16748000 2 0
+exterior warm partial 18502714 18506000 0 0
+exterior warm cols_full 16990130 16994000 0 4105584
+exterior warm cols_cube 16493744 16499000 1 4105584
+exterior warm cols_rivet 16408745 16413000 1 4105584
+exterior warm tile_full 16786137 16790000 1 24576
+exterior file fused4 17745666 17750000 2 9238486
+exterior file full16 16993031 16997000 3 9238486
+exterior file cube16 17124923 17129000 1 9238486
+exterior file partial 19495280 19500000 0 9238486
+exterior file cols_full 18408909 18414000 0 13344070
+exterior file cols_cube 18004692 18009000 0 13344070
+exterior file cols_rivet 17900551 17905000 0 13344070
+exterior file tile_full 17645763 17650000 1 9263062
+diagnostic median_wall_ns median_cpu_ns
+hash_resident 16167037 16172000
+hash_warm 15637268 15642000
+open_read_close 1321000 1324000
+verified 504
