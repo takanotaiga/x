@@ -52,6 +52,9 @@ int main() {
 - [Revision 11](V11.md) tries projected face identification and a
   matrix-free MINRES correction for nonlocal multi-term rows with coupled
   or zero Hessian. The full original KKT check remains mandatory.
+- [Revision 12](V12.md) handles crowded working sets and can apply
+  predictor/corrector steps with a pentadiagonal factor and one border
+  for narrow finite-interval problems.
 - General QPs use simultaneous working-set updates. A proximal regularization
   on both blocks of the saddle system permits dependent constraints; the
   residual is checked against the original, unregularized problem. The LDLᵀ
@@ -127,10 +130,13 @@ correctness change, not a new speed comparison.
 six solver configurations. Each constructed problem has an exact KKT
 witness and a separate feasible point. Unpaired timings are not speedups.
 
+[Revision 12](V12.md) samples objectives independently of solutions and
+bounds the unknown optimum using an interior point and a curvature proof.
+It separates external controls, tighter stopping tests and path ablations.
 
-Compare the independent [Maros candidate-only results](holdout/RESULTS-v7.md),
-[ordered OQP](oqp/RESULTS-v8.md) and [QPLIB](fresh/RESULTS-v9.md)
-before generalizing a speedup. The timed public comparisons retain
-timeouts, unsupported profiles and failed gates.
 
-[Offline evidence map](EVIDENCE-MAP.md) separates measured failure modes without pooling datasets.
+See the [large Maros results](holdout/RESULTS-v7.md), [ordered OQP
+sequences](oqp/RESULTS-v8.md), and [independent QPLIB cases](fresh/RESULTS-v9.md)
+for recorded results and non-passes outside the synthetic family tests.
+
+[Failure modes by corpus](EVIDENCE-MAP.md) preserves those distinctions without pooling.

@@ -110,6 +110,14 @@ of 359/391 and 360/391, including 79 checked exact rays at each
 tolerance. The [v11 stress report](../V11.md) separately covers
 planted sparse cases and comparison failures.
 
+## Unplanted-objective snapshot
+
+[The v12 rerun](v12.json) retained the v6–v11 adversarial counts
+of 359/391 and 360/391, including 79 exact rays at each tolerance.
+[Revision 12's benchmark](../V12.md) separately reports native
+timings with unplanted objectives, independent duality-gap bounds,
+and warm-case losses.
+
 ## Checks
 
 Python fractions represent the **actual binary64 inputs and outputs** exactly.

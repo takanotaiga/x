@@ -75,6 +75,7 @@ struct Result {
     Status status = Status::limit;
     Vec x, y, certificate;
     int newton = 0, admm = 0, factorizations = 0, interior = 0, sweeps = 0, krylov = 0;
+    int band_iterations = 0; // subset of the interior iterations
 };
 
 namespace detail {
@@ -724,7 +725,8 @@ class Solver {
 
     bool general(const Vec& q,const Vec& l,const Vec& u,Result& s) {
         Vec x(n),y(m),bar(n);
-        for (int warmup : {24,64,160,512,1536}) {
+        for (int warmup : {24,64,160,512,1536,3072,6144}) {
+            if (warmup>1536 && (p.val.empty() || !couplings.empty())) break;
             if ((p.val.empty() || !couplings.empty()) && warmup<=64) continue;
             for (int k = 0; k < warmup; ++k) {
                 ++s.sweeps;
@@ -744,7 +746,12 @@ class Solver {
             if (optimal(q,l,u,s)) { s.status = Status::solved; return true; }
             for (int t = 0; t < m; ++t)
                 active[t] = l[t]==u[t] ? 2 : y[t]>0 ? 1 : y[t]<0 ? -1 : 0;
-            int count = p.val.empty() ? 2 : warmup==24 ? 3 : 4;
+            // Many competing faces can make a premature correction
+            // inconsistent. Spend the budget on identification first.
+            bool crowded = !p.val.empty() && couplings.empty() &&
+                    std::count_if(active.begin(),active.end(),[](int z){return z!=0;})>3LL*n/4;
+            if (crowded && warmup<=160) continue;
+            int count = crowded ? 2 : p.val.empty() ? 2 : warmup==24 ? 3 : 4;
             for (int attempt = 0; attempt < count && s.newton < opt.max_newton; ++attempt) {
                 ++s.newton;
                 if (!minres(q,l,u,s)) break;
@@ -958,21 +965,40 @@ class Solver {
             p.symmetric_product(s.x,grad);
             for (int i = 0; i < n; ++i) grad[i] += q[i];
             std::fill(s.y.begin(),s.y.end(),0.);
+            if (!diagonal && s.sweeps>=256) {
+                // Retain cycle flows on the estimated face. A zero
+                // non-tree flow can force wrong signs on tree edges.
+                // Balance only the remaining stationarity discrepancy.
+                for (int i=0; i<m; ++i) if (active[i] && y[i]) {
+                    s.y[i] = y[i];
+                    a.add(i,y[i],grad);
+                }
+            }
             for (auto it = queue.rbegin(); it != queue.rend(); ++it) {
                 int i = *it, h = parent[i];
                 if (h < 0) continue;
                 const Arc& e = arcs[h/2];
                 int j = h%2 ? e.j : e.i;
-                s.y[h/2] = (h%2 ? -grad[i] : grad[i])/e.c;
+                s.y[h/2] += (h%2 ? -grad[i] : grad[i])/e.c;
                 if (j < n) grad[j] += grad[i];
             }
             return true;
         };
-        for (int warmup : {diagonal ? 2 : 14, diagonal ? 6 : 32, diagonal ? 16 : 80}) {
+        for (int warmup : {diagonal ? 2 : 14, diagonal ? 6 : 32, diagonal ? 16 : 80,
+                           256,768,2048,4096}) {
+            if (diagonal && warmup>16) break;
             for (int k = 0; k < warmup; ++k) identify();
+            if (warmup>=768) {
+                std::copy_n(x.begin(),n,s.x.begin());
+                s.y = y;
+                if (optimal(q,l,u,s)) { s.status = Status::solved; return true; }
+            }
             for (int t = 0; t < m; ++t)
                 active[t] = l[t]==u[t] ? 2 : y[t]>0 ? 1 : y[t]<0 ? -1 : 0;
-            for (int attempt = 0; attempt < 4 && s.newton < opt.max_newton; ++attempt) {
+            bool crowded = !diagonal &&
+                    std::count_if(active.begin(),active.end(),[](int z){return z!=0;})>3LL*n/5;
+            int attempts = crowded ? 1 : 4;
+            for (int attempt = 0; attempt < attempts && s.newton < opt.max_newton; ++attempt) {
                 if (!fit()) break;
                 if (optimal(q,l,u,s)) { s.status = Status::solved; return true; }
                 bool changed = false;
@@ -1108,25 +1134,65 @@ class Solver {
         Vec base(n), rhs;
         for (int i = 0; i < n; ++i) base[i] = -q[i];
         project(base.data());
+        auto materialize = [&](int i) {
+            double* v = dense.rows.data()+i*n;
+            if (!dense.seen[i]) {
+                for (int k = a.ptr[i]; k < a.ptr[i+1]; ++k) v[a.col[k]] = a.val[k];
+                project(v);
+                dense.used.push_back(i);
+                for (int j : dense.used) {
+                    double g = Dense::inner(v,dense.rows.data()+j*n,n);
+                    dense.gram[i*m+j] = dense.gram[j*m+i] = g;
+                }
+                dense.seen[i] = 1;
+            }
+            return v;
+        };
+        // A large simultaneous insertion can make B R^-1 rank deficient.
+        // Predict the active rows by dual Gauss-Seidel in the whitened
+        // primal space, using the same transformed rows as the Schur solve.
+        Vec point,mult;
+        auto identify = [&](int passes) {
+            if (point.empty()) {
+                point = base;
+                mult.assign(m,0.);
+            }
+            for (int pass=0; pass<passes; ++pass) {
+                ++s.sweeps;
+                for (int i=0; i<m; ++i) {
+                    const double* v = materialize(i);
+                    double d = dense.gram[i*m+i];
+                    if (!(d>0.) || !std::isfinite(d)) return false;
+                    double z = Dense::inner(point.data(),v,n)+d*mult[i];
+                    double next = (z-std::clamp(z,l[i],u[i]))/d;
+                    double delta = mult[i]-next;
+                    if (delta)
+                        for (int j=0; j<n; ++j) point[j] += delta*v[j];
+                    mult[i] = next;
+                }
+            }
+            for (int i=0; i<m; ++i)
+                active[i] = l[i]==u[i] ? 2 : mult[i]>0 ? 1 : mult[i]<0 ? -1 : 0;
+            return true;
+        };
+        int batches = 0;
         Ids current;
         for (int step = 1; step <= opt.max_newton; ++step) {
             s.newton = step;
             current.clear();
             rhs.clear();
+            int count = int(std::count_if(active.begin(),active.end(),[](int z){return z!=0;}));
+            if ((batches==0 && count>3*n/4 && step>1) ||
+                (batches>0 && (step%3==1 || count>n))) {
+                if (batches==5 || !identify(8<<(2*batches))) return false;
+                ++batches;
+                if (std::count_if(active.begin(),active.end(),[](int z){return z!=0;})>n)
+                    continue;
+            }
             for (int i = 0; i < m; ++i) if (active[i]) {
                 if (int(current.size()) == n) return false;
                 current.push_back(i);
-                double* v = dense.rows.data()+i*n;
-                if (!dense.seen[i]) {
-                    for (int k = a.ptr[i]; k < a.ptr[i+1]; ++k) v[a.col[k]] = a.val[k];
-                    project(v);
-                    dense.used.push_back(i);
-                    for (int j : dense.used) {
-                        double g = Dense::inner(v,dense.rows.data()+j*n,n);
-                        dense.gram[i*m+j] = dense.gram[j*m+i] = g;
-                    }
-                    dense.seen[i] = 1;
-                }
+                double* v = materialize(i);
                 double b = active[i] == 1 ? u[i] : l[i];
                 rhs.push_back(Dense::inner(base.data(),v,n)-b);
             }
@@ -1138,7 +1204,14 @@ class Solver {
                     for (int j = i; j < r; ++j)
                         dense.small[i*r+j] = dense.gram[current[i]*m+current[j]];
                 ++s.factorizations;
-                if (!Dense::factor(dense.small,r)) return false;
+                if (!Dense::factor(dense.small,r)) {
+                    if (batches && batches<5) {
+                        if (!identify(8<<(2*batches))) return false;
+                        ++batches;
+                        continue;
+                    }
+                    return false;
+                }
                 dense.previous = current;
             }
             Dense::forward(dense.small,rhs.data(),r);
@@ -1605,6 +1678,138 @@ class Solver {
         s.status = optimal(q,l,u,s) ? Status::solved : Status::numerical;
     }
 
+    // For tight interval systems with local rows, eliminate slack pairs
+    // together. The resulting normal matrix is pentadiagonal except for
+    // one permitted border (variable zero), eliminated last.
+    bool band(const Vec& q,const Vec& l,const Vec& u,Result& s) {
+        if (n<48 || n>65536 || m<2*n || m>4*n ||
+            p.val.size()>4*size_t(n) || a.val.size()>3*size_t(m) ||
+            opt.max_profile<4*size_t(n+2)) return false;
+        for (int i=0; i<n; ++i)
+            for (int k=p.ptr[i]; k<p.ptr[i+1]; ++k)
+                if (p.col[k] && i-p.col[k]>2) return false;
+        for (int i=0; i<m; ++i) {
+            if (!std::isfinite(l[i]) || !std::isfinite(u[i]) || l[i]==u[i]) return false;
+            int r=a.ptr[i], end=a.ptr[i+1];
+            if (r==end || end-r>3) return false;
+            if (!a.col[r]) ++r;
+            if (r<end && a.col[end-1]-a.col[r]>2) return false;
+        }
+        struct Node { double d=0., one=0., two=0., border=0.; };
+        struct Side { double h=1., z=1., distance, dz, dh, weight, cross; };
+        std::vector<Node> base(n+2),factor_band;
+        std::vector<Side> upper(m),lower(m);
+        auto entry = [](auto& mat,int i,int j) -> double& {
+            if (i==j) return mat[i].d;
+            if (!j) return mat[i].border;
+            return i==j+1 ? mat[j].one : mat[j].two;
+        };
+        constexpr double reg=1e-9;
+        Vec dx(n+2);
+        for (int i=0; i<n; ++i) {
+            base[i].d=reg;
+            for (int k=p.ptr[i]; k<p.ptr[i+1]; ++k)
+                entry(base,i,p.col[k])+=p.val[k];
+        }
+        auto factorize = [&] {
+            ++s.factorizations;
+            factor_band=base;
+            for (int t=0; t<m; ++t) {
+                double w=upper[t].weight+lower[t].weight;
+                for (int k=a.ptr[t]; k<a.ptr[t+1]; ++k)
+                    for (int j=a.ptr[t]; j<=k; ++j)
+                        entry(factor_band,a.col[k],a.col[j])+=w*a.val[k]*a.val[j];
+            }
+            for (int i=1; i<n; ++i) {
+                auto& v=factor_band[i];
+                auto& b=factor_band[i+1];
+                auto& c=factor_band[i+2];
+                if (!(v.d>0.) || !std::isfinite(v.d)) return false;
+                v.d=1./v.d;
+                double t1=v.one, t2=v.two, t0=v.border;
+                v.one*=v.d; v.two*=v.d; v.border*=v.d;
+                b.d-=t1*v.one; b.one-=t1*v.two; b.border-=t1*v.border;
+                c.d-=t2*v.two; c.border-=t2*v.border;
+                factor_band[0].d-=t0*v.border;
+            }
+            return factor_band[0].d>0. && std::isfinite(factor_band[0].d);
+        };
+        auto direction = [&](double center,double& ap,double& ad) {
+            auto dual = [&](Side& b) {
+                b.dz=(b.z*b.distance-b.cross+center)/(b.h+reg*b.z);
+                return b.dz;
+            };
+            for (int j=0; j<n; ++j) dx[j]=-grad[j];
+            dx[n]=dx[n+1]=0.;
+            for (int t=0; t<m; ++t) a.add(t,dual(lower[t])-dual(upper[t]),dx);
+            for (int i=1; i<n; ++i) {
+                const auto& v=factor_band[i];
+                dx[i+1]-=v.one*dx[i];
+                dx[i+2]-=v.two*dx[i];
+                dx[0]-=v.border*dx[i];
+                dx[i]*=v.d;
+            }
+            dx[0]/=factor_band[0].d;
+            for (int i=n-1; i>0; --i) {
+                const auto& v=factor_band[i];
+                dx[i]-=v.one*dx[i+1]+v.two*dx[i+2]+v.border*dx[0];
+            }
+            ap=ad=1.;
+            auto step = [&](Side& b,double v) {
+                b.dz+=b.weight*v;
+                b.dh=-(b.distance+b.h+v)+reg*b.dz;
+                if (b.dz<0) ad=std::min(ad,-b.z/b.dz);
+                if (b.dh<0) ap=std::min(ap,-b.h/b.dh);
+                b.cross=b.dh*b.dz;
+            };
+            for (int t=0; t<m; ++t) {
+                double v=a.dot(t,dx);
+                step(upper[t],v);
+                step(lower[t],-v);
+            }
+        };
+        for (int it=0; it<40; ++it) {
+            ++s.interior; ++s.band_iterations;
+            p.symmetric_product(s.x,grad);
+            for (int j=0; j<n; ++j) grad[j]+=q[j];
+            double mu=0.;
+            auto init = [&](Side& b,double v) {
+                b.distance=v; b.cross=0.;
+                b.weight=b.z/(b.h+reg*b.z);
+                mu+=b.z*b.h;
+            };
+            for (int t=0; t<m; ++t) {
+                double v=a.dot(t,s.x);
+                init(upper[t],v-u[t]); init(lower[t],l[t]-v);
+                s.y[t]=upper[t].z-lower[t].z;
+                a.add(t,s.y[t],grad);
+            }
+            mu/=2*m;
+            if (!(mu>0.) || !std::isfinite(mu)) return false;
+            if (mu<.1*opt.abs_tol) {
+                // optimal() overwrites grad, so restore it on a miss.
+                if (optimal(q,l,u,s)) { s.status=Status::solved; return true; }
+                for (int j=0; j<n; ++j) grad[j]+=q[j]+aty[j];
+            }
+            if (!factorize()) return false;
+            double ap,ad,affine=0.;
+            direction(0.,ap,ad);
+            for (const auto* side : {&upper,&lower})
+                for (auto& b : *side) affine+=(b.z+ad*b.dz)*(b.h+ap*b.dh);
+            double ratio=std::clamp(affine/(2*m*mu),0.,1.);
+            direction(mu*ratio*ratio*ratio,ap,ad);
+            ap*=.9995; ad*=.9995;
+            for (int j=0; j<n; ++j) s.x[j]+=ap*dx[j];
+            for (auto* side : {&upper,&lower})
+                for (auto& b : *side) {
+                    b.z+=ad*b.dz;
+                    b.h+=ap*b.dh;
+                    if (!(b.z>0) || !(b.h>0)) return false;
+                }
+        }
+        return false;
+    }
+
     // Infeasible-start predictor/corrector for difficult small QPs. Reduce
     // inequality slacks before factorization, instead of materializing a
     // saddle system with one LDL row per bound. Factor once per pair of
@@ -2064,6 +2269,11 @@ private:
             s.y.assign(m,0.);
             for (int i = 0; i < m; ++i) active[i] = l[i] == u[i] ? 2 : 0;
         }
+        if (opt.max_newton && !eqcount && m>=2LL*n) {
+            if (band(q,l,u,s)) return s;
+            s.x.assign(n,0.);
+            s.y.assign(m,0.);
+        }
         h_ready = false;
         // Start equality-only solves without a proximal shift. Otherwise a
         // perfectly feasible but nearly dependent row can be underweighted.
@@ -2100,7 +2310,7 @@ private:
             factor.solve(s.x,s.y);
             if (optimal(q,l,u,s)) { s.status = Status::solved; return s; }
             for (int i = 0; i < m; ++i) if (active[i] != 2) {
-                if (diagonal && n >= 128 && eqcount > n/4) {
+                if (diagonal && n >= 128 && eqcount >= n/8) {
                     if (active[i]) {
                         if (active[i]*s.y[i] < -.1*opt.abs_tol) active[i] = 0;
                     } else {

@@ -505,7 +505,83 @@ static void multirow() {
     }
 }
 
+// Probe each narrow-system boundary. The zero-cost cases have an exact
+// free minimizer. A mixed-sign nonzero case also exercises border updates.
+static void narrow_intervals() {
+    enum Shape { plain, wide_p, wide_a, many, half, equality, tight };
+    auto run = [](int n,int m,Shape shape,bool expected,bool active=false) {
+        Csr p,a;
+        for (int i=0; i<n; ++i) {
+            if (i==n-1) {
+                p.col.push_back(0);
+                p.val.push_back(.125);
+            }
+            if (shape==wide_p && i==5) {
+                p.col.push_back(2);
+                p.val.push_back(.125);
+            }
+            if (i>1) {
+                p.col.push_back(i-2); p.val.push_back(-.25);
+            }
+            p.col.push_back(i); p.val.push_back(2.);
+            p.ptr.push_back(int(p.col.size()));
+        }
+        Vec l(m,-1.),u(m,1.),target(n),q(n);
+        if (active) for (int i=0; i<n; ++i) target[i]=.0625*(i%9-4);
+        p.symmetric_product(target,q);
+        for (double& v:q) v=-v;
+        for (int i=0; i<m; ++i) {
+            if (i<n) {
+                a.col.push_back(i); a.val.push_back(1.);
+            } else if (i==n && shape==many) {
+                a.col.insert(a.col.end(),{0,1,2,3});
+                a.val.insert(a.val.end(),{1.,.5,-.5,1.});
+            } else if (i==n && shape==wide_a) {
+                a.col.insert(a.col.end(),{1,4});
+                a.val.insert(a.val.end(),{1.,-.25});
+            } else if (i==n) {
+                a.col.insert(a.col.end(),{0,n-2,n-1});
+                a.val.insert(a.val.end(),{.5,.25,-1.});
+            } else {
+                int j=i%(n-2);
+                a.col.insert(a.col.end(),{j,j+1,j+2});
+                a.val.insert(a.val.end(),{1.,-.25,.5});
+            }
+            a.ptr.push_back(int(a.col.size()));
+            if (active && i%5==0) {
+                double b=a.dot(i,target);
+                if (i%2) {
+                    l[i]=b;
+                    a.add(i,.25,q);
+                } else {
+                    u[i]=b;
+                    a.add(i,-.5,q);
+                }
+            }
+        }
+        if (shape==half) l[1]=-inf;
+        if (shape==equality) l[1]=u[1]=0.;
+        Options o;
+        if (shape==tight) o.max_profile=4*size_t(n+2)-1;
+        auto s=Solver(p,a,o).solve(q,l,u);
+        std::string name="band "+std::to_string(n)+":"+std::to_string(m)
+                         +":"+std::to_string(shape);
+        require((s.band_iterations>0)==expected && s.band_iterations<=40,name);
+        require(s.status==Status::solved,name+" solve");
+        near(s.x,target);
+    };
+    run(47,94,plain,false);
+    run(48,95,plain,false);
+    run(48,96,plain,true,true);
+    run(48,192,plain,true);
+    run(48,193,plain,false);
+    for (Shape s:{wide_p,wide_a,many,half,equality,tight}) run(64,128,s,false);
+    run(65536,131072,plain,true);
+    run(65537,131074,plain,false);
+}
+
 int main() {
+    narrow_intervals();
     multirow();
     signed_certificate();
     constrained_graph();
