@@ -145,6 +145,12 @@ def worker(conn,kind,n,tag,args,make,extra,verify):
             result.append([a.shape[0],"|".join(sorted({r[1] for r in data})),
                            sum(int(r[0]) for r in data),len(data),
                            *(format(v,".7g") for v in [*us,*worst])])
+            if args.period:
+                # Sum native times in sequence order before taking medians.
+                times=[v[2]+v[3] for v in data]
+                stride=len(times)//args.repeats
+                series=[sum(times[j:j+stride]) for j in range(0,len(times),stride)]
+                result[-1].extend(format(t*1e6,".7g") for t in [median(series),max(times)])
         conn.send(result)
     except Exception as ex:
         conn.send(type(ex).__name__+":"+str(ex)[:140])
@@ -156,6 +162,7 @@ def main(presets=PRESETS,make=fixture,extra=None,verify=check,objective="objecti
     extra = extra or {}
     ap = argparse.ArgumentParser()
     ap.add_argument("--lib",required=True)
+    ap.add_argument("--period",action="store_true",help="include sequence totals and slowest call")
     ap.add_argument("--prior-lib",help="optional second xqp shared library; add prior to --solvers")
     ap.add_argument("--cases",nargs="+",choices=presets,default=list(presets))
     ap.add_argument("--solvers",nargs="+",default=["xqp","osqp_1","osqp_5","osqp_10","osqp_25","piqp","proxqp",*extra])
@@ -175,7 +182,8 @@ def main(presets=PRESETS,make=fixture,extra=None,verify=check,objective="objecti
     out = csv.writer(sys.stdout,lineterminator="\n")
     out.writerow(["case","n","solver","phase","m","status","passed","total",
                   "native_us","setup_us","solve_update_us","binding_us",
-                  "primal","dual","complementarity",objective])
+                  "primal","dual","complementarity",objective] +
+                 (["phase_sum_us","slowest_us"] if args.period else []))
     ctx = mp.get_context("fork")
     for kind in args.cases:
         for n in presets[kind]:
@@ -202,7 +210,7 @@ def main(presets=PRESETS,make=fixture,extra=None,verify=check,objective="objecti
                 phases = ("cold","warm") if args.updates else ("cold",)
                 for j,phase in enumerate(phases):
                     count = args.repeats*(args.updates if j else 1)
-                    row = ["",data,0,count]+[""]*8 if isinstance(data,str) else data[j]
+                    row = ["",data,0,count]+[""]*(10 if args.period else 8) if isinstance(data,str) else data[j]
                     out.writerow([kind,n,tag,phase,*row])
                 sys.stdout.flush()
 
