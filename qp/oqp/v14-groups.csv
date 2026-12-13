@@ -1,0 +1,9 @@
+phase,sequence,solver,group_status,group_wall_s,records,passes,total,median_total_us,median_setup_us,median_solve_update_us,median_binding_us,startup_pass,startup_setup_us,startup_solve_us,startup_total_us,stream_us
+cold,chain80,xqp,completed,1.010032,303,101,101,653.415,139.982,495.51300000000003,673.9660002494929,,,,,
+cold,chain80w,xqp,timeout,60.077425,0,0,101,,,,,,,,,
+cold,crane,xqp,completed,8.140607,2763,920,921,1269.155,10.392,1255.2205,1287.2904999312595,,,,,
+cold,diesel,xqp,completed,0.815798,1800,600,600,7.6865000000000006,2.926,4.734,16.707000213500578,,,,,
+update,chain80,xqp,completed,0.152223,303,100,100,45.683,0.0,45.683,60.35049955244176,1,139.247,538.607,659.001,8035.447
+update,chain80w,xqp,timeout,60.061544,0,0,100,,,,,0,,,,
+update,crane,xqp,completed,5.460618,2763,918,920,1184.9595,0.0,1184.9595,1203.3000002702465,1,13.138,1085.772,1109.302,
+update,diesel,xqp,completed,0.198284,1800,599,599,1.296,0.0,1.296,8.31199940876104,1,4.625,5.640000000000001,10.065,3774.312
