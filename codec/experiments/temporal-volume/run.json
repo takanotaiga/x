@@ -1,0 +1,24 @@
+{
+  "cpu": "Intel Xeon Platinum 8573C, core 3, one worker, nice 12, 768 MiB cap",
+  "compiler": "GCC 14.2.0",
+  "flags": "g++ -std=c++20 -O3 -march=native -ffp-contract=off -Wall -Wextra -Wpedantic -Werror",
+  "source_sha256": {
+    "check.py": "2f2628d4f0b67956050648e452cfff8c12b4528173f6fe839fd011e8e2503979",
+    "measure.py": "c13be1d6f6538ba93d22422c94b75ece1e8a91cbe8e82f4777ede094116bee63",
+    "stimulus.cpp": "951be8c4c85f7c6f650f880597f4b5ed4aa0ad1a65c5985a213b422d56ea34a5",
+    "t1.cpp": "09a62dee25517dceb10839f1894e571b7452b21644ae75f395a3cf8a8489cc2f",
+    "verify.py": "cdf16a3b8b5099e5ba9836adf2ea50af1ac81890115bce635b452e9a1eeb7592"
+  },
+  "baseline_source_sha256": "6c777a5a6f3b9c1c51b2b1c71cde59cb41df928fdaa3975b82c294ee71e4e0f4",
+  "local_header_sha256": "c9adb885194a6e01ea89edae27f2df3b5ae33be1e45707bfba8792403987f1b3",
+  "executable_sha256": {
+    "gal14": "83ba502c26a5cfcc5d6be5d15dcb2e2309cf4368823bbd01ca9f5312e7aff807",
+    "t1": "4da0a5b9e71d2f1741822e7a20522699a37215e9e9d99875f94cd0bd60be0cdf",
+    "stimulus": "2e3e3143a7d0e66c6eb9dda5661b5803d5ed5e6f133e0e61bcc027d7619644b2"
+  },
+  "verified_pre_score_manifest_sha256": "446b8073d66626a2c6c2a3841873d729b538771e6d6d3382280aa689465e34b7",
+  "protocol_sha256": "5f97703d01863179b31335cd4824c65c41432a25c886998bd8f5cde3ab8243b8",
+  "results_sha256": "e695a390c0a99691880f26d2f7807408fb92fbd29366e97a03245c8e42d1f2ea",
+  "observations_sha256": "1c76e44efff30ef104f3d838f76287149ebc691526251ff3674c175f364cb5c1",
+  "note": "FFmpeg 7.1.6; a first log parser expected no dB annotations and failed before producing scores. Only the SSIM summary parser was corrected; same verified manifest, coded outputs, scorer and decision criteria. No speed comparison."
+}

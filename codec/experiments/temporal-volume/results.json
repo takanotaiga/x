@@ -1,0 +1,93 @@
+{
+  "clips": {
+    "A": {
+      "selected_masks": [
+        3,
+        3,
+        3
+      ],
+      "required_saving_percent": 10,
+      "untouched": {
+        "psnr": {
+          "interval": [
+            34.675591255494844,
+            35.78260965388125
+          ],
+          "rate_change_percent": -1.1140307097791273,
+          "pass": false
+        },
+        "ssim": {
+          "interval": [
+            0.90768,
+            0.929089
+          ],
+          "rate_change_percent": -0.8815940269793882,
+          "pass": false
+        }
+      },
+      "reset": {
+        "psnr": {
+          "interval": [
+            34.675592200726236,
+            35.78252549793365
+          ],
+          "rate_change_percent": -1.7222948866069148,
+          "pass": false
+        },
+        "ssim": {
+          "interval": [
+            0.90768,
+            0.929089
+          ],
+          "rate_change_percent": -1.493834535808962,
+          "pass": false
+        }
+      }
+    },
+    "B": {
+      "selected_masks": [
+        0,
+        0,
+        0
+      ],
+      "required_saving_percent": 5,
+      "untouched": {
+        "psnr": {
+          "interval": [
+            34.4970472244116,
+            35.68743634351925
+          ],
+          "rate_change_percent": 2.1368474787210325,
+          "pass": false
+        },
+        "ssim": {
+          "interval": [
+            0.90906,
+            0.931204
+          ],
+          "rate_change_percent": 2.0224813979884284,
+          "pass": false
+        }
+      },
+      "reset": {
+        "psnr": {
+          "interval": [
+            34.4737285815215,
+            35.68743634351925
+          ],
+          "rate_change_percent": 0.0,
+          "pass": false
+        },
+        "ssim": {
+          "interval": [
+            0.90865,
+            0.931204
+          ],
+          "rate_change_percent": 0.0,
+          "pass": false
+        }
+      }
+    }
+  },
+  "gate_pass": false
+}

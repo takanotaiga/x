@@ -1,0 +1,577 @@
+{
+  "protocol": "5f97703d01863179b31335cd4824c65c41432a25c886998bd8f5cde3ab8243b8",
+  "manifest": "446b8073d66626a2c6c2a3841873d729b538771e6d6d3382280aa689465e34b7",
+  "ffmpeg": "ffmpeg version 7.1.6-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers",
+  "points": {
+    "A20": {
+      "anchor_packets": [
+        "5f591cf59978438036062270900a47670b1ae0c74c32f3a3b16814c37d0542bd",
+        "a389f7d9ddb6c6f9388cb48d934b330e9e5dc3eeda91c1f1e422127ae64e8a36",
+        "e5ee5f0527c0fa898c2164ab58311380b6c387ecbd749568da2e9658019ad86d"
+      ],
+      "anchor_reconstructions": [
+        "372c07926784c59d1490d31901041bd2dd413b32d55053d1a965737b2fa54ed8",
+        "5e6c57aa652a7fa8ed8ef7e316569b00da3adf6fbbccbdbb4137af707e7047ad",
+        "7540dd5ed42cdec8234e70816337ecadc72fa70bc0d0a2c6d299fd87b4b95963"
+      ],
+      "selected": 3,
+      "original": {
+        "bytes": 8284,
+        "stream": "d3ed44587717f0607b01467e8c11fc6ef9c23ab20abe8d9046157799af503e25",
+        "display": "89bd45e2f9a29c45c613bdd60b4e05e16d4445ede19f4c4883decb7e58565ff7",
+        "sse": 14243095,
+        "psnr": 35.78260965388125,
+        "ssim": 0.929111
+      },
+      "alternatives": [
+        {
+          "header_bytes": 28,
+          "anchor_bytes": 7958,
+          "window_bytes": [
+            111,
+            104
+          ],
+          "display_bytes": 117,
+          "packets": 18,
+          "mask": 0,
+          "bytes": 8318,
+          "stream": "a9d6c8a8bcfa18a45a8c5c5b819ce960add08f31a7e27468ce3e1c43c6a634a4",
+          "display": "0a8217ac3d0fac4afeb621fe5f019b2afbb82bf3f28998e0472d7e0befa6a12d",
+          "coding": "0a8217ac3d0fac4afeb621fe5f019b2afbb82bf3f28998e0472d7e0befa6a12d",
+          "sse": 14243371,
+          "psnr": 35.78252549793365,
+          "ssim": 0.929121
+        },
+        {
+          "header_bytes": 28,
+          "anchor_bytes": 7958,
+          "window_bytes": [
+            63,
+            104
+          ],
+          "display_bytes": 117,
+          "packets": 16,
+          "mask": 1,
+          "bytes": 8270,
+          "stream": "4ac90ad27df54184842069a6791f565ff4ae80cf605f180d4e1b20b7762a6fdb",
+          "display": "46035dca05d6443adaf19970bc45d8c9a9fff44482302d9955d26a8fdca2feb4",
+          "coding": "46035dca05d6443adaf19970bc45d8c9a9fff44482302d9955d26a8fdca2feb4",
+          "sse": 14232902,
+          "psnr": 35.78571877335693,
+          "ssim": 0.929108
+        },
+        {
+          "header_bytes": 28,
+          "anchor_bytes": 7958,
+          "window_bytes": [
+            111,
+            45
+          ],
+          "display_bytes": 117,
+          "packets": 16,
+          "mask": 2,
+          "bytes": 8259,
+          "stream": "e1a7bfc1bbec102210e2f7a364458adaefcf876eeb550ffb5b04c593494d55b1",
+          "display": "2576b39df6964b34856c83644966f205e25e7463c9045896daa2b89266ea4203",
+          "coding": "2576b39df6964b34856c83644966f205e25e7463c9045896daa2b89266ea4203",
+          "sse": 14227149,
+          "psnr": 35.78747456514271,
+          "ssim": 0.929102
+        },
+        {
+          "header_bytes": 28,
+          "anchor_bytes": 7958,
+          "window_bytes": [
+            63,
+            45
+          ],
+          "display_bytes": 117,
+          "packets": 14,
+          "mask": 3,
+          "bytes": 8211,
+          "stream": "2e37f2247a331445e208c9c73832b184b745995fcaa73da5284c97dcca429a59",
+          "display": "a0868d4a3ae5acfcec619d07fbd76bf3379863c0b3acdb22c129ad0c1684e615",
+          "coding": "a0868d4a3ae5acfcec619d07fbd76bf3379863c0b3acdb22c129ad0c1684e615",
+          "sse": 14216680,
+          "psnr": 35.79067148292501,
+          "ssim": 0.929089
+        }
+      ]
+    },
+    "A24": {
+      "anchor_packets": [
+        "be3766b4152214decd530b8d77eb6e95eb141dd3e0beeacf2f735770dd465240",
+        "b361f3e61e7e28c72d6eb5ee29b7c2e466a35f5523ffd43926c3acf130f61237",
+        "a84d8d55fc8a6b3d01627fcf3a107fbbd0ad73baffb357ebc2e2f646b82b1226"
+      ],
+      "anchor_reconstructions": [
+        "117cdab467ec20ba31fba3585b9db7dd996df18f3bb68d856fe6eb55f041734e",
+        "0eed5931ecbdd3f59bfe0b5c73855a8c92067519c4a92aca5ef2cc637137fdba",
+        "f3046d2f4f0c62b81f4c8124beef6180d00f769172d0596e8961ad34d21ed2dc"
+      ],
+      "selected": 3,
+      "original": {
+        "bytes": 6493,
+        "stream": "61934790c6e2966489ffce518209eb9facdaf73767a191a9a6ee5b5bbfefe73a",
+        "display": "904e0d641ea1866cf4a8174060a5e6f8c85eefddc05051829786a3d2c72784ca",
+        "sse": 16499240,
+        "psnr": 35.1440139650022,
+        "ssim": 0.917649
+      },
+      "alternatives": [
+        {
+          "header_bytes": 28,
+          "anchor_bytes": 6180,
+          "window_bytes": [
+            109,
+            103
+          ],
+          "display_bytes": 117,
+          "packets": 18,
+          "mask": 0,
+          "bytes": 6537,
+          "stream": "eb731f48f20c973bd01b13b2abfa75c854b224323d1fbb084fffcd9944894ca4",
+          "display": "bfc1defcee8673ace928437b508e5af87d1b8c912a869cd87d399a35750114d8",
+          "coding": "bfc1defcee8673ace928437b508e5af87d1b8c912a869cd87d399a35750114d8",
+          "sse": 16498598,
+          "psnr": 35.14418295610848,
+          "ssim": 0.917651
+        },
+        {
+          "header_bytes": 28,
+          "anchor_bytes": 6180,
+          "window_bytes": [
+            67,
+            103
+          ],
+          "display_bytes": 117,
+          "packets": 16,
+          "mask": 1,
+          "bytes": 6495,
+          "stream": "d78162081d5d2b8251ba9610a28ab49cc502a421339671ddcc68f1082684fe92",
+          "display": "39a7677bcacc8ae05680f6330edd613aa5a9cd0673547fb223aafe3a203e43fe",
+          "coding": "39a7677bcacc8ae05680f6330edd613aa5a9cd0673547fb223aafe3a203e43fe",
+          "sse": 16485470,
+          "psnr": 35.14764003014767,
+          "ssim": 0.917647
+        },
+        {
+          "header_bytes": 28,
+          "anchor_bytes": 6180,
+          "window_bytes": [
+            109,
+            44
+          ],
+          "display_bytes": 117,
+          "packets": 16,
+          "mask": 2,
+          "bytes": 6478,
+          "stream": "597905f3017dcdbbb032a655d99c747f44f722f17be546f217d0ca7650ca3c35",
+          "display": "ee6c3bb6710ed4c612aaac1bb8741bebe451c50690e629904f4329c873cdae4e",
+          "coding": "ee6c3bb6710ed4c612aaac1bb8741bebe451c50690e629904f4329c873cdae4e",
+          "sse": 16493048,
+          "psnr": 35.1456441347337,
+          "ssim": 0.917641
+        },
+        {
+          "header_bytes": 28,
+          "anchor_bytes": 6180,
+          "window_bytes": [
+            67,
+            44
+          ],
+          "display_bytes": 117,
+          "packets": 14,
+          "mask": 3,
+          "bytes": 6436,
+          "stream": "770f8ddd81693a6b359b8576eb9bea43eaebf4e633a5b5b2a404bbc4da9441d6",
+          "display": "3827535f688a0149ee9f2e4b8db1414d6d8c05da51959e664e5712b8df9c8aab",
+          "coding": "3827535f688a0149ee9f2e4b8db1414d6d8c05da51959e664e5712b8df9c8aab",
+          "sse": 16479920,
+          "psnr": 35.14910237256033,
+          "ssim": 0.917637
+        }
+      ]
+    },
+    "A28": {
+      "anchor_packets": [
+        "1d92483e0783f3f2e2b7533a1754aec5a77b37c300bd5e9d36339de2422a86f2",
+        "5bbe74c18b5d115293b8130b22e3105a2826d54a1443822600b4e0418af9d552",
+        "12f08f913116003823aa9f500c6177befe6ea4a339186863856488580c831e5a"
+      ],
+      "anchor_reconstructions": [
+        "b668a32ee8ff08276176d1b09a8058606267b61bf4c8eb42c9161f9543f0dc84",
+        "f6c14c8a58e1b4b601ddc6357d0b2b644a60d311b94f12a466f2ea8e3343666b",
+        "73fbf89f6646e6b62f233886eac8c840411a96924ffcc9649608f9629bdd6e6d"
+      ],
+      "selected": 3,
+      "original": {
+        "bytes": 5414,
+        "stream": "b9adf05905ea9d5e98c8170e553e6a5970d743d0385c5c9c47c135c2f014e5a7",
+        "display": "4cd1fdd035a6761c56079f85446a6004e91a09be5a1808aeb1ef8055b26645b0",
+        "sse": 18378337,
+        "psnr": 34.675591255494844,
+        "ssim": 0.90768
+      },
+      "alternatives": [
+        {
+          "header_bytes": 28,
+          "anchor_bytes": 5102,
+          "window_bytes": [
+            107,
+            102
+          ],
+          "display_bytes": 117,
+          "packets": 18,
+          "mask": 0,
+          "bytes": 5456,
+          "stream": "6535d5ac7a5cfaabd16b4b53ea814032f99024d040aaa6f5ab4ad87e1a308f30",
+          "display": "da95ae03573c47dd76b8cc5548bfdaf9cc59109898ced7efe04ed9cf81c58d01",
+          "coding": "da95ae03573c47dd76b8cc5548bfdaf9cc59109898ced7efe04ed9cf81c58d01",
+          "sse": 18378333,
+          "psnr": 34.675592200726236,
+          "ssim": 0.90768
+        },
+        {
+          "header_bytes": 28,
+          "anchor_bytes": 5102,
+          "window_bytes": [
+            59,
+            102
+          ],
+          "display_bytes": 117,
+          "packets": 16,
+          "mask": 1,
+          "bytes": 5408,
+          "stream": "fbe3e63ae1cc0752c9d958dca93f7f9e6994ec422b832d95e5e99a30288b8239",
+          "display": "3b9805a5e5da947ad84373ac2125a4862b061b31fb2e8b81ee9604d11217dd59",
+          "coding": "3b9805a5e5da947ad84373ac2125a4862b061b31fb2e8b81ee9604d11217dd59",
+          "sse": 18377303,
+          "psnr": 34.675835604658346,
+          "ssim": 0.90765
+        },
+        {
+          "header_bytes": 28,
+          "anchor_bytes": 5102,
+          "window_bytes": [
+            107,
+            47
+          ],
+          "display_bytes": 117,
+          "packets": 16,
+          "mask": 2,
+          "bytes": 5401,
+          "stream": "57d9d6effaa6c317a3a045ad75291207939d9f578d301f2290e70376fda41b19",
+          "display": "568558d5816e5aa51e5a59665d59f27e812259e0d66de0cbd5064b264a681902",
+          "coding": "568558d5816e5aa51e5a59665d59f27e812259e0d66de0cbd5064b264a681902",
+          "sse": 18380137,
+          "psnr": 34.67516592224077,
+          "ssim": 0.907637
+        },
+        {
+          "header_bytes": 28,
+          "anchor_bytes": 5102,
+          "window_bytes": [
+            59,
+            47
+          ],
+          "display_bytes": 117,
+          "packets": 14,
+          "mask": 3,
+          "bytes": 5353,
+          "stream": "4fc7bfe7d0763076cecc02246731ada59e9c4694a87fbecbbf24ce2dbf5c16dd",
+          "display": "86ec98b6563c40efd02865495adfdf2aa7feff89570611e88e149482dee7a25a",
+          "coding": "86ec98b6563c40efd02865495adfdf2aa7feff89570611e88e149482dee7a25a",
+          "sse": 18379107,
+          "psnr": 34.675409302282254,
+          "ssim": 0.907607
+        }
+      ]
+    },
+    "B20": {
+      "anchor_packets": [
+        "a355c6a4473bd51c5779e86175530723ef337ec69000330aa59a631f03e8ba5b",
+        "571845100e411c97bda1158d1232e1ba48dfb14d3e0f5d3644935685ac384d4a",
+        "a257be18609edfa8c1c3d5f643593a664da7253b88215b34c577dbd3cc55c0de"
+      ],
+      "anchor_reconstructions": [
+        "d0995866c810198f317c8c36da8fe1c9d9815d6890f56a83c2a6231ba3737102",
+        "dac5f9ca2ceba57e2329365a457b759b8f9229e1d898f18dccab7a60685d9c5e",
+        "ee341573dad68e1ffcc74290f11af88d5398a7c505da0af58981a2d796f56eda"
+      ],
+      "selected": 0,
+      "original": {
+        "bytes": 13426,
+        "stream": "6c7d66072b6f9db672089ca70b4810670d86b569ea85bbccdcbdeb1e437d0965",
+        "display": "a3f50b73a5794590b316ad5fbe92203bf6fc8598aa151dc9975936463dfa4883",
+        "sse": 14491009,
+        "psnr": 35.7076671020602,
+        "ssim": 0.9315
+      },
+      "alternatives": [
+        {
+          "header_bytes": 28,
+          "anchor_bytes": 11081,
+          "window_bytes": [
+            1344,
+            1059
+          ],
+          "display_bytes": 117,
+          "packets": 18,
+          "mask": 0,
+          "bytes": 13629,
+          "stream": "344352014d9e329eace291bd7026ac1c40c88486379d3c287d0ba7e00b4b7b00",
+          "display": "075a03adf6197e4a5d067978b6ab7caadcd1dcd999bedddb1c2ef742ad138698",
+          "coding": "075a03adf6197e4a5d067978b6ab7caadcd1dcd999bedddb1c2ef742ad138698",
+          "sse": 14558670,
+          "psnr": 35.68743634351925,
+          "ssim": 0.931204
+        },
+        {
+          "header_bytes": 28,
+          "anchor_bytes": 11081,
+          "window_bytes": [
+            3470,
+            1059
+          ],
+          "display_bytes": 473,
+          "packets": 16,
+          "mask": 1,
+          "bytes": 16111,
+          "stream": "086fe75ec8f79f83ef44e799fab8da05afa9642ba291c65aadfd76a25f69e2ee",
+          "display": "d522527e49db9ed2d061d4ebd0ce2eb04ce10f7a3794296825de82587e43bf61",
+          "coding": "5d955fa006285398dc5a27c6e121e24990a22854c7f8337d1906b17acc2b3533",
+          "sse": 14786586,
+          "psnr": 35.619974228703754,
+          "ssim": 0.930043
+        },
+        {
+          "header_bytes": 28,
+          "anchor_bytes": 11081,
+          "window_bytes": [
+            1344,
+            3488
+          ],
+          "display_bytes": 482,
+          "packets": 16,
+          "mask": 2,
+          "bytes": 16423,
+          "stream": "51439abec9a07ebdba1c0f1d128afd9c373b8b60e5c8763d8613724049ca14bd",
+          "display": "53f2440746796ea871b2b8f0256a995de2e2b78e8a3d3f38e51afdc0228ea84f",
+          "coding": "fe2c6eed5b3a9bc0a1132377a513b444ec70cab4d6c2d85cfedd953387e81ed2",
+          "sse": 14928331,
+          "psnr": 35.57854080436799,
+          "ssim": 0.929181
+        },
+        {
+          "header_bytes": 28,
+          "anchor_bytes": 11081,
+          "window_bytes": [
+            3470,
+            3488
+          ],
+          "display_bytes": 855,
+          "packets": 14,
+          "mask": 3,
+          "bytes": 18922,
+          "stream": "08b449f95c6e0ab44588da5cb95eb5d14e1dd6877977f6f82fb010d6002d2c17",
+          "display": "985bc829bd6e370e485d9e3486a3b52de828a70a15e3c6f52e343e74899b7bea",
+          "coding": "897c06b56cbcbdd919f839a572befed3b50d27ac33156736cf1e122fade7064a",
+          "sse": 15160195,
+          "psnr": 35.511605488845774,
+          "ssim": 0.927969
+        }
+      ]
+    },
+    "B24": {
+      "anchor_packets": [
+        "3c552ee3324ad527289e2516a20594a94ed9a2cb599f66329000a7b9e4bb760b",
+        "3da298c14a7b4748323fc6fc4d7f507408238d0d82b421d4b8449f091b0b0eb9",
+        "edea35cbecc89e1bdc435d4697345ae0b1e8ee41817b955fcc91b74b37bc93fb"
+      ],
+      "anchor_reconstructions": [
+        "51547c837cae717cc15599ce355f9a88f0fc456089dc930a6aeb02ac02a9cf3c",
+        "5431f15e9fe71845c73914be85a0c053d38eb3209757b4791f7e3a7391712c73",
+        "c779f2f5b5c99d5ad3a1ad22ca0b3303cd13df296c37d03b9bfaf135764b5a9e"
+      ],
+      "selected": 0,
+      "original": {
+        "bytes": 10748,
+        "stream": "dcd0ae812de2949fa419ce614bb1bbb40ad1928d980f08a9150bb3650999c59b",
+        "display": "a0646d93c051a6ce6998fbe3503571255a376e11ba7cc9d682c8e23d49e56006",
+        "sse": 17041932,
+        "psnr": 35.003465083162325,
+        "ssim": 0.919167
+      },
+      "alternatives": [
+        {
+          "header_bytes": 28,
+          "anchor_bytes": 8743,
+          "window_bytes": [
+            1136,
+            881
+          ],
+          "display_bytes": 117,
+          "packets": 18,
+          "mask": 0,
+          "bytes": 10905,
+          "stream": "0b77a2a1cc3ec5ec5218619496532c7dac5fc4b132efcf81e82a462da6e75baa",
+          "display": "86860b2a42ed3a13c46dc787f0a42c4cd7b999e20d40719860f6d57e846b4e05",
+          "coding": "86860b2a42ed3a13c46dc787f0a42c4cd7b999e20d40719860f6d57e846b4e05",
+          "sse": 17117636,
+          "psnr": 34.98421549353958,
+          "ssim": 0.918883
+        },
+        {
+          "header_bytes": 28,
+          "anchor_bytes": 8743,
+          "window_bytes": [
+            2885,
+            881
+          ],
+          "display_bytes": 398,
+          "packets": 16,
+          "mask": 1,
+          "bytes": 12935,
+          "stream": "eb25161ac2f22f368767eecd55ebbf6a46359b7bc3bf11a50f3a21aebbd6453e",
+          "display": "0331067a2411bc11aba3efca7b480cc936f091042133fece46b286103fb4fa54",
+          "coding": "d9715c945a045454266e58c2a03395846468b008d3213da23779e1bcccec9bea",
+          "sse": 17494320,
+          "psnr": 34.88968270161167,
+          "ssim": 0.917157
+        },
+        {
+          "header_bytes": 28,
+          "anchor_bytes": 8743,
+          "window_bytes": [
+            1136,
+            2867
+          ],
+          "display_bytes": 484,
+          "packets": 16,
+          "mask": 2,
+          "bytes": 13258,
+          "stream": "26832f96f23b3644a8ea56f7dcd53bf12d0848d16f4f0d55c4d0476490755e5e",
+          "display": "e9ce7bcc865bd793731ac8f7f992f05ccf4317ac918c93248ade9e0c33723fe2",
+          "coding": "e96127463bbeb5c944490afeb03830263c3d5779f256018bc99fe1eb360e744b",
+          "sse": 17568377,
+          "psnr": 34.871336939861976,
+          "ssim": 0.916589
+        },
+        {
+          "header_bytes": 28,
+          "anchor_bytes": 8743,
+          "window_bytes": [
+            2885,
+            2867
+          ],
+          "display_bytes": 699,
+          "packets": 14,
+          "mask": 3,
+          "bytes": 15222,
+          "stream": "a26940fee8207c449c9cb031f719be69fa5e1f6a77e7b12754a72325d09a1c0e",
+          "display": "3bbcc9193689a80c0387bc5e26ac1145eb97fae4bb98f3030a66fbfb151c5cba",
+          "coding": "18c3f7c7235e5c7eefe591de572b5236ff693761e030fc9f53cbfe5ef11a5dc6",
+          "sse": 17999460,
+          "psnr": 34.76605860312959,
+          "ssim": 0.914595
+        }
+      ]
+    },
+    "B28": {
+      "anchor_packets": [
+        "4d55a0bbc89602b7b294384f2c9332835ce040a9e4cacb18be42e3024b3e7a74",
+        "ac6a0f19e3579fe7a2e4eac3f79fa1c222f448d00ff8e86cec240de375d21d80",
+        "090c59edc3012b0b5adc6f8451a87ece10c08eb240077d31e0fa74feb3cb1b4b"
+      ],
+      "anchor_reconstructions": [
+        "f6111388e8055488c36a3509cdb8c4c8d94ccac0a66a6be25f997a110676bcd5",
+        "e94279a7b9182240fa104c5a14a92dd7585f73ad4ada53587efec597fc72cdf5",
+        "7d0f80207898419a35987b5cb1bb0bae7ff10fd27ffcc91e45a5a247b6f6e21a"
+      ],
+      "selected": 0,
+      "original": {
+        "bytes": 9111,
+        "stream": "0a6af5621ccb71c3a6e3f5e2bc0b86ff4a7e917b1986d3a2c7dd73944a97aab5",
+        "display": "0f9d9eac608e885f2b9ab8e08574364c159889044776b6f1f12579d732c4f774",
+        "sse": 19149640,
+        "psnr": 34.4970472244116,
+        "ssim": 0.90906
+      },
+      "alternatives": [
+        {
+          "header_bytes": 28,
+          "anchor_bytes": 7331,
+          "window_bytes": [
+            1001,
+            766
+          ],
+          "display_bytes": 117,
+          "packets": 18,
+          "mask": 0,
+          "bytes": 9243,
+          "stream": "ff207e0444eb414e0791af1114e2b1a3b7dd7b4ae2349b42a85d1a8dd8d58a63",
+          "display": "bb06992cb6d546a30ba08126f8f6ea91f696f58a0dfe1a2539aa8dbb6bbaba98",
+          "coding": "bb06992cb6d546a30ba08126f8f6ea91f696f58a0dfe1a2539aa8dbb6bbaba98",
+          "sse": 19252737,
+          "psnr": 34.4737285815215,
+          "ssim": 0.90865
+        },
+        {
+          "header_bytes": 28,
+          "anchor_bytes": 7331,
+          "window_bytes": [
+            2412,
+            766
+          ],
+          "display_bytes": 353,
+          "packets": 16,
+          "mask": 1,
+          "bytes": 10890,
+          "stream": "8505a657ea01f1b424d7ca606c70b62e4d9aa89aa0137351519c69c8b10267b3",
+          "display": "2cda994699d3fcd13ea5d2f64963d15adb6b75a742d90ad0e048179dc21e8991",
+          "coding": "b251a97f3d8e5cdaf92daad55aab7753ef2bb962110cdfeed580c63772e074a6",
+          "sse": 19751256,
+          "psnr": 34.36270618371978,
+          "ssim": 0.906477
+        },
+        {
+          "header_bytes": 28,
+          "anchor_bytes": 7331,
+          "window_bytes": [
+            1001,
+            2363
+          ],
+          "display_bytes": 305,
+          "packets": 16,
+          "mask": 2,
+          "bytes": 11028,
+          "stream": "2eda65ba979248653ecf219f8e85e3185821c1d3b2917d9e684e926dacbe0d31",
+          "display": "ad09f18ca5b4964904f77148f38ff1038bb8002c6b209c33ad2e4174316326e5",
+          "coding": "1d7fa456c65c9eb9294322581fa8ce5e3b4d3f09de2de7687320d993d802bbdd",
+          "sse": 19933798,
+          "psnr": 34.32275283380975,
+          "ssim": 0.905267
+        },
+        {
+          "header_bytes": 28,
+          "anchor_bytes": 7331,
+          "window_bytes": [
+            2412,
+            2363
+          ],
+          "display_bytes": 487,
+          "packets": 14,
+          "mask": 3,
+          "bytes": 12621,
+          "stream": "c3d105682e17bfef28201c731eea6d717374982232cf6851b6d9d5ede26e7906",
+          "display": "3401361f0f476ad97535fa531713af42aee197a8149cdbff759c24063618921b",
+          "coding": "f263774423a54798a01ae6a2588115644b390464bff910126ce82d2bb58e9bef",
+          "sse": 20486068,
+          "psnr": 34.20406726436673,
+          "ssim": 0.902868
+        }
+      ]
+    }
+  }
+}
