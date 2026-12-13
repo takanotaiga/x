@@ -71,6 +71,8 @@ four normalized errors ≤ 1e−6 in original coordinates. These are:
    wrong-sign multipliers.
 4. Absolute objective deviation from the known minimum divided by 1 + |f*|.
 
+[Complete compressed trial records](evidence/synthetic-v4-trials.jsonl.gz)
+can regenerate the CSV with `gzip -dc ... | python3 summarize.py`.
 [All timing and accuracy rows](timings.csv) report each median in microseconds
 and each worst error across the 5 cold or 25 warm solves. The native column
 is the median of **sums**, not the sum of medians. Ratios below are reference
