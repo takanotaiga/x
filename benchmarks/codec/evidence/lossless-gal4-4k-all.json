@@ -1,0 +1,69 @@
+{
+  "config": {
+    "source": {
+      "source_sha256": "2f2dadc34dd92d66dfad60d207edbb9f2924fa2002c5cd400fa7e644d9bcb2fd",
+      "stream": {
+        "codec_name": "h264",
+        "width": 3840,
+        "height": 2160,
+        "pix_fmt": "yuv420p",
+        "color_range": "tv",
+        "color_space": "bt709",
+        "r_frame_rate": "30/1",
+        "avg_frame_rate": "30/1",
+        "time_base": "1/90000",
+        "nb_frames": "104"
+      },
+      "width": 3840,
+      "height": 2160,
+      "frames": 104,
+      "fps": "30/1",
+      "filter": "format=yuv420p",
+      "native_full_clip": true,
+      "first_timestamp": 0,
+      "pts_step": 3000,
+      "ffmpeg": "ffmpeg version 7.1.6-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers",
+      "raw_sha256": "467d93f5dee7835995e4cb187fa08aa4eef907665f3f4aad1f5aa94cdcd4d4d1"
+    },
+    "profile": "slow",
+    "presets": [
+      "slow",
+      3
+    ],
+    "vmaf_model": null,
+    "vmaf_sha256": null,
+    "lossless": true
+  },
+  "note": "Complete 104-frame native 4K clip. Independent verification of exact decoded samples with cmp, 1,293,926,400 bytes. AV1 full exact output still pending at this checkpoint. Timings are from the shared host, not latency requirements.",
+  "points": [
+    {
+      "encoder": "hevc",
+      "q": 0,
+      "bytes": 315012610,
+      "encoded_sha256": "808add946482d5c9277978d20ed10b938a5ed73790cb4aa86eddd3f561c51f43",
+      "decoded_sha256": "467d93f5dee7835995e4cb187fa08aa4eef907665f3f4aad1f5aa94cdcd4d4d1",
+      "encode_s": 768.745567,
+      "decode_s": 63.502295,
+      "lossless": true
+    },
+    {
+      "encoder": "x",
+      "profile": "GAL4 adaptive default (not encode-best)",
+      "q": 0,
+      "bytes": 171705558,
+      "encoded_sha256": "175e2d4699643d5a99fa6db38df99e26c17b7a6c92c2636595458237ca7d2fdc",
+      "decoded_sha256": "467d93f5dee7835995e4cb187fa08aa4eef907665f3f4aad1f5aa94cdcd4d4d1",
+      "encode_s": 410.201,
+      "decode_s": 126.228,
+      "lossless": true
+    }
+  ],
+  "comparison": {
+    "status": "partial reference coverage",
+    "missing": [
+      "aom"
+    ],
+    "x_rate_delta_vs_hevc_pct": -45.49248107877333
+  },
+  "candidate_source_commit": "42d3b4ef8521680fb5f5ccc460e4b2a31c002589"
+}
