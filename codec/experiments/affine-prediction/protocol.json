@@ -1,0 +1,28 @@
+{
+  "name": "GAF1 optional local-affine P prediction vs ordinary GAL14, no A1 repricing, CQA or GAB8",
+  "original_sha256": "6c777a5a6f3b9c1c51b2b1c71cde59cb41df928fdaa3975b82c294ee71e4e0f4",
+  "original_commit": "a831568528d468ca7ddc7b3b06fdf4c38bfbe7a9",
+  "original_binary_sha256": "83ba502c26a5cfcc5d6be5d15dcb2e2309cf4368823bbd01ca9f5312e7aff807",
+  "prior_sha256": "22f7c2d485b4f1b0df5d2b75445fad408d2ca09d7f6b4954b6ac05ca41ce5912",
+  "prior_data_sha256": "c859545cdce0e785c8d3d595f1709f6a973174e766a2c0443f80a21dda01f943",
+  "data": "Same SHA-256-identified raw I420 inputs and pre-wrapper GAL14 Q20/24/28 from ../chroma-sensitivity and ../chroma. Both used previously; no blind claim, no tuning, all assigned points reported.",
+  "order": [
+    "strip",
+    "BlueSky"
+  ],
+  "quantizers": [
+    20,
+    24,
+    28
+  ],
+  "scope": "Development: first 33, 3840x304 crop [928,1232) at 30 fps. Validation: BlueSky first 24, 1920x1080 at 25 fps. CPU3 nice12, one worker, 768 MiB address cap per codec and >6 GiB available before launch.",
+  "syntax": "16 bytes as ordinary header except ASCII GAF + one numeric stage 11,12 or 14, CRC32 over first 12 bytes. No version 13. Even width and height in [32,4096], area <=3000000, frames 1..64, decoded bytes <=80000000, Q=1..255. Exact file end. All original picture and display filter framing/CRCs, plus field before every P picture packet. No field before first I or B. Header + original packets + all field packets charged.",
+  "field": "8 byte packet header (LE uint32 payload length, IEEE CRC32 of payload), followed by byte 0 translation-only (exact 1-byte payload) or byte 1 plus row-major grid, (ceil(w/256)+1)*(ceil(h/256)+1) entries, each two signed little-endian int16 displacements in 1/8 luma samples, absolute component <=16384. Reject any other size, tag, geometry, out-of-range offset, CRC, truncation or trailing bytes. Total charge per P: off 9; on strip 201, on BlueSky 225 bytes.",
+  "mesh": "Vertices every 256 luma samples from (0,0), extend past right/bottom. Coordinates in half-luma units, luma (2x,2y), chroma (4x+1,4y+1). Cell span 512. For local residues (u,v), if u>=v, weights 512-u,u-v,v on TL,TR,BR; else 512-v,v-u,u on TL,BL,BR. For each displacement component divide signed weighted sum by 512, nearest with ties away from zero. Sample backward at x+dx/8,y+dy/8 for luma and x+dx/16,y+dy/16 for chroma. Euclidean floor integer coordinates, 16 phases per lane (even phases for luma). Same signed 6-tap 1/128 table as frozen GAL14 exact::fine_sample, each neighbor clamp to visible plane boundary, no intermediate rounding, final clamp(floor((sum+8192)/16384),0,255), extend luma/chroma padding by edge replication. Identity field returns the exact original reference, no filter. OFF bypasses all resampling.",
+  "fit": "At fixed 32px luma seed locations refine 16x16 central patches with existing search then 6-tap SAD stepping 1/4 and 1/8 luma px. For each mesh vertex, local robust affine regression on nearby observations with displacement clipped to signalled range. Fit weights and samples never needed at decode. Freeze exact source+executable before first natural measurement.",
+  "causality": "Only P tests original reference versus prewarped previous reference. Previous is the canonical decoded, in-loop-restored anchor, never source or final delayed display. P residual search and quantization unchanged. B pictures use the two actual accepted reconstructed anchors as usual. Refinement, packed coding, unpacking and decoding copy or consume fields deterministically. Nonzero grid may involve double interpolation. Candidate never emitted as a standard GAL file.",
+  "decision": "Use identical incoming GAL11 and GAL14 contexts for both complete P trials. Reparse the actual GAL11 picture through the canonical packed model. In valid I420 pixels, minimize 6400*SSE + 21*(11*Q)^2*(framed GAL14 picture bytes + framed field bytes). Translation if tied. No future-lookahead assertion. Compare measured WHOLE GAF14 files including later B changes and display filters.",
+  "checks": "Before any real clip: standard GAL bit-identical regression, generated identity/signed nonzero geometry tests, deterministic repeats, flat/edges, B intervals and partial sizes, length/tag/CRC/offset/limit/truncation/alias failures. Real clips: per P both costs, selected bytes, SSE, complete packet breakdown and B spillover; exact GAF12 via unpack, bit-identical standalone GAF14 and GAF12 displays, original and GAF14 P and total metrics. No originals, sidecar weights or reference data required at decode.",
+  "evaluation": "For each clip separately, use FFmpeg PSNR average and SSIM All, VMAF v0.6.1, no extrapolation. Integrate piecewise-linear log(total file bytes) on the intersection of measured ranges; report exponentiated mean difference vs bare GAL14. Also report strip x265 slow CRF26/28/30 on three-way PSNR and SSIM common ranges. No BlueSky external curve. Nonmonotone or unsupported interval fails.",
+  "gate": "Require >=3% whole-file cost reduction at matched PSNR AND SSIM on BOTH clips, and no >1% matched VMAF cost regression on either. Stop on failure. No native104 or default change even on pass without review."
+}

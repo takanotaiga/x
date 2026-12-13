@@ -1,0 +1,349 @@
+--- gal14.cpp
++++ gaf.cpp
+@@ -11,6 +11,8 @@
+ #include <filesystem>
+ #include <fstream>
+ #include <streambuf>
++#include <sstream>
++#include <optional>
+ #include <iostream>
+ #include <limits>
+ #include <stdexcept>
+@@ -1975,8 +1977,6 @@
+ // Six-tap Lanczos-3 phases rounded to signed 1/128 coefficients with
+ // the DC sum repaired at the central tap. Evaluate only the selected
+ // block and retain full precision between the passes.
+-template<int N> void fine_sample(Block& b, const Plane& ref, int x, int y, Vec v) {
+-    static_assert(N==8 || N==16);
+     static constexpr int taps[16][6] = {
+         {0, 0, 128, 0, 0, 0},
+         {1, -6, 128, 7, -2, 0},
+@@ -1995,6 +1995,8 @@
+         {0, -4, 15, 125, -11, 3},
+         {0, -2, 7, 128, -6, 1},
+     };
++template<int N> void fine_sample(Block& b, const Plane& ref, int x, int y, Vec v) {
++    static_assert(N==8 || N==16);
+     constexpr int shift=N==16?3:4;
+     auto h=taps[(v.x*(N/8))&15], k=taps[(v.y*(N/8))&15];
+     const int ox=x+(v.x>>shift), oy=y+(v.y>>shift);
+@@ -2864,12 +2866,211 @@
+     }
+ };
+ 
++
++// Experimental GAF1: optional causal affine field before each P packet.
++// All state is inside this file. No original pictures at decode time.
++namespace field {
++constexpr int extent=256, bound=16384;
++struct Grid {
++    int cols, rows;
++    std::vector<Vec> knots;
++    Grid(int w,int h):cols((w+extent-1)/extent+1),rows((h+extent-1)/extent+1) {}
++    size_t full() const {return size_t(cols)*rows;}
++    bool zero() const {
++        return std::all_of(knots.begin(),knots.end(),[](Vec v){return v==Vec{};});
++    }
++    size_t bytes() const {return 9+4*knots.size();}
++    void write(std::ostream& out) const {
++        require(knots.empty() || knots.size()==full(),"field size");
++        Bytes data{Byte(!knots.empty())};
++        for(Vec v:knots) for(int a:{v.x,v.y}) {
++            require(a>=-bound && a<=bound,"field component");
++            data.push_back(Byte(a)); data.push_back(Byte(a>>8));
++        }
++        put32(out,U32(data.size()));
++        put32(out,checksum(data.data(),data.size()));
++        write_bytes(out,data.data(),data.size());
++    }
++    void read(std::istream& in) {
++        U32 n=get32(in),crc=get32(in);
++        require(n==1 || n==1+4*full(),"field length");
++        Bytes data(n);
++        read_bytes(in,data.data(),n);
++        require(checksum(data.data(),n)==crc,"field CRC");
++        require(data[0]==int(n!=1),"field flag");
++        knots.clear();
++        if(n==1) return;
++        size_t offset=1;
++        auto component=[&] {
++            int a=int(data[offset])+256*int(data[offset+1]);
++            offset+=2;
++            if(a>=32768) a-=65536;
++            require(a>=-bound && a<=bound,"field component");
++            return a;
++        };
++        for(size_t k=0;k<full();++k) knots.push_back({component(),component()});
++    }
++    Vec get(int x,int y) const {
++        int i=(y/512)*cols+x/512,u=x%512,v=y%512;
++        auto a=knots[i],b=knots[i+(u>=v?1:cols)],c=knots[i+1+cols];
++        auto combine=[&](int p,int q,int r) {
++            int t=(512-max(u,v))*p+std::abs(u-v)*q+min(u,v)*r;
++            return t<0?-((-t+256)/512):(t+256)/512;
++        };
++        return {combine(a.x,b.x,c.x),combine(a.y,b.y,c.y)};
++    }
++    void warp(Picture& dst,const Picture& ref) const {
++        require(knots.size()==full(),"missing affine grid");
++        for(int p=0;p<3;++p) {
++            auto& out=dst.p[p];
++            const auto& src=ref.p[p];
++            const int shift=p?4:3, factor=p?1:2;
++            for(int y=0;y<src.h;++y) {
++                auto* row=out.row(y);
++                for(int x=0;x<src.w;++x) {
++                    auto d=p?get(4*x+1,4*y+1):get(2*x,2*y);
++                    int ox=x+(d.x>>shift),oy=y+(d.y>>shift);
++                    const auto& h=exact::taps[(factor*d.x)&15];
++                    const auto& k=exact::taps[(factor*d.y)&15];
++                    int sum=8192;
++                    for(int j=0;j<6;++j) if(k[j]) {
++                        int value=0;
++                        for(int i=0;i<6;++i) value+=h[i]*src.sample(ox+i-2,oy+j-2);
++                        sum+=k[j]*value;
++                    }
++                    row[x]=Byte(clamp(sum>>14,0,255));
++                }
++                std::fill(row+out.w,row+out.stride,row[out.w-1]);
++            }
++            for(int y=out.h;y<((out.h+15)&~15);++y)
++                std::memcpy(out.row(y),out.row(out.h-1),out.stride);
++        }
++    }
++};
++
++// Estimate node offsets only on the encoder. Regress near each vertex
++// from the nearest small-block correspondences. Reweight large residuals
++// rather than letting a single occluded patch steer a group of triangles.
++struct Match { int x,y; Vec offset; double reliability; };
++Vec fit(int x,int y,const std::vector<Match>& samples,Vec global) {
++    double pars[3][2]={{double(global.x),double(global.y)},{},{}};
++    for(int pass=0;pass<4;++pass) {
++        double m[3][5]{};
++        m[0][0]=.001;
++        m[1][1]=m[2][2]=.05;
++        m[0][3]=global.x*.001; m[0][4]=global.y*.001;
++        for(auto& s:samples) {
++            const double a[3]={1.,(s.x-x)/320.,(s.y-y)/320.};
++            double r=1-a[1]*a[1]-a[2]*a[2];
++            if(r<=0) continue;
++            double e=0;
++            for(int i=0;i<2;++i) {
++                double d=i?s.offset.y:s.offset.x;
++                for(int j=0;j<3;++j) d-=a[j]*pars[j][i];
++                e+=d*d;
++            }
++            double w=s.reliability*r*r/(1+e/(pass?36.:4096.));
++            for(int i=0;i<3;++i) {
++                for(int j=0;j<3;++j) m[i][j]+=w*a[i]*a[j];
++                m[i][3]+=w*a[i]*s.offset.x;m[i][4]+=w*a[i]*s.offset.y;
++            }
++        }
++        for(int i=0;i<3;++i) {
++            const double inv=1./m[i][i];
++            for(int j=i;j<5;++j) m[i][j]*=inv;
++            for(int h=0;h<3;++h) if(h!=i) {
++                double v=m[h][i];
++                for(int j=i;j<5;++j) m[h][j]-=v*m[i][j];
++            }
++        }
++        for(int i=0;i<3;++i) for(int j=0;j<2;++j) pars[i][j]=m[i][j+3];
++    }
++    auto term=[](double v) {return int(std::round(clamp(v,-double(bound),double(bound))));};
++    return {term(pars[0][0]),term(pars[0][1])};
++}
++Grid train(const Plane& src,const Plane& ref) {
++    Grid g(src.w,src.h);
++    auto shift=global_motion(src,ref);
++    Vec base{clamp(shift[0],-4096,4096),clamp(shift[1],-4096,4096)};
++    Seeds seeds;
++    seeds.fit(src,ref,base);
++    std::vector<Match> pairs;
++    for(int j=0;j<src.h;j+=32) for(int i=0;i<src.w;i+=32) {
++        int x=min(i+8,src.w-16),y=min(j+8,src.h-16);
++        auto v=search(src,ref,x,y,seeds.get(i,j),base,2).mv;
++        Vec best{4*v.x,4*v.y};
++        int error=1<<30;
++        auto test=[&](Vec d) {
++            if(std::abs(d.x)>bound || std::abs(d.y)>bound) return;
++            Block temp;
++            exact::fine_sample<16>(temp,ref,x,y,d);
++            int e=sad16(src.row(y)+x,src.stride,temp.data(),16);
++            if(e<error) {error=e;best=d;}
++        };
++        test(best);
++        for(int s:{2,1}) {
++            auto center=best;
++            for(int y1=-s;y1<=s;y1+=s) for(int x1=-s;x1<=s;x1+=s)
++                if(x1 || y1) test({center.x+x1,center.y+y1});
++        }
++        pairs.push_back({x+8,y+8,best,1024./(1024.+error)});
++    }
++    for(int j=0;j<g.rows;++j) for(int i=0;i<g.cols;++i)
++        g.knots.push_back(fit(i*extent,j*extent,pairs,{4*base.x,4*base.y}));
++    return g;
++}
++U64 squared(const Picture& a,const Picture& b) {
++    U64 sum=0;
++    for(int p=0;p<3;++p) for(int y=0;y<a.p[p].h;++y)
++        for(int x=0;x<a.p[p].w;++x) {
++            int d=a.p[p].row(y)[x]-b.p[p].row(y)[x];
++            sum+=d*d;
++        }
++    return sum;
++}
++
++// Keep all prior committed entropy history, including earlier B packets.
++// Two alternatives for one P picture always start from identical state.
++struct Attempt {
++    Picture decoded;
++    Models model;
++    std::unique_ptr<EntropyPass> replay;
++    std::string packet;
++    U64 sse,bytes,objective;
++    Attempt(const Picture& src,const Picture* a,const Picture* b,int da,int db,int step,int scale,
++            const Models& initial,const EntropyPass& prior,U64 side)
++        :decoded(src.p[0].w,src.p[0].h),model(initial),replay(std::make_unique<EntropyPass>(prior)) {
++        Picture rec(src.p[0].w,src.p[0].h);
++        Writer writer(model);
++        picture_code(writer,rec,&src,a,b,da,db,step,11);
++        std::ostringstream out;
++        writer.finish(out);
++        packet=out.str();
++        Models before=initial;
++        std::istringstream in(packet);
++        Reader reader(before,in,size_t(src.p[0].w)*src.p[0].h*12+32768);
++        std::ostringstream coded;
++        replay->picture(reader,decoded,a,b,da,db,step,scale,false,&coded);
++        require(squared(rec,decoded)==0,"picture differs from canonical coded reconstruction");
++        sse=squared(decoded,src);bytes=coded.str().size()+side;
++        objective=6400*sse+21*U64(step)*step*bytes;
++    }
++};
++} // namespace field
++
++
+ struct Format {
+     int w, h, frames, q;
+     int version = 2; // The encoder selects a profile before writing. v5: motion priors and angular intra.
++    bool use_field=false;
+     void check() const {
+         require(w>0 && h>0 && !(w&1) && !(h&1) && w<=8192 && h<=8192 && U64(w)*h<=36000000,
+                 "dimensions must be even, at most 8192 per side and 36 MP");
++        if(use_field) {
++            require(version==11 || version==12 || version==14,"unknown GAF stage");
++            require(w>=32 && h>=32 && w<=4096 && h<=4096 && U64(w)*h<=3000000 &&
++                    frames>0 && frames<=64 && frame_bytes()*frames<=80000000,"GAF research limits");
++        }
+         require(frames>0 && frames<=1000000, "bad frame count");
+         require(q>=0 && q<=255, "quantizer must be in [0,255]");
+         if (version==9 || (version>=11 && version<=14)) require(q>0,"partition search requires Q in [1,255]");
+@@ -2879,7 +3080,7 @@
+     bool transform() const { return q && (version<6 || version==9 || (version>=11 && version<=14)); }
+     U64 frame_bytes() const { return U64(w)*h*3/2; }
+     void write(std::ostream& out) const {
+-        const Byte b[] = {'G','A','L',Byte(version),Byte(w),Byte(w>>8),Byte(h),Byte(h>>8),
++        const Byte b[] = {'G','A',Byte(use_field?'F':'L'),Byte(version),Byte(w),Byte(w>>8),Byte(h),Byte(h>>8),
+                           Byte(frames),Byte(frames>>8),Byte(frames>>16),Byte(q)};
+         write_bytes(out,b,sizeof(b));
+         put32(out,checksum(b,sizeof(b)));
+@@ -2888,8 +3089,8 @@
+         Byte b[12];
+         read_bytes(in,b,sizeof(b));
+         require(get32(in) == checksum(b,sizeof(b)), "header CRC mismatch");
+-        require(b[0]=='G' && b[1]=='A' && b[2]=='L' && (b[3]>=1 && b[3]<=14), "unsupported bitstream");
+-        Format f{b[4]+256*b[5],b[6]+256*b[7],b[8]+256*b[9]+65536*b[10],b[11],b[3]};
++        require(b[0]=='G' && b[1]=='A' && (b[2]=='L' || b[2]=='F') && (b[3]>=1 && b[3]<=14), "unsupported bitstream");
++        Format f{b[4]+256*b[5],b[6]+256*b[7],b[8]+256*b[9]+65536*b[10],b[11],b[3],b[2]=='F'};
+         f.check();
+         return f;
+     }
+@@ -2934,6 +3135,31 @@
+             in.seekg(std::streamoff(f.frame_bytes()*t));
+             Picture src(f.w,f.h);
+             src.read(in);
++            if(f.use_field) {
++                bool anchor=prev && !next;
++                field::Grid selected(f.w,f.h);
++                auto best=std::make_unique<field::Attempt>(src,prev,next,da,db,step,scale,
++                                                          contexts,*entropy,anchor?9:0);
++                if(anchor) {
++                    auto grid=field::train(src.p[0],prev->p[0]);
++                    Picture warped(f.w,f.h);
++                    const Picture* ref=prev;
++                    if(!grid.zero()) {grid.warp(warped,*prev);ref=&warped;}
++                    auto trial=std::make_unique<field::Attempt>(src,ref,next,da,db,step,scale,
++                                                               contexts,*entropy,grid.bytes());
++                    bool choose=trial->objective<best->objective;
++                    std::cerr<<"field "<<t<<' '<<best->bytes<<' '<<best->sse<<' '
++                             <<trial->bytes<<' '<<trial->sse<<' '<<int(choose)<<' '
++                             <<(choose?grid.bytes():9)<<'\n';
++                    if(choose) {best=std::move(trial);selected=std::move(grid);}
++                    selected.write(out);
++                }
++                out.write(best->packet.data(),std::streamsize(best->packet.size()));
++                require(bool(out),"GAF write failed");
++                contexts=std::move(best->model);
++                entropy=std::move(best->replay);
++                return std::move(best->decoded);
++            }
+             Writer coder(contexts);
+             interval(coder,da,end);
+             if (f.transform()) picture_code(coder,cur,&src,prev,next,da,db,step,f.version);
+@@ -2941,6 +3167,17 @@
+                                 f.version==10?&memory:nullptr,gradients);
+             coder.finish(out);
+         } else {
++            std::optional<Picture> warped;
++            if(f.use_field && prev && !next) {
++                field::Grid grid(f.w,f.h);
++                grid.read(in);
++                if(transcode || training) grid.write(out);
++                if(!grid.zero()) {
++                    warped.emplace(f.w,f.h);
++                    grid.warp(*warped,*prev);
++                    prev=&*warped;
++                }
++            }
+             Reader coder(contexts,in,f.frame_bytes()*8+32768);
+             if(entropy) {
+                 entropy->picture(coder,cur,prev,next,da,db,step,scale,f.version>=13,
+@@ -2978,7 +3215,7 @@
+             require(in.tellg() >= std::streamoff(f.frame_bytes()*f.frames),"source shorter than requested");
+             f.write(out);
+         }
+-        if(transcode || f.version>=13) entropy=std::make_unique<EntropyPass>();
++        if((encode && f.use_field) || transcode || f.version>=13) entropy=std::make_unique<EntropyPass>();
+         if(transcode) {
+             auto output_format=f;
+             output_format.version+=f.version>=13?-2:2;
+@@ -3052,7 +3289,8 @@
+         bool repack = argc==4 && std::string_view(argv[1])=="repack";
+         bool unpack = argc==4 && std::string_view(argv[1])=="unpack";
+         bool refine = argc==5 && std::string_view(argv[1])=="refine";
+-        bool wide = argc==8 && std::string_view(argv[1])=="encode-super";
++        bool af=argc==8 && std::string_view(argv[1])=="encode-affine";
++        bool wide=af || (argc==8 && std::string_view(argv[1])=="encode-super");
+         bool compact = argc==8 && std::string_view(argv[1])=="encode-compact";
+         bool rd = argc==8 && std::string_view(argv[1])=="encode-rd";
+         bool mix = argc==8 && std::string_view(argv[1])=="encode-mix";
+@@ -3062,7 +3300,8 @@
+         bool enc = wide || compact || rd || mix || near || best || (argc==8 && std::string_view(argv[1])=="encode");
+         bool dec = argc==4 && std::string_view(argv[1])=="decode";
+         if (!enc && !dec && !refine && !repack && !unpack) {
+-            std::cerr << "xcodec encode INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES Q\n"
++            std::cerr << "xcodec encode-affine INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES Q\n"
++                         "xcodec encode INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES Q\n"
+                          "xcodec encode-rd INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES Q\n"
+                          "xcodec encode-super INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES Q\n"
+                          "xcodec encode-mix INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES 0\n"
+@@ -3083,6 +3322,8 @@
+                      : Format::read(in);
+         if(repack) require(f.version==11 || f.version==12,"repack requires GAL11 or GAL12");
+         if(unpack) require(f.version==13 || f.version==14,"unpack requires GAL13 or GAL14");
++        if (af) f.use_field=true;
++        if(repack && f.use_field) require(f.version==12,"use GAF12 for repack");
+         if (wide) f.version=11;
+         if (compact) f.version=10;
+         if (rd) f.version=9;

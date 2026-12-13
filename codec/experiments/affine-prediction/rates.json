@@ -1,0 +1,82 @@
+{
+  "internal": {
+    "strip": {
+      "psnr": {
+        "status": "ok",
+        "support": [
+          39.758212,
+          41.554083
+        ],
+        "gaf_vs_original_pct": 0.086062
+      },
+      "ssim": {
+        "status": "ok",
+        "support": [
+          0.968485,
+          0.978186
+        ],
+        "gaf_vs_original_pct": 0.105193
+      },
+      "vmaf": {
+        "status": "ok",
+        "support": [
+          92.628124,
+          97.395608
+        ],
+        "gaf_vs_original_pct": -0.259003
+      }
+    },
+    "BlueSky": {
+      "psnr": {
+        "status": "ok",
+        "support": [
+          40.378652,
+          41.832604
+        ],
+        "gaf_vs_original_pct": -1.640357
+      },
+      "ssim": {
+        "status": "ok",
+        "support": [
+          0.969589,
+          0.975326
+        ],
+        "gaf_vs_original_pct": -1.84048
+      },
+      "vmaf": {
+        "status": "ok",
+        "support": [
+          99.340392,
+          99.720038
+        ],
+        "gaf_vs_original_pct": -1.515663
+      }
+    }
+  },
+  "common": {
+    "strip": {
+      "psnr": {
+        "status": "ok",
+        "support": [
+          39.758212,
+          41.554083
+        ],
+        "gaf_vs_original_pct": 0.086062,
+        "gaf_vs_x265_pct": -2.404535,
+        "original_vs_x265_pct": -2.488456
+      },
+      "ssim": {
+        "status": "ok",
+        "support": [
+          0.969672,
+          0.978186
+        ],
+        "gaf_vs_original_pct": 0.114306,
+        "gaf_vs_x265_pct": 10.062541,
+        "original_vs_x265_pct": 9.936876
+      }
+    },
+    "BlueSky": {}
+  },
+  "passed": false
+}
