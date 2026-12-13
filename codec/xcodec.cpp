@@ -212,6 +212,11 @@ struct Reader {
         while (range < (1u << 24)) { range <<= 8; code = code << 8 | next(); }
         return v;
     }
+    void copy_packet(std::ostream& out) const {
+        put32(out,U32(data.size()));
+        put32(out,checksum(data.data(),data.size()));
+        write_bytes(out,data.data(),data.size());
+    }
     void finish() const { require(cursor == data.size(), "extra frame data"); }
 };
 
@@ -1572,7 +1577,7 @@ void picture_code(IO& io, Picture& cur, const Picture* src, const Picture* prev,
             backward.fit(src->p[0],next->p[0],global.b);
         }
     }
-    if(version==11) {
+    if(version==11 || version==12) {
         super::Region groups{cur,src,prev,next,global,da,db,q16,cols,rows,forward,backward,{}};
         groups.cells.resize(size_t(cols)*rows);
         for(int j=0;j<rows;j+=2) for(int i=0;i<cols;i+=2)
@@ -2315,6 +2320,234 @@ std::vector<Byte> anchors(std::istream& in, int w, int h, int n) {
 }
 } // namespace exact
 
+// GAL12: fit display-only temporal restoration. The window contains
+// unmodified GAL11 reconstructions, never the filtered display pixels.
+// Search uses only integer operations at both ends of the bitstream.
+namespace post {
+Plane project(const Plane& src,const Plane& ref) {
+    // Use half-pel seeds from reconstructed luma. Refine at quarter
+    // then eighth precision; tie-breaking follows integer search order.
+    Plane out(src.w,src.h);
+    auto g=global_motion(src,ref);
+    Vec global{g[0],g[1]};
+    Seeds seed;
+    seed.fit(src,ref,global);
+    std::vector<Vec> up((src.w+15)/16);
+    for(int y=0;y<src.h;y+=16) {
+        Vec left;
+        for(int x=0;x<src.w;x+=16) {
+            Vec extra=seed.get(x,y);
+            Vec est=x&&y?med(left,up[x/16],extra):x?left:up[x/16];
+            auto base=search(src,ref,x,y,est,global,2,&extra).mv;
+            left=up[x/16]=base;
+            Vec win{4*base.x,4*base.y};
+            int best=1<<30;
+            Block b{},chosen{};
+            auto trial=[&](Vec mv) {
+                exact::fine_sample<16>(b,ref,x,y,mv);
+                int d=sad16(b.data(),16,src.row(y)+x,src.stride);
+                if(d>=best) return;
+                best=d;win=mv;chosen=b;
+            };
+            trial(win);
+            for(int d:{2,1}) {
+                Vec c=win;
+                for(int k=-1;k<=1;++k) for(int j=-1;j<=1;++j)
+                    if(k || j) trial(c+Vec{d*j,d*k});
+            }
+            for(int j=0;j<16;++j) std::memcpy(out.row(y+j)+x,chosen.data()+j*16,16);
+        }
+    }
+    return out;
+}
+// Per guide: three clipped prediction differences, two local
+// averages and four high-frequency residuals. Eight spatial terms
+// on the current reconstruction complete the predictor.
+constexpr int terms=44;
+using VecF=array<int,terms>;
+VecF extract(const Plane& target,const array<Plane,4>& src,int x,int y,int& cls) {
+    auto px=target.row(y)+x;
+    int s=target.stride;
+    int p=*px;
+    int edge=std::abs(px[-1]-px[1])+std::abs(px[-s]-px[s]);
+    int l=px[-1]+px[1]+px[-s]+px[s]-4*p;
+    int diag=px[-s-1]+px[-s+1]+px[s-1]+px[s+1]-4*p;
+    auto clip=[](int v,int t=4){return clamp(v,-t,t);};
+    VecF f{};
+    int agg=0;
+    for(int i=0;i<4;++i) {
+        auto q=src[i].row(y)+x;
+        int d=*q-p;
+        int lap=q[-1]+q[1]+q[-s]+q[s]-4*int(*q);
+        int di=q[-s-1]+q[1-s]+q[s-1]+q[s+1]-4*int(*q);
+        int sm=lap-l+4*d;
+        int sd=di-diag+4*d;
+        f[i*9+0]=clip(d,2); f[i*9+1]=clip(d,6); f[i*9+2]=clip(d,24);
+        f[i*9+3]=clip(sm,28);
+        f[i*9+4]=clip(sd,40);
+        f[i*9+5]=clip(lap-l,10);
+        f[i*9+6]=clip(lap-l,50);
+        f[i*9+7]=clip(lap,16);
+        f[i*9+8]=clip(di,35);
+        agg+=std::abs(d);
+    }
+    f[36]=clip(l,8);f[37]=clip(l,40);
+    f[38]=clip(px[-1]+px[1]-2*p,20);
+    f[39]=clip(px[-s]+px[s]-2*p,20);
+    f[40]=clip(diag,24);
+    f[41]=clip(diag,60);
+    f[42]=clip(l,80);
+    f[43]=1;
+    // Cross two texture classes with three alignment-error classes.
+    cls=(edge>9)+2*int(agg>8)+2*int(agg>26);
+    return f;
+}
+struct Stats {
+    double m[terms][terms+1]{};
+    VecF w{};
+    int n=0;
+    void add(const VecF& f,int d) {
+        ++n;
+        for(int i=0;i<terms;++i) {
+            for(int j=0;j<=i;++j) m[i][j]+=f[i]*f[j];
+            m[i][terms]+=f[i]*d;
+        }
+    }
+    void solve() {
+        if(n<256) return;
+        for(int i=0;i<terms;++i) {
+            m[i][i]+=10+n*0.01;
+            for(int j=0;j<i;++j) m[j][i]=m[i][j];
+        }
+        for(int i=0;i<terms;++i) {
+            double inv=1/m[i][i];
+            for(int j=i;j<=terms;++j) m[i][j]*=inv;
+            for(int k=0;k<terms;++k) if(i!=k) {
+                double z=m[k][i];
+                for(int j=i;j<=terms;++j) m[k][j]-=z*m[i][j];
+            }
+        }
+        for(int i=0;i<terms;++i) {
+            w[i]=int(std::round(clamp(256*m[i][terms],-511.,511.)));
+        }
+    }
+};
+
+constexpr int groups=6;
+using Bank=array<VecF,groups>;
+
+template<class IO> void weights(IO& io,VecF& w) {
+    for(int i=0;i<terms;++i) {
+        int v=w[i];
+        if(io.bit(100+i,v!=0)) {
+            int a=magnitude(io,200+12*i,std::abs(v));
+            require(a<=511,"display weight out of range");
+            w[i]=sign(io,800+i,a,v);
+        } else w[i]=0;
+    }
+}
+template<class IO> void signal(IO& io,Bank& bank) {
+    for(int i=0;i<groups;++i)
+        if(io.bit(i,bank[i]!=VecF{})) weights(io,bank[i]);
+}
+int correct(int x,const VecF& f,const VecF& w) {
+    int z=128;
+    for(int i=0;i<terms;++i) z+=f[i]*w[i];
+    return clamp(x+(z>>8),0,255);
+}
+
+class Window {
+    std::vector<Picture> frames;
+    size_t cursor=0;
+    Models model;
+    // Position i references -1, +1, -2 and +2 in display order. At
+    // the ends of the stream the absent guide is the current plane.
+    using Guides=array<Plane,4>;
+    Guides align(const Plane& y) const {
+        Guides aligned;
+        for(int i=0;i<4;++i) {
+            int j=int(cursor)+(i%2?1:-1)*(1+i/2);
+            if(j<0 || j>=int(frames.size())) aligned[i]=y;
+            else aligned[i]=project(y,frames[j].p[0]);
+        }
+        return aligned;
+    }
+    Bank fit(const Plane& r,const Plane& original,int q) const {
+        const auto aligned=align(r);
+        array<Stats,groups> stats{};
+        const int stride=max(1,(r.w*r.h/131072)|1);
+        for(int i=0;i<r.w*r.h;i+=stride) {
+            int x=i%r.w,y=i/r.w,k;
+            if(x<1 || y<1 || x+1>=r.w || y+1>=r.h) continue;
+            const auto f=extract(r,aligned,x,y,k);
+            stats[k].add(f,original.row(y)[x]-r.row(y)[x]);
+        }
+        for(auto& s:stats) s.solve();
+
+        // Select on actual rounded and clipped sample errors. A second
+        // sampling phase avoids selecting on the fit samples at 4K.
+        array<std::int64_t,groups> gain{};
+        for(int i=stride/2;i<r.w*r.h;i+=stride) {
+            int x=i%r.w,y=i/r.w,k;
+            if(x<1 || y<1 || x+1>=r.w || y+1>=r.h) continue;
+            const auto f=extract(r,aligned,x,y,k);
+            int p=r.row(y)[x],d=original.row(y)[x];
+            int a=p-d,b=correct(p,f,stats[k].w)-d;
+            gain[k]+=a*a-b*b;
+        }
+        Bank bank{};
+        for(int k=0;k<groups;++k) {
+            Rate price{model};
+            weights(price,stats[k].w);
+            if(gain[k]*stride>rd_lambda(q)*(price.bits+4)) bank[k]=stats[k].w;
+        }
+        return bank;
+    }
+    void emit(std::istream& in,std::ostream& out,std::istream* raw,int q) {
+        const auto& frame=frames[cursor];
+        const Plane& r=frame.p[0];
+        Bank bank{};
+        if(raw) {
+            Picture source(r.w,r.h);
+            source.read(*raw);
+            bank=fit(r,source.p[0],q);
+            Writer encoder(model);
+            signal(encoder,bank);
+            encoder.finish(out);
+        } else {
+            Reader decoder(model,in,8192);
+            signal(decoder,bank);
+            decoder.finish();
+            if(bank==Bank{}) frame.write(out);
+            else {
+                const auto aligned=align(r);
+                Plane filtered=r;
+                for(int y=1;y+1<r.h;++y) for(int x=1;x+1<r.w;++x) {
+                    int k;
+                    auto f=extract(r,aligned,x,y,k);
+                    filtered.row(y)[x]=Byte(correct(r.row(y)[x],f,bank[k]));
+                }
+                filtered.write(out);
+                frame.p[1].write(out);
+                frame.p[2].write(out);
+            }
+        }
+        // Keep exactly two preceding pictures. Popping one old frame
+        // also shifts the cursor back one position.
+        if(cursor==2) frames.erase(frames.begin());
+        else ++cursor;
+    }
+public:
+    void show(const Picture& frame,std::istream& in,std::ostream& out,std::istream* raw,int q) {
+        frames.push_back(frame);
+        if(cursor+2<frames.size()) emit(in,out,raw,q);
+    }
+    void finish(std::istream& in,std::ostream& out,std::istream* raw,int q) {
+        while(cursor<frames.size()) emit(in,out,raw,q);
+    }
+};
+} // namespace post
+
 struct Format {
     int w, h, frames, q;
     int version = 2; // The encoder selects a profile before writing. v5: motion priors and angular intra.
@@ -2323,11 +2556,11 @@ struct Format {
                 "dimensions must be even, at most 8192 per side and 36 MP");
         require(frames>0 && frames<=1000000, "bad frame count");
         require(q>=0 && q<=255, "quantizer must be in [0,255]");
-        if (version==9 || version==11) require(q>0,"partition search requires Q in [1,255]");
+        if (version==9 || version==11 || version==12) require(q>0,"partition search requires Q in [1,255]");
         if (version==7 || version==10) require(q==0,"adaptive entropy profile requires Q=0");
         if (version==6 || version==8) require(q>=1 && q<=16, "near-lossless bound must be in [1,16]");
     }
-    bool transform() const { return q && (version<6 || version==9 || version==11); }
+    bool transform() const { return q && (version<6 || version==9 || version==11 || version==12); }
     U64 frame_bytes() const { return U64(w)*h*3/2; }
     void write(std::ostream& out) const {
         const Byte b[] = {'G','A','L',Byte(version),Byte(w),Byte(w>>8),Byte(h),Byte(h>>8),
@@ -2339,7 +2572,7 @@ struct Format {
         Byte b[12];
         read_bytes(in,b,sizeof(b));
         require(get32(in) == checksum(b,sizeof(b)), "header CRC mismatch");
-        require(b[0]=='G' && b[1]=='A' && b[2]=='L' && (b[3]>=1 && b[3]<=11), "unsupported bitstream");
+        require(b[0]=='G' && b[1]=='A' && b[2]=='L' && (b[3]>=1 && b[3]<=12), "unsupported bitstream");
         Format f{b[4]+256*b[5],b[6]+256*b[7],b[8]+256*b[9]+65536*b[10],b[11],b[3]};
         f.check();
         return f;
@@ -2355,6 +2588,12 @@ template<bool encode> class Sequence {
     Models contexts;
     exact::History memory{};
     bool gradients;
+    post::Window display;
+    std::istream* training;
+    void show(const Picture& p) {
+        if(f.version==12) display.show(p,in,out,training,f.q);
+        else p.write(out);
+    }
     // In a variable-duration GOP the anchor interval itself is part
     // of the range-coded, checksummed payload. No out-of-band metadata.
     template<class IO> void interval(IO& io, int& da, int* end) {
@@ -2387,6 +2626,9 @@ template<bool encode> class Sequence {
             else exact::picture(coder,cur,nullptr,prev,next,da,db,f.version>=2,f.q,f.version>=7,
                                 f.version==10?&memory:nullptr);
             coder.finish();
+            // In refinement mode copy the verified base packets intact;
+            // window.show interleaves one learned packet per display frame.
+            if(training) coder.copy_packet(out);
         }
         return cur;
     }
@@ -2396,12 +2638,13 @@ template<bool encode> class Sequence {
         const int scale = hi-lo>4 ? 14 : (hi-lo>2 ? 17 : 22);
         auto frame = code(mid,&left,&right,mid-lo,hi-mid,scale);
         interpolate(lo,mid,left,frame);
-        if constexpr (!encode) frame.write(out);
+        if constexpr (!encode) show(frame);
         interpolate(mid,hi,frame,right);
     }
 public:
-    Sequence(Format format, std::istream& input, std::ostream& output, bool use_gradients=false)
-        : f(format), in(input), out(output), gradients(use_gradients) {}
+    Sequence(Format format, std::istream& input, std::ostream& output, bool use_gradients=false,
+             std::istream* raw=nullptr)
+        : f(format), in(input), out(output), gradients(use_gradients), training(raw) {}
     void run() {
         if constexpr (encode) {
             in.seekg(0,std::ios::end);
@@ -2412,16 +2655,17 @@ public:
         const bool variable=(!f.q && f.version>=4) || f.version==6 || f.version==8;
         if constexpr (encode) if (variable) steps=exact::anchors(in,f.w,f.h,f.frames);
         auto frame = code(0,nullptr,nullptr,1,1,11);
-        if constexpr (!encode) frame.write(out);
+        if constexpr (!encode) show(frame);
         for (int t = 0; t < f.frames-1; ) {
             int last = min(t+(f.transform() ? 8 : 4),f.frames-1);
             if constexpr (encode) if (variable) last=t+steps[t];
             auto anchor = code(last,&frame,nullptr,last-t,1,11,variable?&last:nullptr);
             interpolate(t,last,frame,anchor);
-            if constexpr (!encode) anchor.write(out);
+            if constexpr (!encode) show(anchor);
             frame = std::move(anchor);
             t = last;
         }
+        if constexpr (!encode) if(f.version==12) display.finish(in,out,training,f.q);
         if constexpr (!encode) require(in.peek()==std::char_traits<char>::eof(),"trailing data");
         out.flush();
         require(bool(out),"failed to flush output");
@@ -2468,6 +2712,7 @@ int number(std::string_view v) {
 int main(int argc, char** argv) {
     using namespace gale;
     try {
+        bool refine = argc==5 && std::string_view(argv[1])=="refine";
         bool wide = argc==8 && std::string_view(argv[1])=="encode-super";
         bool compact = argc==8 && std::string_view(argv[1])=="encode-compact";
         bool rd = argc==8 && std::string_view(argv[1])=="encode-rd";
@@ -2477,7 +2722,7 @@ int main(int argc, char** argv) {
         bool near = bounded_mix || (argc==8 && std::string_view(argv[1])=="encode-near");
         bool enc = wide || compact || rd || mix || near || best || (argc==8 && std::string_view(argv[1])=="encode");
         bool dec = argc==4 && std::string_view(argv[1])=="decode";
-        if (!enc && !dec) {
+        if (!enc && !dec && !refine) {
             std::cerr << "xcodec encode INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES Q\n"
                          "xcodec encode-rd INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES Q\n"
                          "xcodec encode-super INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES Q\n"
@@ -2486,6 +2731,7 @@ int main(int argc, char** argv) {
                          "xcodec encode-best INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES 0\n"
                          "xcodec encode-near INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES BOUND\n"
                          "xcodec encode-near-mix INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES BOUND\n"
+                         "xcodec refine BASE.x OUTPUT.x ORIGINAL.yuv\n"
                          "xcodec decode INPUT.x OUTPUT.yuv\n";
             return 2;
         }
@@ -2502,6 +2748,18 @@ int main(int argc, char** argv) {
         f.check();
         require(!std::filesystem::exists(argv[3]) || !std::filesystem::equivalent(argv[2],argv[3]),
                 "input and output must differ");
+        std::ifstream raw;
+        if(refine) {
+            require(f.version==11,"refine requires a GAL11 base");
+            raw.open(argv[4],std::ios::binary|std::ios::ate);
+            require(bool(raw),"cannot open original source");
+            require(!std::filesystem::equivalent(argv[2],argv[4]),"base and original must differ");
+            require(raw.tellg()>=std::streamoff(f.frame_bytes()*f.frames),"source shorter than requested");
+            raw.seekg(0);
+            require(!std::filesystem::exists(argv[3]) || !std::filesystem::equivalent(argv[4],argv[3]),
+                    "original and output must differ");
+            f.version=12;
+        }
         bool gradients=false;
         if (best) {
             auto plan=best_lossless(f,in);
@@ -2511,7 +2769,10 @@ int main(int argc, char** argv) {
         std::ofstream out(argv[3],std::ios::binary);
         require(bool(out),"cannot open output");
         if (enc) Sequence<true>(f,in,out,gradients).run();
-        else Sequence<false>(f,in,out).run();
+        else if(refine) {
+            f.write(out);
+            Sequence<false>(f,in,out,false,&raw).run();
+        } else Sequence<false>(f,in,out).run();
         return 0;
     } catch (const std::exception& e) {
         std::cerr << "xcodec: " << e.what() << '\n';

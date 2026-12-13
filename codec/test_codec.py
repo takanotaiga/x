@@ -195,8 +195,73 @@ def test(executable, folder):
     print("Gale tests passed: lossless, best search, repeatability, padding, bad streams.")
 
 
+def test_refine(executable, folder):
+    src = folder / "raw.yuv"
+    base = folder / "base.x"
+    refined = folder / "window.x"
+    decoded = folder / "result.yuv"
+
+    def run(*args, ok=True):
+        result = subprocess.run([executable, *map(str, args)], capture_output=True)
+        if result.returncode != (0 if ok else 1):
+            raise AssertionError((args, result.returncode, result.stderr.decode(errors="replace")))
+
+    # Include fewer frames than the two-sided window and both partial
+    # and complete GOPs. No decoder call needs the raw input or the base.
+    for w, h, n in ((2, 2, 1), (18, 30, 2), (32, 32, 4), (98, 66, 6), (174, 114, 10)):
+        frame = w*h*3//2
+        original = b"".join(
+            bytes(((x+t)**2 // 19 + (y-t)**2 // 5 + 9*((x+t) % 5)) & 255
+                  for y in range(h) for x in range(w))
+            + bytes([123+t]) * (frame-w*h) for t in range(n))
+        src.write_bytes(original)
+        run("encode-super", src, base, w, h, n, 24)
+        data = base.read_bytes()
+        run("refine", base, refined, src)
+        packet = refined.read_bytes()
+        if packet[:4] != b"GAL\x0c" or packet[4:12] != data[4:12]:
+            raise AssertionError("bad temporal profile header")
+        if len(packet) < len(data) + 13*n:
+            raise AssertionError("missing in-band filter packets")
+        base.unlink()
+        src.unlink()
+        run("decode", refined, decoded)
+        result = decoded.read_bytes()
+        if len(result) != len(original):
+            raise AssertionError("wrong display frame count")
+        base.write_bytes(data)
+        run("decode", base, decoded)
+        previous = decoded.read_bytes()
+        for t in range(n):
+            c = slice(t*frame+w*h, (t+1)*frame)
+            if result[c] != previous[c]:
+                raise AssertionError("display refinement changed chroma")
+        src.write_bytes(original)
+        run("refine", base, refined, src)
+        if refined.read_bytes() != packet:
+            raise AssertionError("nondeterministic refinement")
+
+    # Last packet is always a display filter. Cover checksum failure,
+    # truncation and trailing bytes, and both forms of input aliasing.
+    run("refine", base, base, src, ok=False)
+    run("refine", base, src, src, ok=False)
+    if src.read_bytes() != original or base.read_bytes() != data:
+        raise AssertionError("refinement overwrote an input")
+    run("refine", refined, folder / "recursive.x", src, ok=False)
+    for bad in (packet[:-1], packet[:-1]+bytes([packet[-1]^1]), packet+b"\0"):
+        refined.write_bytes(bad)
+        run("decode", refined, decoded, ok=False)
+    src.write_bytes(original[:-1])
+    run("refine", base, refined, src, ok=False)
+    src.write_bytes(original)
+    base.write_bytes(data[:-1]+bytes([data[-1]^1]))
+    run("refine", base, refined, src, ok=False)
+    print("Gale temporal refinement: alignment, ordering, CRC and aliases passed.")
+
+
 if __name__ == "__main__":
     if len(sys.argv) != 2:
         raise SystemExit("usage: python3 test_codec.py ./xcodec")
     with tempfile.TemporaryDirectory() as tmp:
         test(Path(sys.argv[1]).resolve(), Path(tmp))
+        test_refine(Path(sys.argv[1]).resolve(), Path(tmp))

@@ -257,6 +257,39 @@ the decoder nor the encoder requires an external model. Motion proposals
 are pruned, so the partition search is not a global optimum. Comparing
 two profiles at the same Q is not a matched-quality comparison.
 
+## GAL12: motion-aligned temporal display refinement
+
+```sh
+./xcodec encode-super clip.yuv base.x 3840 2160 104 24
+./xcodec refine base.x refined.x clip.yuv
+./xcodec decode refined.x playback.yuv
+```
+
+This optional second encoding pass takes a **GAL11** stream and the
+same original I420 frames used to produce it. Use distinct input and
+output paths. The caller is responsible for matching the source to the
+base: there is no original-source hash in a GAL11 lossy bitstream.
+
+GAL12 is self-contained. It carries the original coded pictures and
+checksummed filter packets in **one file**. Compare the entire size of
+`refined.x`, not the difference from the base. The base file, raw source
+and any external weights are unnecessary at decode. Include both
+encoding passes when reporting speed. This profile spends extra bits for
+possible quality improvements. It does not guarantee a rate saving at
+a particular quality.
+
+The display window delays output by up to two pictures. For each picture,
+integer multiscale searches align the two preceding and two following
+unfiltered reconstructions at eighth-sample precision; a missing guide
+at either end falls back to the current plane. On the encoder, ridge
+regression fits additive luma corrections in six texture and alignment
+classes. A sampled distortion-versus-rate check suppresses weak filters.
+All active weights are quantized integers and transmitted. The decoder
+recomputes alignment from the same decoded pictures and applies those
+weights with integer arithmetic. Chroma, base predictions and the
+reference frames used for motion compensation are not modified. This
+costs extra decoding time and memory as well as the filter payload.
+
 ## Framing and validity
 
 The 16-byte header contains `GAL`, a version byte, little-endian 16-bit

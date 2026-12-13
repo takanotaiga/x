@@ -1,5 +1,5 @@
 #pragma once
-// Encoder-only translation search. No information from the source container.
+// Integer translation search (also used during GAL12 display decoding). No information from the source container.
 // The motion vector points from the current sample to the reference sample.
 #include <algorithm>
 #include <array>
