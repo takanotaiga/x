@@ -50,6 +50,13 @@ constexpr Kernel entries[]={
 #if defined(__AVX512F__)
     {isa,"mask3-512",stripe<3,512>},
     {isa,"min3-512",stripe<3,512,true>},
+#ifdef XNN_STREAM8
+    {isa,"stream8",[](const Sites& p,Point q) {
+        return xnn::stream::impl::window<false,4,128,false,8>(p,q,nullptr);
+    }},
+    {isa,"raw8x16",xnn::raw::scan<true,128,8,1>},
+    {isa,"raw8x64",xnn::raw::scan<true,128,8,4>},
+#endif
 #else
     {isa,"pairs",xnn::raw::pairs<false>},
     {isa,"pairs-pf",xnn::raw::pairs<true>},

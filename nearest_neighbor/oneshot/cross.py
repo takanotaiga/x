@@ -63,13 +63,16 @@ def best(group, metric="total_ns", raw=RAW):
 
 
 def report(model, data):
+    name = "stream8" if CANDIDATES[0][1] == "stream8" else "window512"
+    extra = "window512 × | " if name == "stream8" else ""
+    columns = 4 + len(CANDIDATES)
     lines = [f"# One-shot cross-ISA: {model}", "",
              "First answer, wall clock, median of per-seed µs or ratios. "
              "Ratios >1 favor the indicated candidate. "
-             "Best direct is independently the lowest of 12 control medians on each seed.",
-             "", "| N | law | best AVX2 µs | best AVX-512 µs | window512 µs | "
-             "window512 × [range] | window2 × | mask3 × | min3 × | window512 wins |",
-             "|---:|:--|--:|--:|--:|--:|--:|--:|--:|--:|"]
+             f"Best direct is independently the lowest of {len(RAW)} control medians on each seed.",
+             "", f"| N | law | best AVX2 µs | best AVX-512 µs | {name} µs | "
+             f"{name} × [range] | {extra}window2 × | mask3 × | min3 × | {name} wins |",
+             "|---:|:--|" + "--:|" * columns]
     primary = CANDIDATES[0]
     for (n, law), groups in data.items():
         def ratio(k):
@@ -86,7 +89,7 @@ def report(model, data):
         lines.append(f"| {n} | {law} | {us(A):.2f} | {us(B):.2f} | {us_main:.2f} "
                      f"| {st.median(r):.3f} [{min(r):.3f}, {max(r):.3f}] | {other} | "
                      f"{wins}/{len(groups)*ROUNDS} |")
-    lines.extend(["", "Same fixed window512 against fastest control for each metric:", "",
+    lines.extend(["", f"Same fixed {name} against fastest control for each metric:", "",
                   "| N | law | first CPU × | repeated wall × | repeated CPU × |",
                   "|---:|:--|--:|--:|--:|"])
     for (n, law), groups in data.items():
@@ -99,10 +102,18 @@ def report(model, data):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("directory", type=Path)
-    p.add_argument("--exe", type=Path, default=Path("./cross"))
+    p.add_argument("--exe", type=Path)
+    p.add_argument("--stream8", action="store_true", help="use the experimental eight-stream protocol")
     p.add_argument("--replay", action="store_true", help="read and verify existing CSV files")
     args = p.parse_args()
-    folder, exe = args.directory, args.exe.resolve()
+    global SEEDS, CANDIDATES, KERNELS
+    if args.stream8:
+        SEEDS = (316037, 262019, 998917)
+        CANDIDATES = ((B, "stream8"),) + CANDIDATES
+        RAW.extend([(B, "raw8x16"), (B, "raw8x64")])
+        KERNELS = set(CANDIDATES).union(RAW)
+    folder = args.directory
+    exe = (args.exe or Path("./cross8" if args.stream8 else "./cross")).resolve()
     if not args.replay:
         folder.mkdir(parents=True, exist_ok=True)
         if any(folder.iterdir()):

@@ -61,6 +61,26 @@ void check() {
             }
         }
     }
+#ifdef XNN_STREAM8
+    // A later physical stream may be visited before a lower-ID tie.
+    for (unsigned n:{511,512,513,543,544,545,1055,1056,1057,8243}) {
+        std::vector<Point> p(n,{10,10,10});
+        for(unsigned k=0;k<128;++k) {
+            p[96+k]={-1,0,0};
+            p[n-160+k]={1,0,0};
+            verify(p,{0,0,0});
+            p[96+k]=p[n-160+k]={10,10,10};
+        }
+        for(unsigned k=0;k<n;k+=31) {
+            p[k]={0,0,INT32_MIN};
+            for(const auto& m:all) {
+                try { (void)m.solve(p,{10,10,10}); } catch(const std::out_of_range&) {continue;}
+                throw std::runtime_error("bad interleaved validation");
+            }
+            p[k]={10,10,10};
+        }
+    }
+#endif
     for(const auto& m:all) {
         try { (void)m.solve({},Point{upper+1,0,0}); } catch(const std::out_of_range&) { continue; }
         throw std::runtime_error("accepted invalid query");

@@ -1,0 +1,1 @@
+INTEL(R) XEON(R) PLATINUM 8573C; CPUs [4]; g++ (Debian 14.2.0-19) 14.2.0

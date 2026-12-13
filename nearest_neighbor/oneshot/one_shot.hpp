@@ -112,7 +112,11 @@ struct Envelope {
         return m&(m>>1)&(m>>2)&0x249249249249ull;
     }
 };
+#ifdef XNN_STREAM8
+template<bool Track,u32 Group=4,u32 Ahead=256,bool MinFold=false,u32 Streams=1>
+#else
 template<bool Track,u32 Group=4,u32 Ahead=256,bool MinFold=false>
+#endif
 inline Hit window(std::span<const Point> p,Point q,Stats* s) {
     input(p,q);
     Hit best;
@@ -133,7 +137,18 @@ inline Hit window(std::span<const Point> p,Point q,Stats* s) {
     {
         static_assert(Group>=1 && Group<=16 && Ahead<65536);
         constexpr u32 span=Group*W;
+#ifdef XNN_STREAM8
+        static_assert(Streams>=1 && Streams<=16);
+        // Optional round-robin stripes across disjoint contiguous runs.
+        const u32 len=((n-i)/(span*Streams))*span;
+        const u32 base=i;
+        i+=len*Streams;
+        for(u32 rel=0;rel<len;rel+=span)
+        for(u32 part=0;part<Streams;++part) {
+            const u32 i=base+rel+part*len;
+#else
         for(;i+span<=n;i+=span) {
+#endif
             if(Ahead && i+Ahead+span<=n) {
                 const auto* next=reinterpret_cast<const std::byte*>(p.data()+i+Ahead);
                 for(u32 k=0;k<sizeof(Point)*span;k+=64) prefetch(next+k);
@@ -219,7 +234,11 @@ inline Hit window(std::span<const Point> p,Point q,Stats* s) {
     return best;
 }
 #else
+#ifdef XNN_STREAM8
+template<bool Track,u32 Group=4,u32 Ahead=256,bool MinFold=false,u32 Streams=1>
+#else
 template<bool Track,u32 Group=4,u32 Ahead=256,bool MinFold=false>
+#endif
 inline Hit window(std::span<const Point> p,Point q,Stats* s) {
     input(p,q);
     Hit best;

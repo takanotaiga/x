@@ -44,7 +44,11 @@ struct Validator {
     void finish() const { if(bad(bit_or(a,bit_or(b,c)))) invalid(); }
 };
 #endif
+#ifdef XNN_STREAM8
+template<bool Ahead,u32 Distance=256,u32 Streams=1,u32 Bundle=1>
+#else
 template<bool Ahead,u32 Distance=256>
+#endif
 inline Hit scan(const std::vector<Point>& pts,Point q) {
     check(pts,q);
     Hit h;
@@ -66,7 +70,19 @@ inline Hit scan(const std::vector<Point>& pts,Point q) {
         auto sq=[](V v) {return _mm512_maskz_mul_epi32(0xff,v,v);};
         return _mm512_add_epi64(_mm512_add_epi64(sq(x),sq(y)),sq(z));
     };
+#ifdef XNN_STREAM8
+    static_assert(Streams>=1 && Streams<=16 && Bundle>=1 && Bundle<=8);
+    constexpr u32 unit=width*Bundle;
+    const u32 len=(n/(unit*Streams))*unit;
+    i=len*Streams;
+    for(u32 rel=0;rel<len;rel+=unit)
+    for(u32 part=0;part<Streams;++part)
+    for(u32 j=0;j<Bundle;++j) {
+        const u32 i=rel+part*len+j*width;
+#else
+    constexpr u32 Streams=1;
     for(;i+width<=n;i+=width) {
+#endif
         if constexpr(Ahead) {
             if(i+Distance+width<=n) {
                 const auto* next=reinterpret_cast<const std::byte*>(pts.data()+i+Distance);
@@ -83,16 +99,18 @@ inline Hit scan(const std::vector<Point>& pts,Point q) {
         const auto d1=norm(_mm512_permutex2var_epi32(b,ox1,c),
                            _mm512_permutex2var_epi32(b,oy1,c),
                            _mm512_permutex2var_epi32(b,oz1,c));
-        // Evaluate every distance. A horizontal reduction is needed
-        // only when a distance beats an earlier (hence lower-ID) site.
+        // Sequential order only needs strict improvements. Interleaved
+        // streams can improve on ties too, so preserve the ID rule.
         const auto dm=_mm512_mask_min_epi64(d0,0xff,d0,d1);
-        if (_mm512_cmplt_epi64_mask(dm,_mm512_set1_epi64(h.d2))) {
+        const auto limit=_mm512_set1_epi64(h.d2);
+        if (Streams==1?_mm512_cmplt_epi64_mask(dm,limit):_mm512_cmple_epi64_mask(dm,limit)) {
             const auto best=_mm512_reduce_min_epi64(dm);
             const auto target=_mm512_set1_epi64(best);
             const unsigned lo=_mm512_cmpeq_epi64_mask(d0,target);
             const unsigned hi=_mm512_cmpeq_epi64_mask(d1,target);
-            h.id=i+std::countr_zero(lo|(hi<<8));
-            h.d2=best;
+            const auto id=i+std::countr_zero(lo|(hi<<8));
+            if constexpr(Streams==1) { h.id=id; h.d2=best; }
+            else h.offer(best,id);
         }
     }
     validator.finish();
