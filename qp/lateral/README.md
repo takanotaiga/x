@@ -11,6 +11,12 @@ Each sequence has 40 frames, repeated three times per lifecycle. Only the numeri
 QP construction was checked against pinned source fragments. This is not a ROS
 run, a stock Autoware/OSQP benchmark, or an experiment on a vehicle.
 
+**Native follow-up.** A [separate C/C++ comparison](native/README.md)
+adds HPIPM. It finds that stock xqp still beats the eligible OSQP controls
+by median in all tested cells, but loses on the changing-Hessian sequences
+against stronger native controls. The results below remain specific to
+this Python-to-native API and its comparator set.
+
 ## End-to-end API latency
 
 Microseconds, p50 / p95. Timers start at the same dense P, q, A, l, u and

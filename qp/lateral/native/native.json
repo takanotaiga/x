@@ -1,0 +1,21 @@
+{
+  "cpu": 7,
+  "idle_before": 1.0,
+  "python": "3.12.16",
+  "versions": {
+    "osqp": "1.1.3",
+    "proxsuite": "0.8.4",
+    "numpy": "2.3.5",
+    "scipy": "1.17.0",
+    "cmeel-eigen": "3.4.1"
+  },
+  "inputs": {
+    "arc": "a9455b5e0cd0b6c58f11f113a92ad205614d4e17d417d8e40c7064d4b42d2485",
+    "sweep": "1c3dc40a37183a31f96b3c4ac71ea301a2f91f8aff0a0920542cc375a6c07177",
+    "switch": "84cf2813ad481a5fb35768b7332c2af8e898f56fbbe97f850d8fdc04b047e489"
+  },
+  "measured_calls": 27000,
+  "preflight_calls": 1080,
+  "elapsed_limit_s": 480,
+  "address_space_bytes": 4294967296
+}

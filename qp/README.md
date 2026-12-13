@@ -169,6 +169,10 @@ supplementary synthetic QPs with fixed or changing Hessians, including
 conversion and setup. Stock xqp wins five of six fully verified median
 comparisons; dense ProxQP wins the changing sweep with API reuse.
 This is an offline application-shaped comparison, not a stock controller run.
+The [native follow-up](lateral/native/README.md) adds HPIPM and a separate
+comparison that charges condensing or stage packing. Stock beats eligible
+OSQP medians in all 18 cells but beats the best eligible external median
+in only six, all for the fixed-Hessian arc.
 
 See [Maros–Mészáros](holdout/RESULTS-v7.md), [ordered OQP](oqp/RESULTS-v8.md)
 and [QPLIB](fresh/RESULTS-v9.md) for independent public comparisons,
