@@ -73,6 +73,13 @@ cases are 31 and 30 iteration limits and one numerical failure per
 tolerance. Compare source hashes; this does not establish correctness
 beyond the tested cases.
 
+## Ordering and Schur solver snapshot
+
+[The v7 rerun](v7.json) reproduces the v6 counts, including the same
+359/391 and 360/391 objective-gated results and 79 exact rays at each
+tolerance. The v7 source digest differs; the fixture digests do not.
+The test does not measure the additional sparse paths at large sizes.
+
 ## Checks
 
 Python fractions represent the **actual binary64 inputs and outputs** exactly.

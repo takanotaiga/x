@@ -197,16 +197,106 @@ static void wide_sparse() {
     }
     Options options;
     options.max_profile = 4*n;
+    detail::Profile profile;
+    require(profile.build(h,a,Ids(half,1),0.,Vec(half),options.max_profile) && profile.compressed,
+            "symbolic support under tight memory budget");
+    Vec primal(n), dual(half,2.);
+    profile.solve(primal,dual);
+    near(primal,Vec(n,1.)); near(dual,Vec(half,-1.5));
     Solver f(h,a,options);
     for (double value : {1.,2.}) {
         Vec b(half,2*value);
         auto s = f.solve(Vec(n,0.),b,b);
-        require(s.status == Status::solved && s.factorizations == (value==1.), "sparse profile");
+        require(s.status == Status::solved && s.factorizations == 0, "disjoint coupled strips");
         near(s.x,Vec(n,value));
         near(s.y,Vec(half,-1.5*value));
     }
 }
+// Scrambled long-range constraints stress variable and certificate scattering.
+static void irregular() {
+    constexpr int n = 256, k = n/2;
+    Csr p,a,boxes;
+    Vec x(n),q(n),lo(n),hi(n),y(n);
+    for (int i = 0; i < n; ++i) x[i] = i%7-3;
+    for (int i = 0; i < n; ++i) {
+        if (i) { p.col.push_back(i-1); p.val.push_back(-.25); }
+        p.col.push_back(i); p.val.push_back(2.);
+        p.ptr.push_back(static_cast<int>(p.col.size()));
+        q[i] = -2*x[i] + .25*((i ? x[i-1] : 0.)+(i+1 < n ? x[i+1] : 0.));
+        boxes.col.push_back((3*i)%n);
+        boxes.val.push_back(i%2 ? -2. : .5);
+        boxes.ptr.push_back(i+1);
+    }
+    for (int i = 0; i < n; ++i) {
+        int far = (i+k)%n;
+        int other = (i+29)%n;
+        Ids idx{i,far,other};
+        std::sort(idx.begin(),idx.end());
+        for (int j : idx) {
+            a.col.push_back(j);
+            a.val.push_back(j==i ? 1. : j==far ? .15 : .08);
+        }
+        a.ptr.push_back(static_cast<int>(a.col.size()));
+        double target = x[i]+.15*x[far]+.08*x[other];
+        y[i] = i%5 == 0 ? -.25 : i%5 == 1 ? .25 : 0.;
+        lo[i] = y[i] < 0 ? target : target-2.;
+        hi[i] = y[i] > 0 ? target : target+2.;
+        q[i] -= y[i]; q[far] -= .15*y[i]; q[other] -= .08*y[i];
+    }
+    auto s = Solver(p,a).solve(q,lo,hi);
+    require(s.status == Status::solved, "scrambled mixed rows");
+    near(s.x,x); near(s.y,y);
+
+    // A strongly diagonally dominant stencil with signed permuted boxes.
+    Csr stencil;
+    for (int i = 0; i < n; ++i) {
+        q[i] = -2*x[i];
+        for (int d : {23,1}) {
+            if (i>=d) {
+                stencil.col.push_back(i-d);
+                stencil.val.push_back(-.1);
+                q[i] += .1*x[i-d];
+            }
+            if (i+d<n) q[i] += .1*x[i+d];
+        }
+        stencil.col.push_back(i);
+        stencil.val.push_back(2.);
+        stencil.ptr.push_back(static_cast<int>(stencil.col.size()));
+    }
+    for (int i = 0; i < n; ++i) {
+        double b = boxes.val[i]*x[boxes.col[i]];
+        lo[i] = b-(y[i]>=0);
+        hi[i] = b+(y[i]<=0);
+        q[boxes.col[i]] -= boxes.val[i]*y[i];
+    }
+    s = Solver(stencil,boxes).solve(q,lo,hi);
+    require(s.status == Status::solved && s.sweeps > 0, "contractive box sweep");
+    near(s.x,x); near(s.y,y);
+
+    // A null coordinate in a nonlocal Hessian yields an original-order ray.
+    Csr singular;
+    constexpr int free = 42;
+    for (int i = 0; i < n; ++i) {
+        if (i>=k && i-k != free) {
+            singular.col.push_back(i-k);
+            singular.val.push_back(-.25);
+        }
+        if (i != free) {
+            singular.col.push_back(i);
+            singular.val.push_back(2.);
+        }
+        singular.ptr.push_back(static_cast<int>(singular.col.size()));
+    }
+    q.assign(n,0.);
+    q[free] = -1.;
+    s = Solver(singular,{}).solve(q,{},{});
+    require(s.status == Status::dual_infeasible, "scrambled ray");
+    q[free] = 1.;
+    near(s.certificate,q);
+}
+
 int main() {
+    irregular();
     examples();
     wide_sparse();
     for (int seed = 0; seed < 24; ++seed) {

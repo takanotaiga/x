@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstddef>
 #include <limits>
+#include <iterator>
 #include <numeric>
 #include <stdexcept>
 #include <vector>
@@ -71,7 +72,7 @@ struct Options {
 struct Result {
     Status status = Status::limit;
     Vec x, y, certificate;
-    int newton = 0, admm = 0, factorizations = 0, interior = 0;
+    int newton = 0, admm = 0, factorizations = 0, interior = 0, sweeps = 0, krylov = 0;
 };
 
 namespace detail {
@@ -296,6 +297,313 @@ class Solver {
     bool indexed = false;
     bool diagonal = true, separable = true, ready = false, direct_ready = false;
     double accumulation_scale = 0;
+
+    // Optional minimum-degree peeling of the primal interaction graph.
+    // A constraint hyperedge is expanded only if short; long dense borders
+    // stay in the actual matrix, just not the inexpensive ordering model.
+    Ids perm; // old index -> new; empty means identity
+    void order() {
+        if (n < 96 || n > 250000 || p.val.size()+a.val.size() > size_t(n)*48) return;
+        constexpr int cap = 20;
+        size_t span = 0, edges = p.val.size();
+        for (int i = 0; i < n; ++i)
+            if (p.ptr[i] < p.ptr[i+1]) span += i-p.col[p.ptr[i]];
+        for (int i = 0; i < m; ++i) {
+            int w = a.ptr[i+1]-a.ptr[i];
+            if (w >= 2 && w <= cap) {
+                span += a.col[a.ptr[i+1]-1]-a.col[a.ptr[i]];
+                edges += w*(w-1)/2;
+            }
+        }
+        if (span < 24*size_t(n+m) || edges > size_t(n)*48) return;
+        std::vector<Ids> graph(n), bucket(cap+1);
+        auto link = [&](int i, int j) {
+            if (i == j) return;
+            graph[i].push_back(j);
+            graph[j].push_back(i);
+        };
+        for (int i = 0; i < n; ++i)
+            for (int k = p.ptr[i]; k < p.ptr[i+1]; ++k) link(i,p.col[k]);
+        for (int i = 0; i < m; ++i) if (a.ptr[i+1]-a.ptr[i] <= cap)
+            for (int k = a.ptr[i]; k < a.ptr[i+1]; ++k)
+                for (int j = a.ptr[i]; j < k; ++j) link(a.col[k],a.col[j]);
+        size_t old_cost = 0;
+        for (int i = n-1; i >= 0; --i) {
+            auto& bag = graph[i];
+            std::sort(bag.begin(),bag.end());
+            bag.erase(std::unique(bag.begin(),bag.end()),bag.end());
+            if (bag.size() <= cap) bucket[bag.size()].push_back(i);
+            for (int j : bag) if (i > j) old_cost += i-j;
+        }
+        Ids pos(n,-1), merged;
+        merged.reserve(2*cap);
+        int count = 0;
+        // Per eliminated vertex at most cap lists of size cap are merged.
+        // High-degree vertices form a deferred core, so stars stay linear.
+        for (;;) {
+            int d = 0;
+            while (d <= cap && bucket[d].empty()) ++d;
+            if (d > cap) break;
+            int i = bucket[d].back();
+            bucket[d].pop_back();
+            auto& bag = graph[i];
+            if (pos[i] >= 0 || int(bag.size()) != d) continue;
+            pos[i] = count++;
+            for (int j : bag) if (graph[j].size() <= cap) {
+                auto& other = graph[j];
+                merged.clear();
+                std::set_union(other.begin(),other.end(),bag.begin(),bag.end(),std::back_inserter(merged));
+                other.clear();
+                for (int v : merged) if (v != i && v != j) other.push_back(v);
+                if (other.size() <= cap) bucket[other.size()].push_back(j);
+            }
+        }
+        // A bounded-degree order is useful even with long spans when the
+        // omitted core contains late high-degree hub variables.
+        if (count < n/3) return;
+        for (int i = 0; i < n; ++i) if (pos[i] < 0) pos[i] = count++;
+        size_t new_cost = 0;
+        for (int i = 0; i < n; ++i)
+            for (int k = p.ptr[i]; k < p.ptr[i+1]; ++k)
+                new_cost += std::abs(pos[i]-pos[p.col[k]]);
+        for (int i = 0; i < m; ++i) if (a.ptr[i+1]-a.ptr[i] <= cap)
+            for (int k = a.ptr[i]; k < a.ptr[i+1]; ++k)
+                for (int j = a.ptr[i]; j < k; ++j)
+                    new_cost += std::abs(pos[a.col[j]]-pos[a.col[k]]);
+        if (new_cost > old_cost*3 && old_cost) return;
+        perm = std::move(pos);
+        // Reconstruct the lower triangle; the later endpoint may change.
+        Csr h;
+        h.ptr.resize(n+1);
+        for (int i = 0; i < n; ++i)
+            for (int k = p.ptr[i]; k < p.ptr[i+1]; ++k)
+                ++h.ptr[1+std::max(perm[i],perm[p.col[k]])];
+        for (int i = 0; i < n; ++i) h.ptr[i+1] += h.ptr[i];
+        Ids next = h.ptr;
+        h.col.resize(p.col.size()); h.val.resize(p.val.size());
+        for (int i = 0; i < n; ++i)
+            for (int k = p.ptr[i]; k < p.ptr[i+1]; ++k) {
+                int j = perm[p.col[k]], idx = next[std::max(perm[i],j)]++;
+                h.col[idx] = std::min(perm[i],j);
+                h.val[idx] = p.val[k];
+            }
+        p = std::move(h);
+        for (auto& j : a.col) j = perm[j];
+        std::vector<std::pair<int,double>> entries;
+        for (Csr* mat : {&p,&a}) {
+            for (int i = 0; i < mat->rows(); ++i) {
+                int start = mat->ptr[i], stop = mat->ptr[i+1];
+                if (std::is_sorted(mat->col.begin()+start,mat->col.begin()+stop)) continue;
+                entries.clear();
+                for (int k = start; k < stop; ++k) entries.emplace_back(mat->col[k],mat->val[k]);
+                std::sort(entries.begin(),entries.end());
+                for (int k = start; k < stop; ++k) {
+                    mat->col[k] = entries[k-start].first;
+                    mat->val[k] = entries[k-start].second;
+                }
+            }
+        }
+    }
+
+    // A matching of independent two-variable quadratic blocks with one
+    // interval per block has no fill to reduce. For SPD blocks, project the
+    // unconstrained minimizer onto each strip in its own Hessian metric.
+    struct Block { double ii, ij, jj, wi, wj, inv; };
+    std::vector<Block> blocks;
+    bool matching() {
+        if (2LL*m != n || a.val.size() != size_t(n) || p.val.size() > size_t(n+m)) return false;
+        Ids used(n,0);
+        std::vector<Block> pieces;
+        pieces.reserve(m);
+        for (int r = 0; r < m; ++r) {
+            int k = a.ptr[r];
+            if (a.ptr[r+1]-k != 2) return false;
+            int i = a.col[k], j = a.col[k+1];
+            if (used[i]++ || used[j]++) return false;
+            int di = p.ptr[i+1]-1, dj = p.ptr[j+1]-1;
+            if (di != p.ptr[i] || p.col[di] != i || dj < p.ptr[j] || p.col[dj] != j) return false;
+            if (dj > p.ptr[j] && (dj != p.ptr[j]+1 || p.col[dj-1] != i)) return false;
+            double hii = p.val[di], hjj = p.val[dj], hij = dj == p.ptr[j] ? 0. : p.val[dj-1];
+            double det = hii*hjj-hij*hij;
+            if (!(det > 1e-8*hii*hjj) || !std::isfinite(det)) return false;
+            Block t{hjj/det,-hij/det,hii/det,0.,0.,0.};
+            double b = a.val[k], c = a.val[k+1];
+            t.wi = t.ii*b+t.ij*c;
+            t.wj = t.ij*b+t.jj*c;
+            double d = b*t.wi+c*t.wj;
+            if (!(d > 0) || !std::isfinite(d) || !std::isfinite(1./d)) return false;
+            t.inv = 1./d;
+            pieces.push_back(t);
+        }
+        blocks.swap(pieces);
+        return true;
+    }
+    bool strips(const Vec& q,const Vec& l,const Vec& u,Result& s) {
+        for (int r = 0; r < m; ++r) {
+            const Block& t = blocks[r];
+            int k = a.ptr[r], i = a.col[k], j = a.col[k+1];
+            double xi = -t.ii*q[i]-t.ij*q[j], xj = -t.ij*q[i]-t.jj*q[j];
+            double z = a.val[k]*xi+a.val[k+1]*xj;
+            double y = (z-std::clamp(z,l[r],u[r]))*t.inv;
+            s.x[i] = xi-t.wi*y;
+            s.x[j] = xj-t.wj*y;
+            s.y[r] = y;
+        }
+        if (!optimal(q,l,u,s)) return false;
+        s.status = Status::solved;
+        return true;
+    }
+
+    // For a contractive box system, a projected forward sweep can avoid
+    // both the ordering and the repeated active-face refactorizations.
+    Ids box_row;
+    bool select_sweep() {
+        if (m != n || n < 64 || a.val.size() != size_t(n) ||
+            p.val.size() < 2*size_t(n) || p.val.size() > 16*size_t(n)) return false;
+        Ids rows(n,-1);
+        Vec boundary(n);
+        for (int i = 0; i < n; ++i) {
+            if (a.ptr[i] != i || a.ptr[i+1] != i+1 || !a.val[i] || rows[a.col[i]] >= 0) return false;
+            rows[a.col[i]] = i;
+            int d = p.ptr[i+1]-1;
+            if (d < p.ptr[i] || p.col[d] != i || !(p.val[d] > 0)) return false;
+            for (int k = p.ptr[i]; k < d; ++k) {
+                boundary[i] += std::abs(p.val[k]);
+                boundary[p.col[k]] += std::abs(p.val[k]);
+            }
+        }
+        for (int i = 0; i < n; ++i)
+            if (boundary[i] >= .8*p.val[p.ptr[i+1]-1]) return false;
+        box_row.swap(rows);
+        return true;
+    }
+    bool sweep(const Vec& q,const Vec& l,const Vec& u,Result& s) {
+        Vec lo(n),hi(n),pending(n);
+        for (int i = 0; i < n; ++i) {
+            int r = box_row[i];
+            double c = a.val[r];
+            lo[i] = (c > 0 ? l[r] : u[r])/c;
+            hi[i] = (c > 0 ? u[r] : l[r])/c;
+            if (!std::isfinite(lo[i]) && std::isfinite(c > 0 ? l[r] : u[r])) return false;
+            if (!std::isfinite(hi[i]) && std::isfinite(c > 0 ? u[r] : l[r])) return false;
+            s.x[i] = std::clamp(-q[i]/diag[i],lo[i],hi[i]);
+        }
+        for (int step = 0; step < 64; ++step) {
+            ++s.sweeps;
+            std::copy(q.begin(),q.end(),pending.begin());
+            for (int i = 0; i < n; ++i)
+                for (int k = p.ptr[i]; k < p.ptr[i+1]-1; ++k)
+                    pending[p.col[k]] += p.val[k]*s.x[i];
+            double err = 0.;
+            for (int i = 0; i < n; ++i) {
+                double g = pending[i];
+                for (int k = p.ptr[i]; k < p.ptr[i+1]-1; ++k) g += p.val[k]*s.x[p.col[k]];
+                double next = std::clamp(-g/diag[i],lo[i],hi[i]);
+                err = std::max(err,diag[i]*std::abs(next-s.x[i]));
+                s.x[i] = next;
+                int r = box_row[i];
+                s.y[r] = -(g+diag[i]*next)/a.val[r];
+            }
+            if ((err < opt.abs_tol || step == 63) && optimal(q,l,u,s)) {
+                s.status = Status::solved; return true;
+            }
+        }
+        return false;
+    }
+
+    // Sparse Hessian with long-range constraints. Reuse one factor of P
+    // across changing active sets; PCG sees only products A_W P^-1 A_W^T.
+    // Strict diagonal dominance is sufficient for SPD, not necessary.
+    bool iterative = false, h_ready = false;
+    Vec weights;
+    void select_iterative() {
+        if (n < 96 || m < 8 || m > 4LL*n || p.val.size() > size_t(n)*8 ||
+            a.val.size() > size_t(n)*16) return;
+        size_t span = 0;
+        for (int i = 0; i < m; ++i)
+            if (a.ptr[i+1] > a.ptr[i]) span += a.col[a.ptr[i+1]-1]-a.col[a.ptr[i]];
+        if (span < size_t(n)*16) return;
+        Vec radius(n);
+        for (int i = 0; i < n; ++i)
+            for (int k = p.ptr[i]; k < p.ptr[i+1]; ++k) if (p.col[k] != i) {
+                radius[i] += std::abs(p.val[k]);
+                radius[p.col[k]] += std::abs(p.val[k]);
+            }
+        for (int i = 0; i < n; ++i) if (!(radius[i] < .9*diag[i])) return;
+        weights.assign(m,0.);
+        for (int i = 0; i < m; ++i) {
+            double d = 0;
+            for (int k = a.ptr[i]; k < a.ptr[i+1]; ++k)
+                d += a.val[k]*a.val[k]/diag[a.col[k]];
+            if (!(d > 0) || !std::isfinite(d) || !std::isfinite(1./d)) return;
+            weights[i] = 1./d;
+        }
+        iterative = true;
+    }
+    bool schur(const Vec& q,const Vec& l,const Vec& u,Result& s) {
+        Vec base(n), tmp(n), empty, residual(m), dir(m), product(m);
+        if (!h_ready) {
+            ++s.factorizations;
+            ready = direct_ready = false;
+            if (!factor.build(p,a,Ids(m,0),0.,{},opt.max_profile)) return false;
+            h_ready = true;
+        }
+        for (int j = 0; j < n; ++j) base[j] = -q[j];
+        factor.solve(base,empty);
+        Ids work;
+        work.reserve(m);
+        for (int step = 1; step <= std::min(8,opt.max_newton); ++step) {
+            s.newton = step;
+            work.clear();
+            double rz = 0, err = 0;
+            std::fill(s.y.begin(),s.y.end(),0.);
+            for (int i = 0; i < m; ++i) if (active[i]) {
+                work.push_back(i);
+                residual[i] = a.dot(i,base) - (active[i] == 1 ? u[i] : l[i]);
+                dir[i] = weights[i]*residual[i];
+                rz += residual[i]*dir[i];
+                err = std::max(err,std::abs(residual[i]));
+            }
+            if (work.size() > size_t(n)) return false;
+            for (int it = 0; err > .25*opt.abs_tol; ++it) {
+                if (it >= 64 || !(rz > 0) || !std::isfinite(rz)) return false;
+                ++s.krylov;
+                std::fill(tmp.begin(),tmp.end(),0.);
+                for (int i : work) a.add(i,dir[i],tmp);
+                factor.solve(tmp,empty);
+                double den = 0.;
+                for (int i : work) {
+                    product[i] = a.dot(i,tmp);
+                    den += dir[i]*product[i];
+                }
+                if (!(den > 0) || !std::isfinite(den)) return false;
+                double alpha = rz/den, next = 0.;
+                err = 0;
+                for (int i : work) {
+                    s.y[i] += alpha*dir[i];
+                    residual[i] -= alpha*product[i];
+                    err = std::max(err,std::abs(residual[i]));
+                    next += weights[i]*residual[i]*residual[i];
+                }
+                double beta = next/rz;
+                for (int i : work) dir[i] = weights[i]*residual[i]+beta*dir[i];
+                rz = next;
+            }
+            for (int j = 0; j < n; ++j) s.x[j] = -q[j];
+            for (int i : work) a.add(i,-s.y[i],s.x);
+            factor.solve(s.x,empty);
+            if (optimal(q,l,u,s)) { s.status = Status::solved; return true; }
+            bool changed = false;
+            for (int i = 0; i < m; ++i) if (active[i] != 2) {
+                double w = ax[i]+s.y[i]/weights[i];
+                int v = w > u[i] ? 1 : w < l[i] ? -1 : 0;
+                changed |= active[i] != v;
+                active[i] = v;
+            }
+            if (!changed) return false;
+        }
+        return false;
+    }
 
     // Check primal feasibility and the normal cone together via projection.
     bool optimal(const Vec& q, const Vec& l, const Vec& u, const Result& s) {
@@ -814,6 +1122,7 @@ public:
             throw std::invalid_argument("invalid dimensions or settings");
         n = p.rows(); m = a.rows();
         p.validate(n,true); a.validate(n,false);
+        if (!matching() && !select_sweep()) order();
         // Bound dot-product growth for both primal and stationarity checks.
         Ids degree(n,1);
         double width = 1;
@@ -839,12 +1148,29 @@ public:
                 row_scale[i] = std::max(row_scale[i],std::abs(a.val[k]));
             if (!row_scale[i]) zero_rows.push_back(i);
         }
+        if (blocks.empty() && box_row.empty()) select_iterative();
         grad.resize(n); aty.resize(n); ax.resize(m);
         active.assign(m,0);
     }
 
     // Warm starts reuse a working set and its factor while q or bounds change.
     Result solve(const Vec& q, const Vec& l, const Vec& u) {
+        if (perm.empty()) return solve_impl(q,l,u);
+        if (q.size() != size_t(n)) throw std::invalid_argument("bad q");
+        Vec tmp(n);
+        for (int i = 0; i < n; ++i) tmp[perm[i]] = q[i];
+        Result s = solve_impl(tmp,l,u);
+        auto undo = [&](Vec& v) {
+            for (int i = 0; i < n; ++i) tmp[i] = v[perm[i]];
+            v.swap(tmp);
+        };
+        undo(s.x);
+        if (s.status == Status::dual_infeasible) undo(s.certificate);
+        return s;
+    }
+
+private:
+    Result solve_impl(const Vec& q, const Vec& l, const Vec& u) {
         if (q.size() != size_t(n) || l.size() != size_t(m) || u.size() != size_t(m) ||
             !std::isfinite(detail::norm(q))) throw std::invalid_argument("bad vectors");
         for (int i = 0; i < m; ++i)
@@ -859,6 +1185,14 @@ public:
             return s;
         }
         if (separable) { boxes(q,l,u,s); return s; }
+        if (!blocks.empty() && opt.max_newton) {
+            if (strips(q,l,u,s)) return s;
+            s.x.assign(n,0.); s.y.assign(m,0.);
+        }
+        if (!box_row.empty() && opt.max_newton) {
+            if (sweep(q,l,u,s)) return s;
+            s.x.assign(n,0.); s.y.assign(m,0.);
+        }
         // A residual tolerance must not mask contradictory copies of the
         // same equality. Compare sorted row content, never just a hash.
         int eqcount = 0;
@@ -902,6 +1236,13 @@ public:
             else if (!ready || active[i] == 2 || (active[i] == 1 && u[i] == inf) ||
                      (active[i] == -1 && l[i] == -inf)) active[i] = 0;
         }
+        if (iterative && opt.max_newton && eqcount < m) {
+            if (schur(q,l,u,s)) return s;
+            s.x.assign(n,0.);
+            s.y.assign(m,0.);
+            for (int i = 0; i < m; ++i) active[i] = l[i] == u[i] ? 2 : 0;
+        }
+        h_ready = false;
         // Start equality-only solves without a proximal shift. Otherwise a
         // perfectly feasible but nearly dependent row can be underweighted.
         if (opt.max_newton && eqcount == m && !ready) {
@@ -922,6 +1263,7 @@ public:
         constexpr double delta = 1e-7;
         if (opt.max_newton && m > 4LL*n && interior(q,l,u,s)) return s;
         int unchanged = 0;
+        bool warm = ready;
         for (int step = 1; step <= opt.max_newton; ++step) {
             s.newton = step;
             if (!ready || active != cached) {
@@ -938,6 +1280,12 @@ public:
             for (int i = 0; i < m; ++i) if (active[i] != 2) {
                 double z = ax[i] + s.y[i];
                 active[i] = z > u[i] ? 1 : z < l[i] ? -1 : 0;
+            }
+            if (warm && step == 1 && eqcount > n/4 && active != cached) {
+                int changed = 0;
+                for (int i = 0; i < m; ++i) changed += active[i] != cached[i];
+                if (changed > n/16)
+                    for (int i = 0; i < m; ++i) if (active[i] != 2) active[i] = 0;
             }
             unchanged = active == cached ? unchanged+1 : 0;
             if (unchanged >= 3) break;

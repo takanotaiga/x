@@ -40,6 +40,9 @@ int main() {
 - Separable quadratics with at most one nonzero per row intersect scaled
   variable bounds, solve scalar quadratics (including linear terms), then
   reconstruct duals. Duplicate and sign-reversed bounds are supported.
+- [Revision 7](V7.md) detects paired SPD blocks and projected box systems.
+  Its other sparse paths use bounded minimum-degree ordering and, for
+  eligible mixed problems, a matrix-free Schur iteration.
 - General QPs use simultaneous working-set updates. A proximal regularization
   on both blocks of the saddle system permits dependent constraints; the
   residual is checked against the original, unregularized problem. The LDLᵀ
@@ -47,7 +50,7 @@ int main() {
 - In the skyline factorization each active multiplier follows the last
   variable it touches. Stencil constraints and banded Hessians therefore use
   O(Nw) storage and O(Nw²) factor work for system dimension N and maximum
-  profile width w. This is not a general fill-reducing ordering: poorly
+  profile width w. The optional ordering is heuristic: poorly
   ordered graphs can degenerate to dense storage and cubic work.
 - For wide, sparse systems, a [structural LDLᵀ path](V6.md) uses elimination
   tree reach to avoid storing a mostly empty skyline.
@@ -56,7 +59,7 @@ int main() {
   each factor for two solves. It is attempted first for very tall inputs,
   otherwise after working-set stalls. An ADMM fallback uses the full
   constraint set. Native results count working-set, interior-point and
-  ADMM steps plus numerical factorizations.
+  ADMM steps plus numerical factorizations, projected sweeps and Krylov steps.
 
 ## Reading results
 
@@ -93,3 +96,11 @@ cases as well as a separate OSQP termination-interval sweep.
 The [v5 solver report](V5.md) and [v6 sparse factor report](V6.md)
 record development-set results and remaining losses. These public problems
 were used during development.
+
+[Revision 7](V7.md) measures permuted sparse systems, including a large
+but decomposable case. The numeric gains on these planted benchmarks do
+not establish general superiority over existing solvers.
+
+The [96 larger held-out cases](holdout/RESULTS.md) report failures and
+timeouts as well as verified solutions. The initial v5 results do not
+establish a broad performance advantage.

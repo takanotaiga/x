@@ -55,7 +55,7 @@ int main(int argc, char** argv) {
         auto t2 = Clock::now();
         auto second = solver.solve(q,b2,b2);
         auto t3 = Clock::now();
-        verify(first,1.,1);
+        verify(first,1.,0);
         verify(second,2.,0);
         if (i >= 0) {
             setup.push_back(std::chrono::duration<double,std::micro>(t1-t0).count());
