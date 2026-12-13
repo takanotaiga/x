@@ -20,11 +20,23 @@ The encoder and decoder are self-contained C++20 with optional SIMD. They use no
   CPU-used 1, 35.57% smaller than x264 veryslow, 43.61% smaller than FFV1,
   and 55.50% smaller than the VP9 control. The additional codecs still
   need full-clip evidence; this is not an equal-quality lossy result.
+- **AV2 counterexample:** On the independent [256×144, eight-frame exact control](benchmarks/codec/evidence/exact-table-144p-first8.json),
+  reference AV2 used 169,584 bytes versus GAL7’s 186,772. There is no
+  general codec superiority claim.
 - **Lossy:** The [initial lossy pilots](benchmarks/codec/evidence/) are behind AV1 and HEVC. Bounded-error and ordinary lossy results must be reported separately from exact reconstruction.
 
 Use the stripped video-only demo copy locally or regenerate it with [strip_demo.sh](benchmarks/codec/strip_demo.sh). Audio and auxiliary metadata are outside the experiment; source captures, credentials, and raw frames are not part of the repository.
 
 ## Exact static 3-D 1-nearest neighbor
+
+- **One query, no index:** [Stripe window](nearest_neighbor/oneshot/README.md)
+  scans the original XYZ array without construction or a hidden packed copy.
+  It reaches the first exact answer faster than building a k-d tree, BVH or
+  grid in the tested cases. It does **not** consistently beat the fastest
+  no-build SIMD scan: see [independent hosted results](nearest_neighbor/oneshot/hosted-first-49133512385.json)
+  across three distributions and two sizes, with both wins and losses.
+- **Repeated queries:** use the separately measured certified index
+  below; warm throughput does not include construction.
 
 - [API and tests](nearest_neighbor/README.md) · [Batched k-d comparison](nearest_neighbor/BATCH.md) · [Exactness and complexity](nearest_neighbor/ANALYSIS.md)
 - [Hosted 262,144-point cross-check](nearest_neighbor/results/hosted-49130496409.md): warm certificate-batch throughput is 5.02× on uniform, 3.16× on clustered, and 2.81× on quartic-skew inputs versus the fastest of 12 SIMD k-d configurations, including pipelined variants. Groups use different hosted CPUs; within each group both methods use the same CPU.
