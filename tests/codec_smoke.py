@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Synthetic roundtrip, deterministic bitstream and truncation rejection."""
 import pathlib
+import random
 import subprocess
 import sys
 import tempfile
@@ -32,6 +33,12 @@ def main():
             else:
                 mse = sum((a - b) ** 2 for a, b in zip(source, samples)) / count
                 assert mse < 144, f"unexpected smoke-test distortion: {mse}"
+        noise = random.Random(937).randbytes(count)
+        raw.write_bytes(noise)
+        lossless = p / "lossless.x"
+        subprocess.run([exe, "encode", raw, lossless, str(w), str(h), str(frames), "0"], check=True)
+        subprocess.run([exe, "decode", lossless, decoded], check=True)
+        assert decoded.read_bytes() == noise, "lossless profile changed samples"
         truncated = p / "truncated.x"
         truncated.write_bytes(stream.read_bytes()[:-5])
         check = subprocess.run([exe, "decode", truncated, decoded], capture_output=True)

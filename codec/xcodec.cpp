@@ -18,11 +18,7 @@
 #include <emmintrin.h>
 #endif
 
-#if __has_include("global_motion.h")
 #include "global_motion.h"
-#else
-template<class P> std::array<int,2> global_motion(const P&,const P&) { return {}; }
-#endif
 
 namespace gale {
 using Byte = std::uint8_t;
@@ -69,7 +65,7 @@ U32 get32(std::istream& in) {
 
 // A byte-normalized binary range coder. Contexts adapt across pictures.
 struct Models {
-    array<std::uint16_t, 4096> zero;
+    array<std::uint16_t, 32768> zero;
     Models() { zero.fill(2048); }
     void update(int index, bool bit) {
         int p = zero[index];
@@ -549,13 +545,190 @@ void picture_code(IO& io, Picture& cur, const Picture* src, const Picture* prev,
     }
 }
 
+// Q0: exact sample coding. Motion is a conditioning variable, not a
+// replacement for the pixels. Per-frame learned weights are transmitted;
+// decoding needs only causal reconstructed pixels and integer operations.
+namespace exact {
+constexpr int features = 15, classes = 64;
+using Feature = array<int,features>;
+using Filters = array<Feature,classes>;
+
+struct Row {
+    int spatial, temporal, group;
+    int base;
+    Feature x;
+};
+
+inline int log2p(int n) { return int(std::bit_width(unsigned(n))); }
+
+inline Row observe(const Plane& y, const Plane& m, int x, int r, bool inter) {
+    auto get=[&](const Plane& p, int i, int j) {
+        return i<0 || j<0 || i>=p.w ? 128 : int(p.row(j)[i]);
+    };
+    int w=get(y,x-1,r), n=get(y,x,r-1), nw=get(y,x-1,r-1), ne=get(y,x+1,r-1);
+    int ww=get(y,x-2,r), nn=get(y,x,r-2), nnw=get(y,x-1,r-2), wwn=get(y,x-2,r-1);
+    int nne=get(y,x+1,r-2), nee=get(y,x+2,r-1);
+    int mc=m.row(r)[x];
+    int dw=w-get(m,x-1,r), dn=n-get(m,x,r-1), dnw=nw-get(m,x-1,r-1), dne=ne-get(m,x+1,r-1);
+    int spatial=std::abs(w-nw-ww+wwn) + std::abs(n-nw-nn+nnw) + std::abs(ne-n-nne+nn);
+    int temporal=std::abs(dw)+std::abs(dn)+std::abs(dnw)+std::abs(dne);
+    int scale = spatial < 2 ? 0 : (spatial < 7 ? 1 : (spatial < 20 ? 2 : 3));
+    int motion = !inter || temporal > 4*(spatial+2) ? 3 :
+                 (temporal==0 ? 0 : (temporal <= spatial+1 ? 1 : 2));
+    int edge = int(!(x&3)) + 2*int(!(r&3));
+    int base=w+n-nw;
+    Feature f={w,n,nw,ne,ww,nn,nnw,wwn,nne,nee,mc,mc+dw,mc+dn,mc+dnw,mc+dne};
+    for (int& v:f) v-=base;
+    if (!inter) for (int i=10; i<features; ++i) f[i]=0;
+    return {spatial,temporal,scale*16+motion*4+edge,base,f};
+}
+
+struct Statistics {
+    double ata[features][features+1]{};
+    int count = 0;
+    void add(const Row& row, int sample) {
+        const auto& x=row.x;
+        const int value=sample-row.base;
+        for (int i=0;i<features;++i) {
+            for(int j=0;j<=i;++j) ata[i][j] += x[i]*x[j];
+            ata[i][features] += x[i]*value;
+        }
+        ++count;
+    }
+    Feature solve() {
+        Feature f{};
+        if (!count) return f;
+        for (int i=0;i<features;++i) {
+            ata[i][i]+= 64.0+count*0.001;
+            for (int j=0;j<i;++j) ata[j][i]=ata[i][j];
+        }
+        for (int i=0;i<features;++i) {
+            double scale=1/ata[i][i];
+            for (int j=i;j<=features;++j) ata[i][j]*=scale;
+            for (int j=0;j<features;++j) if (j!=i) {
+                const double v=ata[j][i];
+                for (int k=i;k<=features;++k) ata[j][k]-=v*ata[i][k];
+            }
+        }
+        for (int i=0;i<features;++i) {
+            double v=clamp(ata[i][features]*512.,-2047.,2047.);
+            f[i]=int(v+(v>0 ? .5 : -.5));
+        }
+        return f;
+    }
+};
+
+template<class IO> Filters coefficients(IO& io, const Plane& y, const Plane& mc, bool inter) {
+    Filters filters{};
+    if constexpr (IO::encoding) {
+        std::vector<Statistics> normal(classes);
+        for(int r=0;r<y.h;++r)
+            for (int x=0;x<y.w;++x) {
+                Row obs=observe(y,mc,x,r,inter);
+                normal[obs.group].add(obs,y.row(r)[x]);
+            }
+        for (int i=0;i<classes;++i) filters[i]=normal[i].solve();
+    }
+    for (auto& f:filters) for (int& c:f) {
+        if (io.bit(3500,c!=0)) c=sign(io,3501,magnitude(io,3510,std::abs(c)),c);
+        require(std::abs(c)<=2047,"invalid linear coefficient");
+    }
+    return filters;
+}
+
+template<class IO> void plane_code(IO& io, Plane& out, const Plane* y, const Plane& mc,
+                                   bool inter, bool chroma) {
+    auto filters=coefficients(io,y ? *y : out,mc,inter);
+    std::vector<int> error(out.w+2,0);
+    for (int r=0;r<out.h;++r) {
+        int west=0,nw=0;
+        for(int x=0;x<out.w;++x) {
+            auto obs=observe(out,mc,x,r,inter);
+            int prediction=512*obs.base;
+            for(int k=0;k<features;++k)
+                prediction += obs.x[k]*filters[obs.group][k];
+            prediction = clamp(prediction,0,255*512);
+            const int p=(prediction+256)>>9, frac=prediction-512*p;
+            int delta=0;
+            if constexpr (IO::encoding) delta=y->row(r)[x]-p;
+            const int north=error[x+1];
+            const int a=min(11,log2p(2*(west+north)+nw+error[x+2]));
+            const int spatial=min(7,log2p(obs.spatial));
+            const int temporal=inter ? min(7,log2p(obs.temporal)) : 7;
+            const int ctx = 4096 + (((int(chroma)*12 + a)*8+spatial)*8+temporal)*16;
+            const int frac_bin=std::abs(frac) >= 128;
+            if (io.bit(ctx+frac_bin,delta!=0)) {
+                const int v=magnitude(io,ctx+2,std::abs(delta));
+                require(v<256,"sample residual out of range");
+                bool negative=io.bit(ctx+13+frac_bin,(delta<0) != (frac<0));
+                delta=(negative != (frac<0)) ? -v : v;
+            }
+            require(p+delta>=0 && p+delta<=255,"sample out of range");
+            out.row(r)[x]=Byte(p+delta);
+            nw=north;
+            west=error[x+1]=std::abs(delta);
+        }
+    }
+}
+
+template<class IO> void picture(IO& io, Picture& cur, const Picture* src,
+                                const Picture* prev, const Picture* next, int da, int db) {
+    const int width=cur.p[0].w, height=cur.p[0].h;
+    Picture mc(width,height);
+    if (prev) {
+        Motion global;
+        if constexpr (IO::encoding) {
+            auto v=global_motion(src->p[0],prev->p[0]);
+            global.a={v[0],v[1]};
+            if (next) {
+                auto b=global_motion(src->p[0],next->p[0]);
+                global.b={b[0],b[1]};
+            }
+        }
+        std::vector<Motion> last((width+15)/16);
+        for (int r=0; r<height; r+=16) {
+            Motion left;
+            for (int x=0; x<width; x+=16) {
+                int i=x/16;
+                const Motion up=last[i],ur=last[min(i+1,int(last.size())-1)];
+                Motion pred;
+                if (!r) pred=left;
+                else if (!i) pred=up;
+                else {
+                    pred.a=med(left.a,up.a,ur.a);
+                    pred.b=med(left.b,up.b,ur.b);
+                }
+                Motion mv;
+                if constexpr (IO::encoding) {
+                    mv=select_motion(src->p[0],cur.p[0],prev,next,x,r,pred,global,3,da,db);
+                    if (mv.mode<5) mv={5,{},{}};
+                }
+                mv=motion_code(io,pred,mv,true,next!=nullptr,da,db,0);
+                require(mv.mode>=5,"bad lossless mode");
+                last[i]=left=mv;
+                for (int p=0;p<3;++p) {
+                    const int n=p?8:16, bx=x/(p?2:1), by=r/(p?2:1);
+                    Block block;
+                    if (p) projection<8>(block,cur.p[p],bx,by,prev,next,p,mv);
+                    else projection<16>(block,cur.p[p],bx,by,prev,next,p,mv);
+                    for (int j=0;j<n;++j)
+                        std::memcpy(mc.p[p].row(by+j)+bx,block.data()+16*j,n);
+                }
+            }
+        }
+    }
+    for (int p=0;p<3;++p)
+        plane_code(io,cur.p[p],src?&src->p[p]:nullptr,mc.p[p],prev!=nullptr,p!=0);
+}
+} // namespace exact
+
 struct Format {
     int w, h, frames, q;
     void check() const {
         require(w>0 && h>0 && !(w&1) && !(h&1) && w<=8192 && h<=8192 && U64(w)*h<=36000000,
                 "dimensions must be even, at most 8192 per side and 36 MP");
         require(frames>0 && frames<=1000000, "bad frame count");
-        require(q>=1 && q<=255, "quantizer must be in [1,255]");
+        require(q>=0 && q<=255, "quantizer must be in [0,255]");
     }
     U64 frame_bytes() const { return U64(w)*h*3/2; }
     void write(std::ostream& out) const {
@@ -590,11 +763,13 @@ template<bool encode> class Sequence {
             Picture src(f.w,f.h);
             src.read(in);
             Writer coder(contexts);
-            picture_code(coder,cur,&src,prev,next,da,db,step);
+            if (f.q) picture_code(coder,cur,&src,prev,next,da,db,step);
+            else exact::picture(coder,cur,&src,prev,next,da,db);
             coder.finish(out);
         } else {
             Reader coder(contexts,in,f.frame_bytes()*8+32768);
-            picture_code(coder,cur,nullptr,prev,next,da,db,step);
+            if (f.q) picture_code(coder,cur,nullptr,prev,next,da,db,step);
+            else exact::picture(coder,cur,nullptr,prev,next,da,db);
             coder.finish();
         }
         return cur;
@@ -620,7 +795,7 @@ public:
         auto frame = code(0,nullptr,nullptr,1,1,11);
         if constexpr (!encode) frame.write(out);
         for (int t = 0; t < f.frames-1; ) {
-            int last = min(t+8,f.frames-1);
+            int last = min(t+(f.q ? 8 : 4),f.frames-1);
             auto anchor = code(last,&frame,nullptr,last-t,1,11);
             interpolate(t,last,frame,anchor);
             if constexpr (!encode) anchor.write(out);
