@@ -39,9 +39,14 @@ def read_report(path):
     if folder:
         check_file(folder / "ref.yuv", src["raw_sha256"], w * h * 3 // 2 * n)
     exact = cfg.get("lossless", False)
-    near = cfg.get("x_mode") == "encode-near"
-    if cfg.get("x_mode") not in (None, "encode-near") or (near and exact):
+    mode = cfg.get("x_mode")
+    near = mode in ("encode-near", "encode-near-mix")
+    expected_version = {None: None, "encode-near": 6, "encode-mix": 7, "encode-near-mix": 8}
+    if mode not in expected_version or (near and exact) or (mode == "encode-mix" and not exact):
         raise ValueError("unknown or contradictory X mode")
+    version = expected_version[mode]
+    if (version in (7, 8) or "x_version" in cfg) and cfg.get("x_version") != version:
+        raise ValueError("X mode/version mismatch")
     if cfg["vmaf_model"]:
         check_hash(cfg["vmaf_sha256"])
     if exact and cfg["vmaf_model"]:
@@ -54,6 +59,10 @@ def read_report(path):
             raise ValueError("quantizer outside selected profile")
         if c == "x":
             check_hash(doc["codec_sha256"])
+            if folder and version is not None:
+                from near_audit import read_header
+                if read_header(folder / f"x-{q}.x") != (version, w, h, n, q):
+                    raise ValueError("X header mismatch")
             if near:
                 frames = p["frame_audit"]
                 if ([f["frame"] for f in frames] != list(range(n))

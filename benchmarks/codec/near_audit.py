@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Independently decode GAL6 and check every 8-bit I420 sample against its bound."""
+"""Independently decode GAL6/GAL8 and check every 8-bit I420 sample against its bound."""
 import argparse
 import hashlib
 import json
@@ -14,15 +14,22 @@ def sha(path):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-def dimensions(stream):
+def read_header(stream):
     # The decoder checks the header CRC. Independently bind the report to
     # the encoded geometry, frame count and advertised maximum error.
     with stream.open("rb") as f:
         header = f.read(16)
-    if len(header) != 16 or header[:4] != b"GAL\x06":
-        raise ValueError("expected GAL6 bitstream")
+    if len(header) != 16 or header[:3] != b"GAL":
+        raise ValueError("invalid GAL header")
     w, h, n = (int.from_bytes(header[i:j], "little") for i, j in ((4, 6), (6, 8), (8, 11)))
-    return w, h, n, header[11]
+    return header[3], w, h, n, header[11]
+
+
+def dimensions(stream):
+    version, w, h, n, bound = read_header(stream)
+    if version not in (6, 8) or not 1 <= bound <= 16:
+        raise ValueError("expected GAL6 or GAL8 bounded-error bitstream")
+    return w, h, n, bound
 
 
 def stats(sse, samples, peak):

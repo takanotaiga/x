@@ -125,3 +125,18 @@ number of ultra-high-quality points may give no common quality interval.
 Report the actual measured bytes and scores rather than extrapolating.
 A saturated VMAF score alone cannot establish equality. A wholly lossless
 decode has infinite PSNR and is not a finite point on these lossy ladders.
+
+## Explicit mixed-probability profiles
+
+With a supporting codec, add `--mix` to the above commands in a **fresh**
+directory. This does not change the reference settings:
+
+- `--lossless --mix` calls `encode-mix` with Q=0 and checks GAL7 headers.
+- `--near --mix` calls `encode-near-mix` with B=1…16 and checks GAL8 headers.
+  To attribute a size change solely to entropy coding, verify identical
+  decoded SHA-256 values at each tested bound against GAL6. Matching an
+  error bound alone is not sufficient.
+
+The runner rejects `--mix` without either mode and stores the X command and
+required bitstream version as `config.x_mode` and `config.x_version`. Run
+`near_audit.py` on either GAL6 or GAL8; it rejects other profiles.

@@ -92,10 +92,16 @@ def raw_input(meta, path):
             "-framerate", meta["fps"], "-i", path]
 
 
+def x_mode(lossless, near, mix):
+    if (near and lossless) or (mix and not (near or lossless)):
+        raise ValueError("mix requires --lossless or --near; the two are mutually exclusive")
+    return ("encode-near" if near else "encode") + ("-mix" if mix else "")
+
+
 def encode_command(c, q, meta, raw, bitstream, profile, codec, lossless=False, *,
-                   near=False, single_thread=False):
+                   near=False, single_thread=False, mix=False):
     if c == "x":
-        mode = "encode-near" if near else "encode"
+        mode = x_mode(lossless, near, mix)
         return [codec, mode, raw, bitstream, meta["width"], meta["height"], meta["frames"], q]
     slow, speed = PROFILES[profile]
     if c == "hevc":
@@ -143,10 +149,16 @@ def quality(meta, raw, decoded, vmaf, model, single_thread=False):
 
 
 def measure(c, q, meta, raw, bitstream, codec, vmaf, model, seconds, lossless=False, *,
-            near=False, single_thread=False):
+            near=False, single_thread=False, mix=False):
     with tempfile.TemporaryDirectory(dir=raw.parent) as tmp:
         decoded = Path(tmp) / "decoded.yuv"
         if c == "x":
+            if near or mix:
+                from near_audit import read_header
+                version = (8 if near else 7) if mix else 6
+                geometry = meta["width"], meta["height"], meta["frames"], q
+                if read_header(bitstream) != (version, *geometry):
+                    raise ValueError("GAL header does not match requested mode, dimensions or bound")
             command = [codec, "decode", bitstream, decoded]
         else:
             command = FF + ["-f", FORMATS[c], "-i", bitstream] + MAP + OUTPUT
@@ -164,10 +176,7 @@ def measure(c, q, meta, raw, bitstream, codec, vmaf, model, seconds, lossless=Fa
         else:
             scores = quality(meta, raw, decoded, vmaf, model, single_thread)
             if near and c == "x":
-                from near_audit import audit, dimensions
-                geometry = dimensions(bitstream)
-                if geometry != (meta["width"], meta["height"], meta["frames"], q):
-                    raise ValueError("GAL6 header does not match requested dimensions or bound")
+                from near_audit import audit
                 data = audit(raw, decoded, *geometry)
                 if abs(data["PSNR"] - scores["psnr"]) > 1e-6:
                     raise ValueError("independent integer SSE disagrees with FFmpeg")
@@ -213,9 +222,12 @@ def main():
     mode = p.add_mutually_exclusive_group()
     mode.add_argument("--lossless", action="store_true", help="ignore ladders and require the exact raw hash")
     mode.add_argument("--near", action="store_true", help="encode-near with X bounds 1..16; default 1,2")
+    p.add_argument("--mix", action="store_true", help="use GAL7 (--lossless) or GAL8 (--near)")
     p.add_argument("--single-thread", action="store_true", help="one thread for x265, libaom and VMAF")
     p.add_argument("--vmaf-bin", type=Path, help="optional Netflix VMAF CLI with built-in models")
     args = p.parse_args()
+    if args.mix and not (args.lossless or args.near):
+        p.error("--mix requires --lossless or --near")
     if args.x is None:
         args.x = [1, 2] if args.near else [4, 8, 12, 20, 32, 52, 80]
     if "x" in args.only and not args.xcodec:
@@ -236,8 +248,10 @@ def main():
               "vmaf_model": model if vmaf else None, "vmaf_sha256": sha(vmaf) if vmaf else None}
     if args.lossless:
         config["lossless"] = True
-    if args.near:
-        config["x_mode"] = "encode-near"
+    if args.near or args.mix:
+        config["x_mode"] = x_mode(args.lossless, args.near, args.mix)
+    if args.mix:
+        config["x_version"] = 8 if args.near else 7
     if args.single_thread:
         config["single_thread"] = True
     dest = out / "results.json"
@@ -265,12 +279,12 @@ def main():
                 if c == "x" and sha(codec) != result["codec_sha256"]:
                     raise ValueError("X executable changed between points")
                 command = encode_command(c, q, meta, raw, bitstream, args.profile, codec, args.lossless,
-                                         near=args.near, single_thread=args.single_thread)
+                                         near=args.near, single_thread=args.single_thread, mix=args.mix)
                 start = time.monotonic()
                 run(command)
                 point = measure(c, q, meta, raw, bitstream, codec, vmaf, model,
                                 time.monotonic() - start, args.lossless,
-                                near=args.near, single_thread=args.single_thread)
+                                near=args.near, single_thread=args.single_thread, mix=args.mix)
                 if c == "x" and sha(codec) != result["codec_sha256"]:
                     raise ValueError("X executable changed while scoring")
                 bitstream.replace(path)

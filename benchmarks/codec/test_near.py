@@ -31,6 +31,8 @@ class TestNear(unittest.TestCase):
             stream = Path(tmp) / "test.x"
             stream.write_bytes(b"GAL\x06" + bytes([32, 0, 64, 0, 0, 1, 0, 2]) + bytes(4))
             self.assertEqual(dimensions(stream), (32, 64, 256, 2))
+            stream.write_bytes(b"GAL\x08" + bytes([32, 0, 64, 0, 0, 1, 0, 2]) + bytes(4))
+            self.assertEqual(dimensions(stream), (32, 64, 256, 2))
             stream.write_bytes(b"GAL\x04" + bytes(12))
             with self.assertRaisesRegex(ValueError, "GAL6"):
                 dimensions(stream)
@@ -57,6 +59,14 @@ class TestNear(unittest.TestCase):
             report.write_text(json.dumps(doc))
             with self.assertRaisesRegex(ValueError, "SSE"):
                 combine([report])
+
+    def test_mix_commands(self):
+        meta = {"width": 64, "height": 64, "fps": "30/1", "frames": 8}
+        args = (meta, "in", "out", "slow", "codec")
+        self.assertEqual(encode_command("x", 0, *args, lossless=True, mix=True)[1], "encode-mix")
+        self.assertEqual(encode_command("x", 1, *args, near=True, mix=True)[1], "encode-near-mix")
+        with self.assertRaisesRegex(ValueError, "mix requires"):
+            encode_command("x", 1, *args, mix=True)
 
     def test_bound_and_flags(self):
         self.assertTrue(valid_quantizer("x", 16, near=True))
