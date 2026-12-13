@@ -2,8 +2,9 @@
 
 Three from-scratch research projects, with reproducible comparisons and recorded failures. [CI](https://github.com/takanotaiga/x/actions) tests portable and SIMD code on synthetic data; performance runs remain separate.
 
-[Current acceptance criteria](docs/acceptance.md): broader codec controls and
-raw-to-first exact-answer timing, including construction. The results below are
+[Acceptance criteria](docs/acceptance.md): broader codec controls and
+raw-to-first exact-answer timing, including construction. The [QP criteria](docs/qp-acceptance.md)
+separately score cold and repeated solves against verified controls. The results below are
 verified checkpoints, not claims that the expanded targets are met.
 
 ## Gale video codec
@@ -45,7 +46,7 @@ The encoder and decoder are self-contained C++20 with optional SIMD. They use no
 
 Use the stripped video-only demo copy locally or regenerate it with [strip_demo.sh](benchmarks/codec/strip_demo.sh). Audio and auxiliary metadata are outside the experiment; source captures, credentials, and raw frames are not part of the repository.
 
-## Exact static 3-D 1-nearest neighbor
+## Exact static 3-D nearest-neighbor search
 
 - **One query, no index:** [Stripe window](nearest_neighbor/oneshot/README.md)
   scans the original XYZ array without construction or a hidden packed copy.
@@ -75,6 +76,14 @@ Use the stripped video-only demo copy locally or regenerate it with [strip_demo.
   the trusted path beat the direct controls on held-out positions but
   neither path won any exterior-query seed. File read, decode and column
   conversion were measured separately.
+- **16 queries supplied together, raw input:** [QMask](nearest_neighbor/oneshot/QMASK_RESULT.md)
+  needs no data index and checks the interleaved signed-30 XYZ input once.
+  It beat the fastest of 41 controls by 1.40–2.26× across six synthetic
+  groups. The [independent full-range holdout](nearest_neighbor/oneshot/QMASK_HOLDOUT.md)
+  reproduced 1.60–2.14× across eight groups, winning all 56 paired
+  batches. Tied and late-arrival workloads made it about 4.6–4.8× slower
+  than the fastest control in that holdout. This is time to all 16 answers,
+  not a single-query latency improvement.
 - **Repeated queries:** the separately measured certified index below
   reports warm throughput without construction.
 
@@ -98,3 +107,14 @@ was mixed versus the best passing references, while the
 [v13 singleton-reduction experiment](qp/V13.md) improved a specific
 bounded dense family. The [evidence map](qp/EVIDENCE-MAP.md) summarizes
 public failures without pooling the datasets.
+
+The optional [v15 continuation](qp/V15.md) was 2.83× faster than the
+fastest verified external control across five updates on a fresh synthetic
+seed. Including setup, the first solve and format/copy costs, the median
+gain was 1.39×. [Optional v16 cold acceleration](qp/V16.md) was 2.49×
+versus the best verified OSQP settings but only 1.15× versus the fastest
+eligible external method across 18 held-out groups. Dense PIQP beat it on
+all three singular dense cases in that holdout. The [affine presolve
+screen](qp/AFFINE_GATE.md) sped up reducible problems against v16, but
+did not pass the external performance gate. None of these tests establishes
+broad superiority.
