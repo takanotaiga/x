@@ -23,7 +23,7 @@ jobs:
           persist-credentials: false
       - name: Build and check exactness
         run: |
-          c++ -std=c++20 -O3 -march=native -DXNN_CERTIFIED nearest_neighbor/nn.cpp -o "$RUNNER_TEMP/nn"
+          c++ -std=c++20 -O3 -march=native -ffp-contract=off -DXNN_CERTIFIED -DXNN_KD_BATCH nearest_neighbor/nn.cpp -o "$RUNNER_TEMP/nn"
           "$RUNNER_TEMP/nn" --test
       - name: Benchmark on a single runner CPU
         env:
