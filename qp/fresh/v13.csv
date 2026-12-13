@@ -1,0 +1,15 @@
+name,solver,group,reference,upper_checked,result,verified,exact_candidate,enclosed,native_us,setup_us,solve_us,binding_us,primal,dual,normal,gap,excess,enclosure_width
+QPLIB_8495,xqp,timeout,sol,False,timeout,False,False,False,,,,,,,,,,
+QPLIB_8500,xqp,completed,sol,False,status:profile_limit,False,False,False,,,,,0.01,3.999984000064e-06,0.01,0.0,,
+QPLIB_8515,xqp,completed,sol,False,verified,True,False,False,8720.779,520.375,8290.778,8904.389000235824,2.5537145582256973e-11,2.310130672959935e-08,2.5537145582256973e-11,2.698662714104035e-07,,
+QPLIB_8602,xqp,completed,sol,False,status:profile_limit,False,False,False,,,,,99.0,0.0,99.0,0.0,,
+QPLIB_8616,xqp,completed,sol,False,verified,True,False,False,133113.00499999998,4762.892000000001,128334.237,133179.30300036096,6.230345532408753e-11,2.554292243987016e-10,6.230345532408753e-11,6.175124256408695e-11,,
+QPLIB_8785,xqp,timeout,sol,False,timeout,False,False,False,,,,,,,,,,
+QPLIB_8790,xqp,completed,sol,True,verified,True,True,False,675364.4559999999,13261.982,661716.6749999999,675508.0740003905,0.0,6.3121747937098404e-12,0.0,1.5621768179861577e-11,1.5989483813485957e-18,
+QPLIB_8792,xqp,completed,sol,True,verified,True,False,False,3108.9639999999995,574.236,2489.4269999999997,3169.510000589071,0.0,4.876568204306923e-09,1.0842054099228584e-19,7.386369099550252e-12,2.530228346186456e-16,2.6544179329498265e-06
+QPLIB_8845,xqp,timeout,sol,False,timeout,False,False,False,,,,,,,,,,
+QPLIB_8906,xqp,timeout,sol,False,timeout,False,False,False,,,,,,,,,,
+QPLIB_8991,xqp,completed,sol,True,verified,True,True,False,3065.2630000000004,648.664,2419.5890000000004,3107.4540020199493,0.0,1.7338496825829445e-08,0.0,7.943683788906812e-08,9.87505741497169e-13,4.1839209277610646e-05
+QPLIB_9002,xqp,timeout,sol,False,timeout,False,False,False,,,,,,,,,,
+QPLIB_10034,xqp,timeout,sol,False,timeout,False,False,False,,,,,,,,,,
+QPLIB_10038,xqp,completed,constructed_zero_empty_file_no_published_point,True,status:profile_limit,False,False,False,,,,,0.0,0.0012484316576812707,0.0,0.0,0.0,
