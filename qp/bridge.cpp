@@ -4,6 +4,16 @@
 #include <chrono>
 
 using Clock = std::chrono::steady_clock;
+// Diagnostic outside the timed section. Keep the original stats ABI and
+// allow the same adapter to be built with pre-elimination headers.
+static thread_local int last_route = -1;
+template<class T> static int route(const T& value) {
+    if constexpr (requires { value.pin_attempted; value.pin_solved; })
+        return value.pin_solved ? 2 : value.pin_attempted ? 1 : 0;
+    return -1;
+}
+extern "C" int xqp_pin_route() noexcept { return last_route; }
+
 struct Matrix {
     int rows;
     const int *ptr, *col;
@@ -30,6 +40,7 @@ extern "C" int xqp_solve(void* ptr, int n, int m, const double* q, const double*
         auto begin = Clock::now();
         auto s = static_cast<xqp::Solver*>(ptr)->solve({q,q+n},{l,l+m},{u,u+m});
         *secs = std::chrono::duration<double>(Clock::now()-begin).count();
+        last_route = route(s);
         std::copy(s.x.begin(),s.x.end(),x);
         std::copy(s.y.begin(),s.y.end(),y);
         stats[0] = s.newton; stats[1] = s.admm; stats[2] = s.factorizations;

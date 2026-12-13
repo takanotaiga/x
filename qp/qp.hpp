@@ -75,6 +75,7 @@ struct Result {
     Status status = Status::limit;
     Vec x, y, certificate;
     int newton = 0, admm = 0, factorizations = 0, interior = 0, sweeps = 0, krylov = 0;
+    bool pin_attempted = false, pin_solved = false;
     int band_iterations = 0; // subset of the interior iterations
 };
 
@@ -1117,6 +1118,168 @@ class Solver {
             return true;
         }
     } dense;
+
+    // Dense SPD model with enough signed singleton rows to expose a
+    // much smaller free subproblem. The projected sweeps predict a face;
+    // solve that face in original coordinates before trusting it.
+    bool pinned(const Vec& q,const Vec& l,const Vec& u,Result& s) {
+        if (n<48 || n>1536 || m<=n || m>n+n/2 || diagonal ||
+            size_t(n)*n*3>opt.max_profile) return false;
+        Ids box(n,-1),extra;
+        Vec lo(n),hi(n),x(n),y(m),bar(n),step(n),sigma(m);
+        for (int i=0; i<m; ++i) {
+            int k=a.ptr[i], width=a.ptr[i+1]-k;
+            if (!width) return false;
+            if (width!=1) { extra.push_back(i); continue; }
+            int j=a.col[k];
+            double c=a.val[k];
+            if (box[j]!=-1 || !(std::abs(c)>=1e-8 && std::abs(c)<=1e8)) return false;
+            box[j]=i;
+            double b=l[i]/c, d=u[i]/c;
+            if ((std::isfinite(l[i]) && !std::isfinite(b)) ||
+                (std::isfinite(u[i]) && !std::isfinite(d)) ||
+                (l[i]!=0. && !b) || (u[i]!=0. && !d)) return false;
+            lo[j]=std::min(b,d);
+            hi[j]=std::max(b,d);
+            x[j]=std::clamp(0.,lo[j],hi[j]);
+        }
+        if (int(extra.size())!=m-n) return false;
+        if (dense.initialized) return false;
+        s.pin_attempted=true;
+        Vec h(size_t(n)*n);
+        for (int i=0; i<n; ++i) {
+            if (!(diag[i]>=1e-8 && diag[i]<=1e8)) return false;
+            for (int k=p.ptr[i]; k<p.ptr[i+1]; ++k) {
+                int j=p.col[k];
+                h[i*n+j]=h[j*n+i]=p.val[k];
+            }
+            step[i]=diag[i];
+        }
+        for (int i:extra) {
+            double total=0.;
+            for (int k=a.ptr[i]; k<a.ptr[i+1]; ++k) {
+                double v=std::abs(a.val[k]);
+                total+=v; step[a.col[k]]+=v;
+            }
+            if (!(total>=1e-8 && total<=1e8)) return false;
+            sigma[i]=.95/total;
+        }
+        for (double& v:step) v=1./v;
+        p.symmetric_product(x,grad);
+        for (int j=0; j<n; ++j) grad[j]+=q[j];
+        auto predict = [&] {
+            ++s.sweeps;
+            for (int j=0; j<n; ++j) {
+                double z=std::clamp(x[j]-step[j]*grad[j],lo[j],hi[j]);
+                double diff=z-x[j];
+                if (diff) {
+                    const double* col=h.data()+j*n;
+                    for (int i=0; i<n; ++i) grad[i]+=diff*col[i];
+                }
+                x[j]=z;
+                bar[j]=z+diff;
+            }
+            for (int i:extra) {
+                double mass=0.;
+                for (int k=a.ptr[i]; k<a.ptr[i+1]; ++k) {
+                    int j=a.col[k];
+                    if (x[j]>lo[j] && x[j]<hi[j]) mass+=std::abs(a.val[k]);
+                }
+                double rate=std::max(sigma[i],std::min(16*sigma[i],.7/std::max(1.,mass)));
+                double z=a.dot(i,bar)+y[i]/rate;
+                double next=rate*(z-std::clamp(z,l[i],u[i]));
+                if (next!=y[i]) a.add(i,next-y[i],grad);
+                y[i]=next;
+            }
+        };
+        auto fit = [&] {
+            ++s.newton;
+            s.x=x; s.y.assign(m,0.);
+            Ids free,index(n,-1),act;
+            for (int i=0; i<n; ++i) if (x[i]>lo[i] && x[i]<hi[i]) {
+                index[i]=int(free.size()); free.push_back(i); s.x[i]=0.;
+            }
+            int r=int(free.size());
+            if (4*r>3*n) return false;
+            Vec R(r*r),base(r),rows,b;
+            for (int i=0; i<r; ++i) {
+                int v=free[i];
+                base[i]=-q[v]-Dense::inner(h.data()+v*n,s.x.data(),n);
+                for (int j=i; j<r; ++j) R[i*r+j]=h[v*n+free[j]];
+            }
+            if (r) {
+                ++s.factorizations;
+                if (!Dense::factor(R,r)) return false;
+                Dense::forward(R,base.data(),r);
+            }
+            for (int i:extra) if (y[i] || l[i]==u[i]) {
+                int start=int(rows.size());
+                rows.resize(start+r);
+                bool any=false;
+                for (int k=a.ptr[i]; k<a.ptr[i+1]; ++k) {
+                    int v=index[a.col[k]];
+                    if (v>=0 && a.val[k]) { rows[start+v]=a.val[k]; any=true; }
+                }
+                if (!any) { rows.resize(start); s.y[i]=y[i]; continue; }
+                act.push_back(i);
+                if (int(act.size())>r) return false;
+                double* w=rows.data()+start;
+                Dense::forward(R,w,r);
+                double target=y[i]>0 ? u[i] : l[i];
+                b.push_back(Dense::inner(base.data(),w,r)+a.dot(i,s.x)-target);
+            }
+            int k=int(act.size());
+            if (k) {
+                Vec S(k*k);
+                for (int i=0; i<k; ++i)
+                    for (int j=i; j<k; ++j)
+                        S[i*k+j]=Dense::inner(rows.data()+i*r,rows.data()+j*r,r);
+                // Dependent restricted rows can have many valid duals.
+                // On late attempts center a small proximal shift at
+                // the multiplier estimate; verify unshifted KKT below.
+                if (s.sweeps>=128) for (int i=0; i<k; ++i) {
+                    S[i*k+i]+=1e-10;
+                    b[i]+=1e-10*y[act[i]];
+                }
+                ++s.factorizations;
+                if (!Dense::factor(S,k)) return false;
+                Dense::forward(S,b.data(),k);
+                Dense::backward(S,b,k);
+                for (int i=0; i<k; ++i) {
+                    s.y[act[i]]=b[i];
+                    for (int j=0; j<r; ++j) base[j]-=rows[i*r+j]*b[i];
+                }
+            }
+            if (r) Dense::backward(R,base,r);
+            for (int j=0; j<r; ++j) s.x[free[j]]=base[j];
+            Vec residual(n);
+            p.symmetric_product(s.x,residual);
+            for (int i:extra) if (s.y[i]) a.add(i,s.y[i],residual);
+            for (int j=0; j<n; ++j) if (index[j]<0) {
+                int t=box[j];
+                s.y[t]=-(q[j]+residual[j])/a.val[a.ptr[t]];
+            }
+            return true;
+        };
+        for (int count : {4,12,32,96,256,512,1024}) {
+            if (s.newton>=opt.max_newton) break;
+            for (int it=0; it<count; ++it) predict();
+            if (!std::isfinite(detail::norm(x)) || !std::isfinite(detail::norm(y))) break;
+            if (count==4) {
+                int free=0;
+                for (int i=0; i<n; ++i) free+=x[i]>lo[i] && x[i]<hi[i];
+                if (4*free>3*n) break;
+            }
+            if (!fit()) continue;
+            if (optimal(q,l,u,s)) {
+                s.pin_solved=true; s.status=Status::solved; return true;
+            }
+            p.symmetric_product(x,grad);
+            for (int i:extra) if (y[i]) a.add(i,y[i],grad);
+            for (int j=0; j<n; ++j) grad[j]+=q[j];
+        }
+        return false;
+    }
 
     bool condensed(const Vec& q,const Vec& l,const Vec& u,Result& s) {
         if (!dense.initialized) {
@@ -2258,6 +2421,9 @@ private:
             for (int i = 0; i < m; ++i) active[i] = l[i] == u[i] ? 2 : 0;
         }
         if (dense.eligible && opt.max_newton) {
+            if (pinned(q,l,u,s)) return s;
+            s.x.assign(n,0.);
+            s.y.assign(m,0.);
             if (condensed(q,l,u,s)) return s;
             s.x.assign(n,0.);
             s.y.assign(m,0.);

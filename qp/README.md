@@ -55,6 +55,9 @@ int main() {
 - [Revision 12](V12.md) handles crowded working sets and can apply
   predictor/corrector steps with a pentadiagonal factor and one border
   for narrow finite-interval problems.
+- [Revision 13](V13.md) can eliminate signed active singleton bounds
+  before factoring a smaller dense subproblem. It checks every original
+  row and reconstructs each pinned multiplier with its original sign.
 - General QPs use simultaneous working-set updates. A proximal regularization
   on both blocks of the saddle system permits dependent constraints; the
   residual is checked against the original, unregularized problem. The LDLᵀ
@@ -134,9 +137,13 @@ witness and a separate feasible point. Unpaired timings are not speedups.
 bounds the unknown optimum using an interior point and a curvature proof.
 It separates external controls, tighter stopping tests and path ablations.
 
+[Revision 13](V13.md) checks signed and missing endpoints, dense
+factor models, full Gram matrices and loose-box controls. It reports
+when the new route succeeds, falls back or is bypassed.
 
-See the [large Maros results](holdout/RESULTS-v7.md), [ordered OQP
-sequences](oqp/RESULTS-v8.md), and [independent QPLIB cases](fresh/RESULTS-v9.md)
-for recorded results and non-passes outside the synthetic family tests.
 
-[Failure modes by corpus](EVIDENCE-MAP.md) preserves those distinctions without pooling.
+See independent [Maros–Mészáros](holdout/RESULTS-v7.md), [ordered OQP](oqp/RESULTS-v8.md)
+and [QPLIB](fresh/RESULTS-v9.md) results for public workload performance,
+with failures and timeouts retained. None demonstrates a blanket advantage.
+
+The [offline evidence map](EVIDENCE-MAP.md) separates failure modes without pooling the corpora.

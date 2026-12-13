@@ -580,7 +580,80 @@ static void narrow_intervals() {
     run(65537,131074,plain,false);
 }
 
+// Signed singleton elimination, one-sided boxes, changing faces and
+// moderately coupled dense curvature. Retain the original-domain KKT test.
+static void signed_pins() {
+    constexpr int n=64;
+    Csr p,a;
+    for (int i=0; i<n; ++i) {
+        for (int j=0; j<=i; ++j) {
+            p.col.push_back(j);
+            p.val.push_back((i==j ? 2. : 0.) + (i%2==j%2 ? 1. : -1.)/64.);
+        }
+        p.ptr.push_back(int(p.col.size()));
+        a.col.push_back(i);
+        a.val.push_back(i%3 ? -.5 : 2.);
+        a.ptr.push_back(int(a.col.size()));
+    }
+    for (int j=0; j<n; j+=4) {
+        a.col.insert(a.col.end(),{j,j+3});
+        a.val.insert(a.val.end(),{.25,1.});
+        a.ptr.push_back(int(a.col.size()));
+    }
+    Solver solver(p,a);
+    int m=a.rows();
+    for (int k=0; k<3; ++k) {
+        Vec x(n),q(n),l(m),u(m);
+        for (int j=0; j<n; ++j) x[j]=((j+5*k)%13-6)/32.;
+        p.symmetric_product(x,q);
+        for (double& z:q) z=-z;
+        for (int t=0; t<m; ++t) {
+            double b=a.dot(t,x);
+            bool active=t<n ? t%4!=3 : t%3==1;
+            double y=active ? ((k+t)%2 ? -.25 : .5) : 0.;
+            if (k==2 && t==2) y=0x1p-23;
+            l[t]=y<0 ? b : (t%3 ? b-1. : -inf);
+            u[t]=y>0 ? b : (t%3==1 ? inf : b+1.);
+            if (k==2 && t==11) u[t]=b+0x1p-25;
+            a.add(t,-y,q);
+        }
+        auto s=solver.solve(q,l,u);
+        require(s.status==Status::solved && (k==2 || s.pin_solved),"signed pins");
+        near(s.x,x);
+        Vec error(n);
+        p.symmetric_product(s.x,error);
+        for (int j=0; j<n; ++j) error[j]+=q[j];
+        for (int i=0; i<m; ++i) {
+            a.add(i,s.y[i],error);
+            double z=a.dot(i,s.x);
+            require(std::abs(z-std::clamp(z+s.y[i],l[i],u[i]))<1e-6,
+                    "signed pins original bounds");
+        }
+        near(error,Vec(n),1e-6);
+    }
+    // Extreme, duplicate or collapsed singleton coefficients must not
+    // reach the new quotient routine. A harmless zero objective lets the
+    // ordinary solver recover without relying on that optimization.
+    for (double c : {0.,0x1p-40,-0x1p-40,0x1p40,-0x1p40}) {
+        Csr copy=a;
+        copy.val[1]=c;
+        auto s=Solver(p,copy).solve(Vec(n),Vec(m,-1.),Vec(m,1.));
+        require(!s.pin_attempted && !s.pin_solved && s.status==Status::solved,
+                "unsafe signed quotient bypass");
+        near(s.x,Vec(n));
+    }
+    Csr copy=a;
+    copy.col[1]=0;
+    auto s=Solver(p,copy).solve(Vec(n),Vec(m,-1.),Vec(m,1.));
+    require(!s.pin_attempted && s.status==Status::solved,"duplicate pin bypass");
+    s=Solver(p,a).solve(Vec(n),Vec(m,-1.),Vec(m,1.));
+    require(s.pin_attempted && !s.pin_solved && s.status==Status::solved,
+            "too many movable coordinates must fall back");
+    near(s.x,Vec(n));
+}
+
 int main() {
+    signed_pins();
     narrow_intervals();
     multirow();
     signed_certificate();

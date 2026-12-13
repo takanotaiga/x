@@ -118,6 +118,20 @@ of 359/391 and 360/391, including 79 exact rays at each tolerance.
 timings with unplanted objectives, independent duality-gap bounds,
 and warm-case losses.
 
+## Dense bounded-core snapshot
+
+[The v13 rerun](v13.json) retains 359/391 and 360/391 on the
+adversarial suite, including 79 checked exact rays at each tolerance.
+[The dense study](../V13.md) separately tests singleton pinning,
+large bounded rows, and non-target regressions.
+
+## Dense singleton-reduction snapshot
+
+[The v13 rerun](v13.json) retains 359/391 and 360/391, including
+79 verified rays at each tolerance, on the unchanged adversarial
+suite. The [separate v13 tests](../V13.md) cover original-unit
+duality checks and timings for the bounded dense path.
+
 ## Checks
 
 Python fractions represent the **actual binary64 inputs and outputs** exactly.
