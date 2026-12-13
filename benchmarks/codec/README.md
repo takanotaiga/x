@@ -140,3 +140,36 @@ directory. This does not change the reference settings:
 The runner rejects `--mix` without either mode and stores the X command and
 required bitstream version as `config.x_mode` and `config.x_version`. Run
 `near_audit.py` on either GAL6 or GAL8; it rejects other profiles.
+
+## Other FFmpeg controls
+
+`extra.py` reuses the source extraction and metrics from `rd.py`. It writes
+`extra.json` in a separate directory, including version strings, flags, packet
+sizes, file hashes and decoded hashes. It does **not** mix extra controls into
+the original three-codec comparison. The default exact run requires libx264,
+libvpx-vp9 and FFV1. `--frames 8` limits the command to the prefix; omit it
+to measure all 104 frames.
+
+```sh
+python3 benchmarks/codec/extra.py "$demo" /tmp/other-exact --frames 8 --lossless
+python3 benchmarks/codec/extra.py "$demo" /tmp/other-near --frames 8 \
+  --codecs x264 vp9 --x264 1,3,5 --vp9 1,4,8 --vmaf-bin "$vmaf"
+```
+
+Each encoder runs one at a time, using one thread. The exact results use
+x264 veryslow QP 0, libvpx-vp9 good CPU-used 1 with `-lossless 1`, and FFV1
+version 3 with a custom range table and context model 1. A failed full raw
+SHA-256 match aborts the run. For lossy tests use positive CRFs for H.264
+and VP9; FFV1 is lossless only. The settings are recorded per point.
+
+The comparison uses `bytes`, not the larger `file_bytes`:
+
+- H.264: the full Annex B stream including SPS/PPS, excluding optional SEI.
+- VP9: all IVF packet payloads. The 32-byte file header and 12-byte headers
+  per packet belong to IVF and are excluded.
+- FFV1: all Matroska video packet payloads plus the required
+  [configuration record](https://www.rfc-editor.org/rfc/rfc9043.html#section-4.2).
+  Container identifiers can change even when compressed sizes are identical.
+
+These files remain in the local run directory. Report only metrics derived
+from an identical source, raster, frame count and sampling cadence.
