@@ -1,0 +1,13 @@
+Cpus_allowed_list:	4
+processor	: 4
+vendor_id	: GenuineIntel
+model name	: INTEL(R) XEON(R) PLATINUM 8573C
+cpu MHz		: 2300.000
+physical id	: 0
+core id		: 4
+g++ (Debian 14.2.0-19) 14.2.0
+GNU objdump (GNU Binutils for Debian) 2.44
+3dcbd1dc7ffbfd75aa876ae0ed737d1fa8ef2620dc137af0597e102260e38d45  cross8
+0bb37d2864b11b33244ce0db4a98a24ea767b459ba0086538fd27652c7f2f500  cross2.o
+4d78dc6ad184677ea80d7526598c10958fc0571472e029eb0fba97544255b8c8  cross512.o
+204970339abd58448b8d61b6c86549d57ab6bdd6e66e0b117a1ccc2df8525d53  diagnose
