@@ -1,0 +1,57 @@
+name: Exact binary32 first-answer comparison
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/binary32-holdout.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  exact-float:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        isa: [native, avx2]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify exact dyadic results; measure fixed no-index candidates
+        shell: bash
+        env:
+          ISA: ${{ matrix.isa }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/exact-binary32"
+          mkdir -p "$out"
+          { lscpu; c++ --version; git rev-parse HEAD; } > "$out/environment.txt"
+          cpu=$(awk '/Cpus_allowed_list/ {split($2, a, /[,-]/); print a[1]}' /proc/self/status)
+          cd nearest_neighbor/oneshot
+          args=(-march=native)
+          if [[ "$ISA" == avx2 ]]; then
+            if ! grep -qw avx2 /proc/cpuinfo; then
+              echo 'Skipped: AVX2 unavailable' | tee "$out/skipped.txt"
+              exit 0
+            fi
+            args=(-march=x86-64-v3 -mno-avx512f)
+          fi
+          c++ -std=c++20 -O3 -ffp-contract=off "${args[@]}" -Wall -Wextra -Werror binary32.cpp -o binary32
+          taskset -c "$cpu" ./binary32 | tee "$out/correctness.txt"
+          mkdir "$out/trials"
+          { echo "Affinity: $cpu"; g++ --version; sha256sum binary32; } > "$out/trials/host.txt"
+          for seed in 438523 279821 713867; do
+            for n in 262144 1000003; do
+              taskset -c "$cpu" ./binary32 "$n" 7 "$seed" > "$out/trials/n${n}_s${seed}.csv"
+            done
+          done
+          python3 -B binary32_report.py --campaign "$out"/trials/*.csv | tee "$out/summary.md"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: binary32-${{ matrix.isa }}
+          path: ${{ runner.temp }}/exact-binary32/
+          if-no-files-found: error
