@@ -1,0 +1,64 @@
+{
+  "protocol": "Gale GAL8 versus AV2, independent pre-specified micro-window transfer check v1.",
+  "scope": "Reuses the two natural sources seen in prior GAL8 controls, not fresh blinded content. New crops and temporal window; no earlier coded numbers reused. VVC reuse excluded because geometry and hashes differ. No extrapolation to native, complete sequences or delivery rates.",
+  "parent_plan_sha256": "a5ba3d66f954cbf091032dbdd7d29462966fc9f09001c8c5f6f19f9539a843cf",
+  "input_code_sha256": {
+    "heldout_near_inputs.py": "77867e0771da130c08c2d0b12488ef2f543ea07d45a892b3b6754cca3146471d",
+    "heldout_av2_inputs.py": "cbcfdb5d3e12e0f58bc81e514bdf863a45b1f589ec93d4fed58067329b652fd6"
+  },
+  "cases": {
+    "FourPeople_1280x720_60": {
+      "fps": "60/1",
+      "native_crop": [
+        128,
+        96,
+        576,
+        312
+      ],
+      "raw_sha256": "3e03f0929e3e37a2e0317a2e27bae8e06607b8348c0f1fd49f271e6114dd155b"
+    },
+    "blue_sky_1080p25": {
+      "fps": "25/1",
+      "native_crop": [
+        128,
+        96,
+        896,
+        492
+      ],
+      "raw_sha256": "993e8cbb83a9f13e831141b0719b3fb0c39f197de1d82b4fc184675f9f439cbf"
+    }
+  },
+  "material": "For both Xiph prefixes take zero-based frames [9,14), native center crop 128x96, no resampling, I420, five frames, 92160 bytes per window. native_crop = [width,height,x,y]. The same reference bytes for each encoder.",
+  "candidate": {
+    "codec": "Gale GAL8",
+    "mode": "encode-near-mix",
+    "source_commit": "4462ea6af2a67861a3a9360ede2366973acc7870",
+    "bounds": [
+      1,
+      2,
+      4
+    ],
+    "binary_sha256": "f0e87f7ef02747dbbdbbe00e555a896240a73168bc8c7a0f9388a9315e545624"
+  },
+  "av2": {
+    "reference": "AOMediaCodec/avm",
+    "tag": "v1.0.0",
+    "archive_sha256": "073fc0f92a036a97b0067b6173e6367f1cf349e0fcd9fcb6a641b6d5720591ac",
+    "binary_sha256": {
+      "avmenc": "8f708347a0acebf9ef2aee3b8b0e326f89b4ba8d051e28f58a33a838b0cb2d8e",
+      "avmdec": "89208c3724f507b5b7a2bce4c76830d3594065bf5a2e0e6f8594abddefe59389"
+    },
+    "qp_order": [
+      4,
+      40,
+      16,
+      80
+    ],
+    "cpu_used": 9,
+    "threads": 1,
+    "options": "external.commands av2: 8-bit I420, constant quality, one pass, OBU. AVM reference decoder outputs I420 at 8 bits. Fastest requested speed; not a claim about best AV2."
+  },
+  "schedule": "Run bound-major then QP-major in listed order. Each setting on both sources, FourPeople first. Single core. Require 4096 MiB MemAvailable on Linux before each encode. Maximum 180 seconds per encode, 30 per decode, 1500 seconds overall including guard waits. Record any timeouts or failures, never change presets, no replacement clips.",
+  "validation": "Count complete elementary stream bytes. Decode every point, bind stream and reconstruction hashes, verify sample count and peak absolute sample error and SSE over every I420 byte in every frame. Disqualify any GAL8 bound violation. Compare aggregate FFmpeg PSNR with integer SSE. Preserve all exact, failed and nonoverlapping points in the report.",
+  "analysis": "Per case, finite successful points only. Primary: B1,B2. Separate sensitivity: B1,B2,B4. Compare per metric PSNR average and SSIM All separately, mean paired log-byte delta over a strictly positive-width intersection of empirical Pareto frontiers. Positive means GAL8 larger, no extrapolation or joint-match claim. A primary point failure invalidates that comparison. No VMAF at this tiny raster. No pooled result."
+}
