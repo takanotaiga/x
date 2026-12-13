@@ -1,0 +1,4 @@
+STOP missing [] targets_verified 4 target_external_wins 1 coverage_losses 0 wrong_or_uncertified_solved 0
+external/affine 4 / 4 0.6991993
+best_v16/affine 4 / 4 3.6926298
+affine/default_no_reduction 3 / 3 1.0235249
