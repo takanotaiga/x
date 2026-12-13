@@ -72,6 +72,18 @@
           "candidate_source_commit": "e1bfa6b2e2a97f893513d41347df20e4dd6f7410",
           "delta_vs_hevc_pct": -13.337850707984355,
           "delta_vs_av1_pct": -7.493953596539537
+        },
+        "GAL7 mix": {
+          "encoder": "x",
+          "q": 0,
+          "mode": "encode-mix",
+          "lossless": true,
+          "bytes": 8680668,
+          "encoded_sha256": "01705baf429a44a583db33bc18c5600a4556240d09b83b1ffa121e43e80886ab",
+          "decoded_sha256": "4730e95233db8be382b77cf280a5022db3e0a10bd880f60383bd8e4a19023a24",
+          "candidate_source_commit": "68ccb8e2a82d50ec6f84ccb8e5a3e71f4a971321",
+          "delta_vs_hevc_pct": -14.962058167353941,
+          "delta_vs_av1_pct": -9.227686394915136
         }
       }
     },
@@ -145,6 +157,18 @@
           "candidate_source_commit": "42d3b4ef8521680fb5f5ccc460e4b2a31c002589",
           "delta_vs_hevc_pct": -12.727561909649276,
           "delta_vs_av1_pct": -4.950787440608872
+        },
+        "GAL7 mix": {
+          "encoder": "x",
+          "q": 0,
+          "mode": "encode-mix",
+          "lossless": true,
+          "bytes": 19777731,
+          "encoded_sha256": "70b063c52e5c31664163f35e126fbb6524f4443222d8378d2aa35bb307fb1530",
+          "decoded_sha256": "f58f206c00b2c2d69d7b7d39cb283054078bef65a57e19dee3db85fc3db78404",
+          "candidate_source_commit": "68ccb8e2a82d50ec6f84ccb8e5a3e71f4a971321",
+          "delta_vs_hevc_pct": -14.263990477269262,
+          "delta_vs_av1_pct": -6.624125881719511
         }
       }
     }

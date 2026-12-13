@@ -1,0 +1,404 @@
+{
+  "config": {
+    "source": {
+      "source_sha256": "2f2dadc34dd92d66dfad60d207edbb9f2924fa2002c5cd400fa7e644d9bcb2fd",
+      "stream": {
+        "codec_name": "h264",
+        "width": 3840,
+        "height": 2160,
+        "pix_fmt": "yuv420p",
+        "color_range": "tv",
+        "color_space": "bt709",
+        "r_frame_rate": "30/1",
+        "avg_frame_rate": "30/1",
+        "time_base": "1/90000",
+        "nb_frames": "104"
+      },
+      "width": 768,
+      "height": 432,
+      "frames": 9,
+      "fps": "30/1",
+      "filter": "crop=768:432:1536:864,format=yuv420p",
+      "native_full_clip": false,
+      "first_timestamp": 0,
+      "pts_step": 3000,
+      "ffmpeg": "ffmpeg version 7.1.6-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers",
+      "raw_sha256": "3c75881ff3e6e5eac098fee051ed8cf6898d800f16d3ff5b5ea04871794bf9dd"
+    },
+    "profile": "slow",
+    "single_thread": true,
+    "presets": [
+      "slow",
+      3
+    ],
+    "x_mode": "encode-near",
+    "vmaf_model": "vmaf_v0.6.1",
+    "vmaf_sha256": "55e2eeff3ecefe8585467afc215d25ab27dcba109bc03f65e71a77ea4e634cdd"
+  },
+  "points": [
+    {
+      "encoder": "x",
+      "q": 1,
+      "bytes": 511912,
+      "encoded_sha256": "2d9b2ede107240c32f9466060e23a0ebdc77a8e82b789a97119d84749b7ec4fa",
+      "decoded_sha256": "04d16721cba4332d33ca7aa0e30797370f089b130ac1b47b75a22a021d7b4982",
+      "encode_s": 13.160991,
+      "decode_s": 3.300084,
+      "psnr_y": 54.669656,
+      "psnr": 55.475178,
+      "ssim_y": 0.998762,
+      "ssim": 0.998688,
+      "vmaf": 99.714251,
+      "peak_absolute_sample_error": 1,
+      "frame_audit": [
+        {
+          "frame": 0,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 1,
+          "sse": 127515,
+          "peak": 1,
+          "PSNR": 54.044553115368444
+        },
+        {
+          "frame": 2,
+          "sse": 139701,
+          "peak": 1,
+          "PSNR": 53.648170719018786
+        },
+        {
+          "frame": 3,
+          "sse": 137770,
+          "peak": 1,
+          "PSNR": 53.708619283631116
+        },
+        {
+          "frame": 4,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 5,
+          "sse": 131577,
+          "peak": 1,
+          "PSNR": 53.90836606656704
+        },
+        {
+          "frame": 6,
+          "sse": 143797,
+          "peak": 1,
+          "PSNR": 53.522667612032386
+        },
+        {
+          "frame": 7,
+          "sse": 145186,
+          "peak": 1,
+          "PSNR": 53.48091846548395
+        },
+        {
+          "frame": 8,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        }
+      ]
+    },
+    {
+      "encoder": "hevc",
+      "q": 2,
+      "bytes": 616885,
+      "encoded_sha256": "857ef01a749b37762e27aa5e2b9463cbab7b17a68376761a3d65cc7085dea51e",
+      "decoded_sha256": "2bdc9afb67c92d95820be15a11d7f2cfd1d2c639dc135ca5efb1c0043c373236",
+      "encode_s": 5.348439,
+      "decode_s": 0.304603,
+      "psnr_y": 54.089125,
+      "psnr": 55.15159,
+      "ssim_y": 0.998558,
+      "ssim": 0.998596,
+      "vmaf": 99.708897
+    },
+    {
+      "encoder": "hevc",
+      "q": 5,
+      "bytes": 444621,
+      "encoded_sha256": "334cc1e7e9346addb44b705089476bf37156116b152ac1cb97fad70551db9c07",
+      "decoded_sha256": "48dbd0808684825719224ba47ec127631f5681299de35daac0a46c4e541fce8b",
+      "encode_s": 4.994319,
+      "decode_s": 0.306342,
+      "psnr_y": 51.679593,
+      "psnr": 52.846731,
+      "ssim_y": 0.997589,
+      "ssim": 0.997753,
+      "vmaf": 99.692783
+    },
+    {
+      "encoder": "hevc",
+      "q": 9,
+      "bytes": 280140,
+      "encoded_sha256": "eed5959b19993891cd32bdb750dbd32584cd32707160ff445edea578f2a6adbf",
+      "decoded_sha256": "2791ac62dd50bf4591b3fd854b2c06aa18df54488f967efc962e5ba2ac5fd460",
+      "encode_s": 4.685703,
+      "decode_s": 0.238389,
+      "psnr_y": 49.18418,
+      "psnr": 50.408495,
+      "ssim_y": 0.996001,
+      "ssim": 0.996329,
+      "vmaf": 99.65471
+    },
+    {
+      "encoder": "hevc",
+      "q": 13,
+      "bytes": 179804,
+      "encoded_sha256": "a8d30dfba3775652042e08ba67dc42743ea0d3e4488a2f966cb039830a247f30",
+      "decoded_sha256": "2e00741197be98e6de81c017a8cda47406f6d63bc9ba240554c6aa8274c0f759",
+      "encode_s": 4.444298,
+      "decode_s": 0.246736,
+      "psnr_y": 47.016955,
+      "psnr": 48.313928,
+      "ssim_y": 0.993878,
+      "ssim": 0.994541,
+      "vmaf": 99.587714
+    },
+    {
+      "encoder": "hevc",
+      "q": 17,
+      "bytes": 121173,
+      "encoded_sha256": "a571708e5f624286c20277045779dfc626cb065b3bd73f6d1ba8ec8d5d0754da",
+      "decoded_sha256": "25484cdcdd833cb9ebdf2d52d49c7ced1fbdbef111aff08c0bf53750d5f45b84",
+      "encode_s": 3.570988,
+      "decode_s": 0.216491,
+      "psnr_y": 44.887384,
+      "psnr": 46.249761,
+      "ssim_y": 0.990715,
+      "ssim": 0.992004,
+      "vmaf": 99.462397
+    },
+    {
+      "encoder": "aom",
+      "q": 1,
+      "bytes": 720142,
+      "encoded_sha256": "9ed38b7678f8721317798b7202e3a8a0a5d00d23440c1a163cc9fc8a7136d467",
+      "decoded_sha256": "aa84953203645717424b34278728939759d3f5fe1f130974b61f5ea2a04404fe",
+      "encode_s": 81.483953,
+      "decode_s": 1.219149,
+      "psnr_y": 51.391394,
+      "psnr": 52.703907,
+      "ssim_y": 0.997743,
+      "ssim": 0.998036,
+      "vmaf": 99.113991
+    },
+    {
+      "encoder": "aom",
+      "q": 5,
+      "bytes": 269905,
+      "encoded_sha256": "b5f57e75015878e77b14b2eec9d01c29bf7d5e1c3423f2026e521df969211c95",
+      "decoded_sha256": "426076e5ffa9a60451db21ee0af191f15a74f835eb6fea1c041936234aed1730",
+      "encode_s": 74.095199,
+      "decode_s": 0.342027,
+      "psnr_y": 47.895825,
+      "psnr": 49.196868,
+      "ssim_y": 0.994895,
+      "ssim": 0.995497,
+      "vmaf": 99.073979
+    },
+    {
+      "encoder": "aom",
+      "q": 10,
+      "bytes": 158352,
+      "encoded_sha256": "a993b265f2e36b0fbc73872cfc182eb121d2c9ffe5f16d3e24cffab26c7a60a8",
+      "decoded_sha256": "bb89e4733fb13ba9b637ca6c54b9dd7e8893e1a6694588a7a421cef66e5921e8",
+      "encode_s": 41.444139,
+      "decode_s": 0.711592,
+      "psnr_y": 45.741044,
+      "psnr": 47.088139,
+      "ssim_y": 0.992173,
+      "ssim": 0.993224,
+      "vmaf": 99.031576
+    },
+    {
+      "encoder": "aom",
+      "q": 15,
+      "bytes": 118930,
+      "encoded_sha256": "d51e1296bc4e756bcc5267f7154cf5029aaed7b344cb499ee3483931d738f76c",
+      "decoded_sha256": "6170c41f2da5dac35fc40b1b8c726c074ffc07ca796349e5cef75596ac6da79e",
+      "encode_s": 82.15978,
+      "decode_s": 0.879671,
+      "psnr_y": 44.479612,
+      "psnr": 45.860497,
+      "ssim_y": 0.989972,
+      "ssim": 0.991471,
+      "vmaf": 99.008217
+    },
+    {
+      "encoder": "aom",
+      "q": 20,
+      "bytes": 94401,
+      "encoded_sha256": "f614f119d1c13b1e1d7b8fedf80ac220c174d0854c0532182d3db9ed0283d37a",
+      "decoded_sha256": "71c912208773892c7d2c8f3285a37b1c89b98332d28627345a8453dc4f6976b9",
+      "encode_s": 56.957926,
+      "decode_s": 1.108697,
+      "psnr_y": 43.394188,
+      "psnr": 44.791494,
+      "ssim_y": 0.987542,
+      "ssim": 0.989496,
+      "vmaf": 98.947997
+    },
+    {
+      "encoder": "x",
+      "q": 2,
+      "bytes": 443844,
+      "encoded_sha256": "6352fb40094e6d280f7d39a97063a60cb7ea82bf2d747c765a2a108dd3806f83",
+      "decoded_sha256": "af086cbcd39acc6e293768392caf11afbea8f3e625a446ca7dc05624daf1d7c9",
+      "encode_s": 1.091764,
+      "decode_s": 0.255193,
+      "psnr_y": 50.969584,
+      "psnr": 51.326225,
+      "ssim_y": 0.997375,
+      "ssim": 0.996802,
+      "vmaf": 99.714251,
+      "peak_absolute_sample_error": 2,
+      "frame_audit": [
+        {
+          "frame": 0,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 1,
+          "sse": 332871,
+          "peak": 2,
+          "PSNR": 49.87740626063882
+        },
+        {
+          "frame": 2,
+          "sse": 397290,
+          "peak": 2,
+          "PSNR": 49.109089529995146
+        },
+        {
+          "frame": 3,
+          "sse": 378348,
+          "peak": 2,
+          "PSNR": 49.32125144201224
+        },
+        {
+          "frame": 4,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        },
+        {
+          "frame": 5,
+          "sse": 317727,
+          "peak": 2,
+          "PSNR": 50.07962464631664
+        },
+        {
+          "frame": 6,
+          "sse": 353856,
+          "peak": 2,
+          "PSNR": 49.61190022847393
+        },
+        {
+          "frame": 7,
+          "sse": 365942,
+          "peak": 2,
+          "PSNR": 49.466043294521555
+        },
+        {
+          "frame": 8,
+          "sse": 0,
+          "peak": 0,
+          "PSNR": "lossless"
+        }
+      ]
+    },
+    {
+      "encoder": "hevc",
+      "q": 0,
+      "bytes": 756387,
+      "encoded_sha256": "0f462f6718bd43ca1edcfba6b83189b6d392fd86a6c94b5d23b8aee7f3ebfc8e",
+      "decoded_sha256": "568cc316004a938fbec2b83e27ce3683a27dc093c5d8ed06a048db8086809f1a",
+      "encode_s": 4.841603,
+      "decode_s": 0.280911,
+      "psnr_y": 56.244151,
+      "psnr": 57.177051,
+      "ssim_y": 0.999112,
+      "ssim": 0.999081,
+      "vmaf": 99.713373
+    }
+  ],
+  "comparison": {
+    "status": "measured",
+    "metrics": {
+      "psnr": {
+        "range": [
+          51.326225,
+          52.703907
+        ],
+        "x_rate_delta_pct": {
+          "hevc": 19.66208906605102,
+          "aom": -23.473064800779525
+        },
+        "estimated_bytes": [
+          {
+            "quality": 51.326225,
+            "x": 443844.0,
+            "hevc": 333337.9344956606,
+            "aom": 489767.2255739205
+          },
+          {
+            "quality": 52.703907,
+            "x": 465378.3207404491,
+            "hevc": 432751.51853526826,
+            "aom": 720142.0
+          }
+        ]
+      },
+      "ssim": {
+        "range": [
+          0.996802,
+          0.998036
+        ],
+        "x_rate_delta_pct": {
+          "hevc": 16.32247385402438,
+          "aom": -18.029780031685274
+        },
+        "estimated_bytes": [
+          {
+            "quality": 0.996802,
+            "x": 443844.0,
+            "hevc": 326596.8095467372,
+            "aom": 446965.2035556483
+          },
+          {
+            "quality": 0.997753,
+            "x": 476953.09748961695,
+            "hevc": 444621.0,
+            "aom": 645524.2639445749
+          },
+          {
+            "quality": 0.998036,
+            "x": 487274.52032149065,
+            "hevc": 496286.10705217876,
+            "aom": 720142.0
+          }
+        ]
+      },
+      "vmaf": {
+        "status": "no common interval"
+      }
+    },
+    "joint_matched_points": []
+  },
+  "codec_sha256": "44acd0b2980489575970a18928846adcb20bc1acbf5ed92e04856efe103f6b98",
+  "cpp_sha256": "fe8f1d036b567415a59ac2a14d8bddd2a9bb2594f496e283e20de180b2154b12",
+  "global_motion_sha256": "c9adb885194a6e01ea89edae27f2df3b5ae33be1e45707bfba8792403987f1b3",
+  "note": "Bounded-error GAL6 only. The q value denotes B for X and CRF for controls. Each candidate was decoded twice, including a separate per-sample audit. x265: pools=none:frame-threads=1:log-level=error:info=0; libaom: -threads 1 -row-mt 1 -lag-in-frames 35 -b:v 0. VMAF near 100 is saturated. Timings reflect concurrent load and should not be compared. A measured point above a control's quality range is not an interpolated equal-quality result.",
+  "candidate_source_commit": "8aa2999064838fe07f86a27fabeb9cbe5a938e9f"
+}
