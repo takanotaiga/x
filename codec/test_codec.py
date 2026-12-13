@@ -74,8 +74,21 @@ def test(executable, folder):
     if decoded.read_bytes() != clip:
         raise AssertionError("adaptive entropy reconstruction")
     src.write_bytes(clip)
+    run("encode-compact", src, stream, w, h, n, 0)
+    compact = stream.read_bytes()
+    if compact[:4] != b"GAL\x0a" or compact[11] != 0:
+        raise AssertionError("missing compact profile")
+    src.unlink()
+    run("decode", stream, decoded)
+    if decoded.read_bytes() != clip:
+        raise AssertionError("compact exact reconstruction")
+    src.write_bytes(clip)
+    run("encode-compact", src, stream, w, h, n, 0)
+    if stream.read_bytes() != compact:
+        raise AssertionError("nondeterministic compact encode")
+    run("encode-compact", src, stream, w, h, n, 1, ok=False)
     run("encode-best", src, stream, w, h, n, 0)
-    if stream.stat().st_size > min(len(base), len(mix)):
+    if stream.stat().st_size > min(len(base), len(mix), len(compact)):
         raise AssertionError("best search regressed size")
     run("decode", stream, decoded)
     if decoded.read_bytes() != clip:
@@ -97,6 +110,11 @@ def test(executable, folder):
         run("decode", stream, decoded)
         if decoded.read_bytes() != data:
             raise AssertionError(("adaptive entropy random round trip", w, h, n))
+        run("encode-compact", src, stream, w, h, n, 0)
+        src.unlink()
+        run("decode", stream, decoded)
+        if decoded.read_bytes() != data:
+            raise AssertionError(("compact random round trip", w, h, n))
         for bound in (1, 2, 7, 16):
             src.write_bytes(data)
             run("encode-near", src, stream, w, h, n, bound)

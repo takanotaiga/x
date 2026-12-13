@@ -13,7 +13,7 @@ python3 codec/test_codec.py ./xcodec
 ./xcodec encode clip.yuv lossless.x 3840 2160 104 0
 ./xcodec decode lossless.x restored.yuv
 cmp clip.yuv restored.yuv
-# Optional exhaustive comparison of four exact profiles:
+# Optional exhaustive comparison of five exact profiles:
 ./xcodec encode-best clip.yuv smallest.x 3840 2160 104 0
 ./xcodec encode clip.yuv lossy.x 3840 2160 104 20
 ./xcodec decode lossy.x preview.yuv
@@ -87,9 +87,9 @@ use observed bits and already reconstructed neighborhoods. Encoder and
 decoder both start at zero; there are no weights to ship separately.
 This mode adds decoding work. The default `encode ... 0` remains version 4.
 
-The optional `encode-best` measures whole-stream sizes for all four exact
-profiles (7, 4, 2, 1), then encodes the smallest again. Keep the source
-unchanged for all five passes. This comparison includes headers, frame
+The optional `encode-best` measures whole-stream sizes for all five exact
+profiles (10, 7, 4, 2, 1), then encodes the smallest again. Keep the source
+unchanged for all six passes. This comparison includes headers, frame
 checksums and all coded model coefficients.
 
 ## Q = 1..255: transform coding
@@ -193,6 +193,35 @@ real stream. Motion and coefficient candidates are still pruned; this
 is not an exhaustive global rate–distortion optimum. This search trades
 encoding time for coding efficiency. Compare full decoded outputs and
 bytes at common quality rather than comparing Q numbers between codecs.
+
+## GAL10: compact lossless prediction
+
+```sh
+./xcodec encode-compact clip.yuv compact.x 256 144 8 0
+./xcodec decode compact.x restored.yuv
+cmp clip.yuv restored.yuv
+```
+
+`encode-compact` accepts Q=0 only. Like the other exact profiles it
+reconstructs every I420 sample, including anchor and intermediate frames.
+`encode-best` also tries GAL10 and compares complete stream sizes.
+
+A fixed bank of 64 prediction filters can be expensive for small pictures.
+GAL10 chooses the bank separately for each plane: reuse its previous bank
+in coding order, fit a single predictor, or partition by spatial activity,
+temporal agreement, both, or both plus block phase. Each candidate starts
+from a copy of the same live range coder and probability state. The encoder
+counts bytes and pending carries for the mode, coefficient deltas and all
+sample corrections before choosing a bank. This is a greedy plane decision,
+not a global optimum. Only the selected mode and its deltas are sent.
+Coefficients are quantized in steps of 4/512; corrections are unquantized.
+
+GAL10 refines motion to eighth-pixel luma and sixteenth-pixel chroma using
+six-tap integer interpolation. Signed causal residuals and gradients inform
+the online probability model, including the first three magnitude prefix
+decisions. The decoder needs no side file, learned weights or training pass.
+The multiple trial encodes cost time, especially on large pictures; the
+ordinary `encode` and `encode-mix` modes keep their original bitstreams.
 
 ## Framing and validity
 

@@ -92,15 +92,17 @@ struct Blend {
     template<class IO> bool predict(IO& io,bool value,int type,
                     int plane,int a,int spatial,int temporal,int frac,
                     int group,int phase,int motion,int sign,int near,
-                    int neighborhood,int agreeing,int edge) {
+                    int neighborhood,int agreeing,int edge, const array<int,8>& additions={}) {
         // Separate the exact and quantized symbol populations. Allocate
-        // the second bank only for a bounded-error interior picture.
+        // the second bank only for a bounded-error interior picture,
+        // or for GAL10's three additional exact-magnitude prefix bins.
         if(weights.size()<=size_t(type)*16384) weights.resize((type<3?3:6)*16384);
         auto* w=weights.data()+16384*type;
         const int s=plane*12+a;
         // Each term occupies a disjoint bank within its symbol type.
         // Bounds: s < 24, group < 64, phase and both neighbor masks
-        // < 16, edge < 8. The largest index is 12555.
+        // < 16, edge < 8. The base indices stop at 12555; optional
+        // GAL10 bins occupy 12600..16223, with 0 meaning absent.
         array<int,12> bins{
             s,
             64 + s*8+spatial,
@@ -117,10 +119,12 @@ struct Blend {
         };
         int z=0;
         for(int k:bins) z+=w[k];
+        for(int k:additions) if(k) z+=w[k];
         int p=probability(z/768);
         bool bit=io.fixed(p,value);
         int error=p-(bit?0:4096);
         for(int k:bins) w[k]=clamp(w[k]+error,-4194304,4194304);
+        for(int k:additions) if(k) w[k]=clamp(w[k]+error,-4194304,4194304);
         return bit;
     }
 };
@@ -1434,31 +1438,86 @@ void chroma(Block& b, const Plane& ref, int x, int y, Vec v) {
         b[r*16+k]=Byte(((8-fy)*t+fy*u+32)>>6);
     }
 }
+// Six-tap Lanczos-3 phases rounded to signed 1/128 coefficients with
+// the DC sum repaired at the central tap. Evaluate only the selected
+// block and retain full precision between the passes.
+template<int N> void fine_sample(Block& b, const Plane& ref, int x, int y, Vec v) {
+    static_assert(N==8 || N==16);
+    static constexpr int taps[16][6] = {
+        {0, 0, 128, 0, 0, 0},
+        {1, -6, 128, 7, -2, 0},
+        {3, -11, 125, 15, -4, 0},
+        {3, -15, 120, 25, -6, 1},
+        {4, -17, 114, 35, -9, 1},
+        {4, -18, 107, 45, -11, 1},
+        {4, -19, 99, 56, -14, 2},
+        {4, -19, 89, 67, -16, 3},
+        {3, -17, 78, 78, -17, 3},
+        {3, -16, 67, 89, -19, 4},
+        {2, -14, 56, 99, -19, 4},
+        {1, -11, 45, 107, -18, 4},
+        {1, -9, 35, 114, -17, 4},
+        {1, -6, 25, 120, -15, 3},
+        {0, -4, 15, 125, -11, 3},
+        {0, -2, 7, 128, -6, 1},
+    };
+    constexpr int shift=N==16?3:4;
+    auto h=taps[(v.x*(N/8))&15], k=taps[(v.y*(N/8))&15];
+    const int ox=x+(v.x>>shift), oy=y+(v.y>>shift);
+    int tmp[N+5][N];
+    for(int r=0;r<N+5;++r) {
+        const auto* row=ref.row(clamp(oy+r-2,0,ref.h-1));
+        if(ox>=2 && ox+N+3<=ref.w) {
+            for(int j=0;j<N;++j) {
+                int sum=0;
+                for(int t=0;t<6;++t) sum+=h[t]*row[ox+j+t-2];
+                tmp[r][j]=sum;
+            }
+        } else for(int j=0;j<N;++j) {
+            int sum=0;
+            for(int t=0;t<6;++t) sum+=h[t]*row[clamp(ox+j+t-2,0,ref.w-1)];
+            tmp[r][j]=sum;
+        }
+    }
+    for(int r=0;r<N;++r) for(int j=0;j<N;++j) {
+        int sum=0;
+        for(int t=0;t<6;++t) sum+=k[t]*tmp[r+t][j];
+        b[r*16+j]=Byte(clamp((sum+8192)>>14,0,255));
+    }
+}
 struct QuarterPair {
+    bool fine=false;
     HalfGrid a,b;
     const Picture *left, *right;
-    QuarterPair(const Picture *l, const Picture *r, bool active): left(l),right(r) {
-        if (!active) return;
+    QuarterPair(const Picture *l, const Picture *r, bool active, bool compact=false):
+        fine(compact),left(l),right(r) {
+        if (!active || fine) return;
         a.make(l->p[0]);
         if(r) b.make(r->p[0]);
     }
     void project(Block& p, int x,int y,int plane, Motion mv) const {
-        if(mv.mode!=6) {
-            if(plane) chroma(p,left->p[plane],x,y,mv.a);
-            else a.sample(p,x,y,mv.a);
-        }
+        auto fetch=[&](Block& dst, const Picture& ref, const HalfGrid& grid, Vec v) {
+            if(fine) {
+                if(!plane) fine_sample<16>(dst,ref.p[0],x,y,v);
+                else fine_sample<8>(dst,ref.p[plane],x,y,v);
+            } else if(plane) chroma(dst,ref.p[plane],x,y,v);
+            else grid.sample(dst,x,y,v);
+        };
+        if(mv.mode!=6) fetch(p,*left,a,mv.a);
         if(mv.mode!=5) {
             Block other;
             const int n=plane?8:16;
-            if(plane) chroma(other,right->p[plane],x,y,mv.b);
-            else b.sample(other,x,y,mv.b);
+            fetch(other,*right,b,mv.b);
             for(int r=0;r<n;++r) for(int k=0;k<n;++k) {
                 int i=r*16+k;
                 p[i]=mv.mode==6?other[i]:Byte((other[i]+p[i]+1)>>1);
             }
         }
     }
-    static Vec half(Vec v) { return {signed_div(v.x,2),signed_div(v.y,2)}; }
+    Vec half(Vec v) const {
+        const int n=fine?4:2;
+        return {signed_div(v.x,n),signed_div(v.y,n)};
+    }
     Motion choose(const Plane& src,int x,int y,Motion pred,Motion global,int da,int db) const {
         auto mv1=search(src,left->p[0],x,y,half(pred.a),global.a,2).mv;
         Vec mv2{};
@@ -1480,7 +1539,13 @@ struct QuarterPair {
                 if(mode==5) check({5,cand,{}});
                 else check({6,{},cand});
             };
+            if(fine) u=u+u;
             try_mv(v);try_mv(u);try_mv({});
+            if(fine) {
+                for(int j=-2;j<=2;j+=2) for(int i=-2;i<=2;i+=2)
+                    if(i||j) try_mv(u+Vec{i,j});
+                u=mode==5?best.a:best.b;
+            }
             for(int j=-1;j<=1;++j) for(int i=-1;i<=1;++i)
                 if(i||j) try_mv(u+Vec{i,j});
             return mode==5?best.a:best.b;
@@ -1593,16 +1658,16 @@ template<class IO> Filters coefficients(IO& io, const Plane& y, const Plane& mc,
     return filters;
 }
 
-template<class IO> void plane_code(IO& io, Plane& out, const Plane* y, const Plane& mc,
-                                   bool inter, bool chroma, int bound, bool mixed) {
+template<class IO> void samples(IO& io, Plane& out, const Plane* y, const Plane& mc,
+                                bool inter, bool chroma, int bound, bool mixed,
+                                const Filters& filters, bool compact=false) {
     // A zero bound selects the original reversible syntax. Otherwise
     // round to the nearest multiple of 2*bound, ties toward zero: the
     // central cell has 2*bound+1 levels, with more mass on zero.
     const int stride = bound ? 2*bound : 1;
-    auto filters=coefficients(io,y ? *y : out,mc,inter);
-    std::vector<int> error(out.w+2,0);
+    std::vector<int> error(out.w+2,0),trace(compact?out.w+2:0,0);
     for (int r=0;r<out.h;++r) {
-        int west=0,nw=0;
+        int west=0,nw=0,tw=0,tnw=0;
         for(int x=0;x<out.w;++x) {
             auto obs=observe(out,mc,x,r,inter);
             int prediction=512*obs.base;
@@ -1638,6 +1703,29 @@ template<class IO> void plane_code(IO& io, Plane& out, const Plane* y, const Pla
                     neighborhood+=int(std::abs(d)<=bound)<<j;
                     agreeing+=int((d<0)!=(frac<0))<<j;
                 }
+                // GAL10 adds signed residual history, causal gradients
+                // and edge strength. Reflect signs around the fractional
+                // prediction to share evidence across edge polarities.
+                array<int,8> add{};
+                if(compact) {
+                    const int dir=frac>=0 ? 1 : -1;
+                    const int tn=trace[x+1],tne=trace[x+2];
+                    auto q=[&](int v){ return int(dir*v>0)+2*int(v==0); };
+                    const int ms=min(3,motion);
+                    const int e=min(3,spatial/2);
+                    const int t=min(3,temporal/2);
+                    int w=obs.x[0]+obs.base,n=obs.x[1]+obs.base;
+                    int nw0=obs.x[2]+obs.base,ne=obs.x[3]+obs.base;
+                    auto q5=[&](int v){ return clamp(dir*v,-2,2)+2; };
+                    add[0]=12600+(((q(tw)*3+q(tn))*3+q(tnw))*3+q(tne))*4+feature;
+                    add[1]=13000+((q(w-p)*3+q(n-p))*3+q(nw0-p))*4+feature;
+                    add[2]=13200+((q(w+n-nw0-p)*3+q(n+ne-2*p))*4+ms)*4+feature;
+                    add[3]=13400+((q5(w-nw0-n+ne)*4+e)*4+t)*4+feature;
+                    add[4]=13800+((q5(dmc)*4+e)*4+t)*4+feature;
+                    add[5]=14200+((q5(tw+tn-tnw)*4+e)*4+t)*4+feature;
+                    add[6]=14600+(min(7,log2p(west))*8+min(7,log2p(north)))*8+temporal;
+                    add[7]=15200+((min(7,log2p(std::abs(w-p)+std::abs(n-p)))*8+temporal)*4+ms)*4+feature;
+                }
                 auto code=[&](int type,bool val,int magnitude_value=0) {
                     int near=int(!west)+2*int(!north);
                     if(type==2) near=int(std::abs(dmc)==magnitude_value)+2*int(magnitude_value==1);
@@ -1645,12 +1733,26 @@ template<class IO> void plane_code(IO& io, Plane& out, const Plane* y, const Pla
                                     +4*int(std::abs(dmc)==magnitude_value);
                     return io.model.blend.predict(io,val,type+(bound?3:0),int(chroma),a,spatial,temporal,
                                              feature,obs.group,phase,motion,(dmc<0)!=(frac<0),near,
-                                             neighborhood,agreeing,edge);
+                                             neighborhood,agreeing,edge,add);
                 };
                 if (code(0,delta!=0)) {
                     int v=1;
-                    if (code(1,std::abs(delta)>1))
-                        v+=magnitude(io,ctx+2,std::abs(delta)-1);
+                    if (code(1,std::abs(delta)>1)) {
+                        if (compact) {
+                            // Code the first three exponential-Golomb prefix
+                            // decisions with the online model. Share the
+                            // sparse tail and suffix over neighboring scales.
+                            const int value=max(0,std::abs(delta)-1);
+                            const int pooled=4096+(int(chroma)*12+a)*64;
+                            int bits=0;
+                            while (bits<3 && code(bits+3,value>=(2<<bits))) ++bits;
+                            while (bits>=3 && bits<7 && io.bit(pooled+bits,value>=(2<<bits))) ++bits;
+                            int m=1;
+                            for(int b=bits-1;b>=0;--b)
+                                m=2*m+io.bit(pooled+bits*8+b,(value>>b)&1);
+                            v+=m;
+                        } else v+=magnitude(io,ctx+2,std::abs(delta)-1);
+                    }
                     require(v<256,"sample residual out of range");
                     bool negative=code(2,(delta<0)!=(frac<0),v);
                     delta=(negative!=(frac<0))?-v:v;
@@ -1664,19 +1766,122 @@ template<class IO> void plane_code(IO& io, Plane& out, const Plane* y, const Pla
             const int reconstructed=p+delta*stride;
             require(reconstructed>=-bound && reconstructed<=255+bound,"sample out of range");
             out.row(r)[x]=Byte(clamp(reconstructed,0,255));
+            if(compact) { tnw=trace[x+1]; tw=trace[x+1]=delta; }
             nw=north;
             west=error[x+1]=std::abs(delta);
         }
     }
 }
 
+// GAL10 prices a bank of prediction filters for an entire plane. A
+// previous bank is retained in coding order, not display order. The
+// first candidate costs a mode symbol alone; others pool the training
+// data by activity, temporal agreement or both before signaling deltas.
+using History = array<Filters,3>;
+using Normals = std::vector<Statistics>;
+constexpr int precision=4;
+// The observation group packs scale, motion and phase in two bits each.
+// Mode zero inherits. Other modes index one, four, four, 16 or 64 fits.
+constexpr int masks[] = {0, 0, 48, 12, 60, 63};
+
+Normals moments(const Plane& y,const Plane& mc,bool inter) {
+    Normals normal(classes);
+    for (int r=0;r<y.h;++r) for(int x=0;x<y.w;++x) {
+        const auto obs=observe(y,mc,x,r,inter);
+        normal[obs.group].add(obs,y.row(r)[x]);
+    }
+    return normal;
+}
+
+Filters pool(const Normals& normal,int mask,bool inter) {
+    Normals merged(classes);
+    for (int g=0;g<classes;++g) {
+        auto& dst=merged[g & mask];
+        const auto& src=normal[g];
+        dst.count+=src.count;
+        for(int i=0;i<features;++i)
+            for(int k=0;k<=features;++k)
+                dst.ata[i][k]+=src.ata[i][k];
+    }
+    Filters f{};
+    for(int g=0;g<classes;++g) if(merged[g].count) {
+        auto fit=merged[g].solve();
+        for(int i=0;i<(inter?features:10);++i)
+            f[g][i]=clamp(signed_div(fit[i],precision),-2047/precision,2047/precision)*precision;
+    }
+    return f;
+}
+
+template<class IO> Filters signal_bank(IO& io,const Filters& last,bool inter,
+                                       int choice, const Filters& fit) {
+    int mode=0;
+    while(mode<5 && io.bit(3690+mode,choice>mode)) ++mode;
+    if (!mode) return last;
+    const int mask=masks[mode];
+    Filters next{};
+    for (int g=0;g<classes;++g) {
+        if ((g&mask)!=g) {
+            next[g]=next[g&mask];
+            continue;
+        }
+        if (!inter && (g&12)!=(mask&12)) continue;
+        for(int i=0;i<(inter?features:10);++i) {
+            const int base=last[g][i]/precision;
+            int d=fit[g][i]/precision-base;
+            if (io.bit(3700+i,d!=0))
+                d=sign(io,3720+i,magnitude(io,3740,std::abs(d)),d);
+            else d=0;
+            require(std::abs(base+d)<=2047/precision,"compact coefficient out of range");
+            next[g][i]=precision*(base+d);
+        }
+    }
+    return next;
+}
+
+template<class IO> void plane_code(IO& io, Plane& out, const Plane* y, const Plane& mc,
+                                   bool inter, bool chroma, int bound, bool mixed, Filters* bank) {
+    if (!bank) {
+        auto f=coefficients(io,y ? *y : out,mc,inter);
+        samples(io,out,y,mc,inter,chroma,bound,mixed,f);
+        return;
+    }
+    int choice=0;
+    Filters winner{};
+    if constexpr (IO::encoding) {
+        auto normal=moments(*y,mc,inter);
+        size_t best=std::numeric_limits<size_t>::max();
+        for (int mode=0;mode<=5;++mode) {
+            // Intra samples have a single temporal class, so these
+            // modes duplicate the single and scale-only partitions.
+            if (!inter && (mode==3 || mode==4)) continue;
+            auto proposal=mode ? pool(normal,masks[mode],inter) : Filters{};
+            Models m=io.model;
+            Writer trial(m);
+            trial.low=io.low;
+            trial.range=io.range;
+            trial.run=io.run;
+            trial.pending=io.pending;
+            auto f=signal_bank(trial,*bank,inter,mode,proposal);
+            // Every candidate reconstructs the same original samples.
+            // No trial changes the prediction or entropy state of another.
+            samples(trial,out,y,mc,inter,chroma,0,true,f,true);
+            // Terminating the range coder adds the pending run plus a
+            // constant number of bytes, independent of the proposal.
+            const size_t price=trial.data.size()+trial.run;
+            if (price<best) { best=price; choice=mode; winner=proposal; }
+        }
+    }
+    *bank=signal_bank(io,*bank,inter,choice,winner);
+    samples(io,out,y,mc,inter,chroma,0,true,*bank,true);
+}
+
 template<class IO> void picture(IO& io, Picture& cur, const Picture* src,
                                 const Picture* prev, const Picture* next, int da, int db,
-                                bool quarter, int bound, bool mixed) {
+                                bool quarter, int bound, bool mixed, History* history) {
     const int width=cur.p[0].w, height=cur.p[0].h;
     Picture mc(width,height);
     if (prev) {
-        QuarterPair pair(prev, next, quarter);
+        QuarterPair pair(prev, next, quarter, history!=nullptr);
         Motion global;
         if constexpr (IO::encoding) {
             auto v=global_motion(src->p[0],prev->p[0]);
@@ -1721,7 +1926,8 @@ template<class IO> void picture(IO& io, Picture& cur, const Picture* src,
         }
     }
     for (int p=0;p<3;++p)
-        plane_code(io,cur.p[p],src?&src->p[p]:nullptr,mc.p[p],prev!=nullptr,p!=0,next?bound:0,mixed);
+        plane_code(io,cur.p[p],src?&src->p[p]:nullptr,mc.p[p],prev!=nullptr,p!=0,next?bound:0,mixed,
+                   history?&(*history)[p]:nullptr);
 }
 
 // A shortest path through possible display-time anchor positions. Score a
@@ -1806,7 +2012,7 @@ struct Format {
         require(frames>0 && frames<=1000000, "bad frame count");
         require(q>=0 && q<=255, "quantizer must be in [0,255]");
         if (version==9) require(q>0,"partition search requires Q in [1,255]");
-        if (version==7) require(q==0,"adaptive entropy profile requires Q=0");
+        if (version==7 || version==10) require(q==0,"adaptive entropy profile requires Q=0");
         if (version==6 || version==8) require(q>=1 && q<=16, "near-lossless bound must be in [1,16]");
     }
     bool transform() const { return q && (version<6 || version==9); }
@@ -1821,7 +2027,7 @@ struct Format {
         Byte b[12];
         read_bytes(in,b,sizeof(b));
         require(get32(in) == checksum(b,sizeof(b)), "header CRC mismatch");
-        require(b[0]=='G' && b[1]=='A' && b[2]=='L' && (b[3]>=1 && b[3]<=9), "unsupported bitstream");
+        require(b[0]=='G' && b[1]=='A' && b[2]=='L' && (b[3]>=1 && b[3]<=10), "unsupported bitstream");
         Format f{b[4]+256*b[5],b[6]+256*b[7],b[8]+256*b[9]+65536*b[10],b[11],b[3]};
         f.check();
         return f;
@@ -1835,6 +2041,7 @@ template<bool encode> class Sequence {
     std::istream& in;
     std::ostream& out;
     Models contexts;
+    exact::History memory{};
     // In a variable-duration GOP the anchor interval itself is part
     // of the range-coded, checksummed payload. No out-of-band metadata.
     template<class IO> void interval(IO& io, int& da, int* end) {
@@ -1857,13 +2064,15 @@ template<bool encode> class Sequence {
             Writer coder(contexts);
             interval(coder,da,end);
             if (f.transform()) picture_code(coder,cur,&src,prev,next,da,db,step,f.version);
-            else exact::picture(coder,cur,&src,prev,next,da,db,f.version>=2,f.q,f.version>=7);
+            else exact::picture(coder,cur,&src,prev,next,da,db,f.version>=2,f.q,f.version>=7,
+                                f.version==10?&memory:nullptr);
             coder.finish(out);
         } else {
             Reader coder(contexts,in,f.frame_bytes()*8+32768);
             interval(coder,da,end);
             if (f.transform()) picture_code(coder,cur,nullptr,prev,next,da,db,step,f.version);
-            else exact::picture(coder,cur,nullptr,prev,next,da,db,f.version>=2,f.q,f.version>=7);
+            else exact::picture(coder,cur,nullptr,prev,next,da,db,f.version>=2,f.q,f.version>=7,
+                                f.version==10?&memory:nullptr);
             coder.finish();
         }
         return cur;
@@ -1923,7 +2132,7 @@ int best_lossless(Format f, std::istream& in) {
     require(f.q==0,"encode-best is for Q=0");
     U64 best=std::numeric_limits<U64>::max();
     int selected=4;
-    for(int version : {7,4,2,1}) {
+    for(int version : {10,7,4,2,1}) {
         f.version=version;
         Counter counter;
         std::ostream discard(&counter);
@@ -1943,17 +2152,19 @@ int number(std::string_view v) {
 int main(int argc, char** argv) {
     using namespace gale;
     try {
+        bool compact = argc==8 && std::string_view(argv[1])=="encode-compact";
         bool rd = argc==8 && std::string_view(argv[1])=="encode-rd";
         bool mix = argc==8 && std::string_view(argv[1])=="encode-mix";
         bool best = argc==8 && std::string_view(argv[1])=="encode-best";
         bool bounded_mix = argc==8 && std::string_view(argv[1])=="encode-near-mix";
         bool near = bounded_mix || (argc==8 && std::string_view(argv[1])=="encode-near");
-        bool enc = rd || mix || near || best || (argc==8 && std::string_view(argv[1])=="encode");
+        bool enc = compact || rd || mix || near || best || (argc==8 && std::string_view(argv[1])=="encode");
         bool dec = argc==4 && std::string_view(argv[1])=="decode";
         if (!enc && !dec) {
             std::cerr << "xcodec encode INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES Q\n"
                          "xcodec encode-rd INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES Q\n"
                          "xcodec encode-mix INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES 0\n"
+                         "xcodec encode-compact INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES 0\n"
                          "xcodec encode-best INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES 0\n"
                          "xcodec encode-near INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES BOUND\n"
                          "xcodec encode-near-mix INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES BOUND\n"
@@ -1965,13 +2176,14 @@ int main(int argc, char** argv) {
         require(bool(in),"cannot open input");
         auto f = enc ? Format{number(argv[4]),number(argv[5]),number(argv[6]),number(argv[7])}
                      : Format::read(in);
+        if (compact) f.version=10;
         if (rd) f.version=9;
         if (mix) f.version=7;
         if (near) f.version=bounded_mix?8:6;
         f.check();
         require(!std::filesystem::exists(argv[3]) || !std::filesystem::equivalent(argv[2],argv[3]),
                 "input and output must differ");
-        if (enc && !near && !mix && !rd) f.version=best?best_lossless(f,in):(f.q?5:4);
+        if (enc && !near && !mix && !rd && !compact) f.version=best?best_lossless(f,in):(f.q?5:4);
         std::ofstream out(argv[3],std::ios::binary);
         require(bool(out),"cannot open output");
         if (enc) Sequence<true>(f,in,out).run();
