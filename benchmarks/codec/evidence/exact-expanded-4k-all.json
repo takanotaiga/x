@@ -1,5 +1,5 @@
 {
-  "scope": "Complete 104-frame native 4K lossless demo. Broad controls that are still pending are not counted.",
+  "scope": "Complete 104-frame exact comparison on native 3840\u00d72160 samples. All five listed reference decodes and GAL7 reproduced identical samples. AV2 and VVC remain separate pilots.",
   "source": {
     "source_sha256": "2f2dadc34dd92d66dfad60d207edbb9f2924fa2002c5cd400fa7e644d9bcb2fd",
     "stream": {
@@ -28,14 +28,24 @@
   "candidate_source_commit": "68ccb8e2a82d50ec6f84ccb8e5a3e71f4a971321",
   "candidate": {
     "encoder": "x",
-    "profile": "GAL7 encode-mix",
     "q": 0,
     "bytes": 164160475,
     "encoded_sha256": "ca5953ff0442d07cb0761cea7c111c87d87649ceea173a1e9366417e3a8d178f",
     "decoded_sha256": "467d93f5dee7835995e4cb187fa08aa4eef907665f3f4aad1f5aa94cdcd4d4d1",
     "encode_s": 433.657,
-    "decode_s": 236.502,
-    "lossless": true
+    "decode_s": 268.490801,
+    "lossless": true,
+    "codec_sha256": "2f4518a2a2f20946f72f518c2bca4b2cd5a53fd7ea97c9323997cecd6be32e91",
+    "x_mode": "encode-mix",
+    "x_rate_delta_pct": {
+      "hevc": -47.8876496404382,
+      "aom": -47.33595668761976,
+      "ffv1": -49.9685992609741,
+      "x264": -39.31397919922417,
+      "vp9": -63.66992345149317
+    },
+    "candidate_source_commit": "68ccb8e2a82d50ec6f84ccb8e5a3e71f4a971321",
+    "x_version": 7
   },
   "controls": {
     "hevc": {
@@ -46,7 +56,14 @@
       "decoded_sha256": "467d93f5dee7835995e4cb187fa08aa4eef907665f3f4aad1f5aa94cdcd4d4d1",
       "encode_s": 768.745567,
       "decode_s": 63.502295,
-      "lossless": true
+      "lossless": true,
+      "version": "4.1+1-1d117be",
+      "settings": {
+        "preset": "slow",
+        "lossless": 1,
+        "frame_threads": 1,
+        "pools": 2
+      }
     },
     "aom": {
       "encoder": "aom",
@@ -56,7 +73,15 @@
       "decoded_sha256": "467d93f5dee7835995e4cb187fa08aa4eef907665f3f4aad1f5aa94cdcd4d4d1",
       "encode_s": 1251.833385,
       "decode_s": 39.282937,
-      "lossless": true
+      "lossless": true,
+      "version": "v3.12.1",
+      "settings": {
+        "cpu_used": 3,
+        "crf": 0,
+        "row_mt": 1,
+        "lag_in_frames": 35,
+        "threads": 3
+      }
     },
     "ffv1": {
       "encoder": "ffv1",
@@ -89,17 +114,79 @@
       "decoded_sha256": "467d93f5dee7835995e4cb187fa08aa4eef907665f3f4aad1f5aa94cdcd4d4d1",
       "lossless": true,
       "encode_s": 46.541726,
-      "decode_s": 57.364532
+      "decode_s": 57.364532,
+      "version": "libavcodec     61. 19.101 / 61. 19.101"
+    },
+    "x264": {
+      "encoder": "x264",
+      "q": null,
+      "options": [
+        "-c:v",
+        "libx264",
+        "-preset",
+        "veryslow",
+        "-threads",
+        "1",
+        "-qp",
+        "0",
+        "-bsf:v",
+        "filter_units=remove_types=6"
+      ],
+      "format": "h264",
+      "bytes": 270507891,
+      "file_bytes": 270507891,
+      "packets": 104,
+      "packet_bytes": 270507891,
+      "external_header_bytes": 0,
+      "file_sha256": "a1020c34bdd45e63e2c2b722eafb7712fd301a02fec299728197aab8c34917fb",
+      "decoded_sha256": "467d93f5dee7835995e4cb187fa08aa4eef907665f3f4aad1f5aa94cdcd4d4d1",
+      "lossless": true,
+      "encode_s": 462.563138,
+      "decode_s": 31.597965,
+      "version": "core 164 r3108 31e19f9"
+    },
+    "vp9": {
+      "encoder": "vp9",
+      "q": null,
+      "options": [
+        "-c:v",
+        "libvpx-vp9",
+        "-threads",
+        "1",
+        "-deadline",
+        "good",
+        "-cpu-used",
+        "1",
+        "-row-mt",
+        "0",
+        "-lag-in-frames",
+        "25",
+        "-b:v",
+        "0",
+        "-lossless",
+        "1"
+      ],
+      "format": "ivf",
+      "bytes": 451858324,
+      "file_bytes": 451859604,
+      "packets": 104,
+      "packet_bytes": 451858324,
+      "external_header_bytes": 0,
+      "file_sha256": "8efb5870beeb76fd4bf27718aaba6338e1da664294d3c41bc4b74bc88b346121",
+      "decoded_sha256": "467d93f5dee7835995e4cb187fa08aa4eef907665f3f4aad1f5aa94cdcd4d4d1",
+      "lossless": true,
+      "encode_s": 498.983201,
+      "decode_s": 43.960192,
+      "version": "v1.15.0"
     }
   },
   "candidate_rate_delta_pct": {
     "hevc": -47.8876496404382,
     "aom": -47.33595668761976,
-    "ffv1": -49.9685992609741
+    "ffv1": -49.9685992609741,
+    "x264": -39.31397919922417,
+    "vp9": -63.66992345149317
   },
-  "pending_full_exact_controls": [
-    "x264",
-    "vp9"
-  ],
+  "pending_full_exact_controls": [],
   "other_controls": "AV2 and VVC have separate pilots; no claim of complete native superiority."
 }

@@ -17,6 +17,7 @@ bytes than the named reference. **The first 8 frames are only a prefix test.**
 
 | Codec (record) | Frames | Preset pair | X bytes | x265 bytes | libaom bytes | vs x265 | vs libaom |
 |---|---:|---|---:|---:|---:|---:|---:|
+| [GAL7](lossless-gal7-4k-all.json) | 104 | slow | 164,160,475 | 315,012,610 | 311,712,631 | -47.89% | -47.34% |
 | [GAL4](lossless-gal4-4k-all.json) | 104 | slow | 171,705,558 | 315,012,610 | 311,712,631 | -45.49% | -44.92% |
 | [GAL2](lossless-gal2-4k-all.json) | 104 | slow | 225,061,330 | 315,012,610 | 311,712,631 | -28.55% | -27.80% |
 | [GAL1](lossless-4k-all.json) | 104 | slow | 262,309,825 | 315,012,610 | 311,712,631 | -16.73% | -15.85% |
