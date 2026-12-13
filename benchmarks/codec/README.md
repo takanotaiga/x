@@ -90,3 +90,38 @@ bitstream. A JSON file alone checks internal consistency and recomputes the
 comparison from its records; it cannot establish that the recorded encodes
 or scores are genuine. The tool rejects duplicate points, mismatched settings,
 mixed X executables and exact decodes whose hash differs from the source.
+
+## GAL6 bounded-error tests
+
+These are **lossy** tests. With `--near`, X uses
+`encode-near INPUT.yuv OUTPUT.x W H FRAMES B`. The `--x` values are now
+bounds B = 1…16 (default 1,2), not ordinary quantizers. A B=1 file must
+reconstruct every Y, U **and** V sample within one integer value. The runner
+checks the advertised geometry and bound, audits every sample, and checks
+integer SSE against FFmpeg's all-channel PSNR. The optional second command
+below independently decodes and emits per-plane statistics.
+
+Use a [GAL6-capable revision](https://github.com/takanotaiga/x/commit/8aa2999064838fe07f86a27fabeb9cbe5a938e9f)
+and the same video-only remux. `--single-thread` sets x265 to `pools=none`,
+one frame thread, libaom to one thread and VMAF to one thread. Keep this flag
+on all partial runs. Single-thread runs use the same preset names as the
+default mode but are recorded with distinct settings.
+
+```sh
+# Native first eight frames. This is not a full-sequence result.
+python3 benchmarks/codec/rd.py "$demo" /tmp/near8 --xcodec ./xcodec \
+  --near --frames 8 --single-thread --profile slow --vmaf-bin "$vmaf" \
+  --x 1,2 --hevc 0,2,5 --aom 1
+python3 benchmarks/codec/near_audit.py ./xcodec /tmp/near8/ref.yuv /tmp/near8/x-1.x
+# Nine-frame 768x432 center crop, without scaling.
+python3 benchmarks/codec/rd.py "$demo" /tmp/near9 --xcodec ./xcodec \
+  --near --frames 9 --crop 768:432:1536:864 --single-thread --profile slow \
+  --vmaf-bin "$vmaf" --x 1,2 --hevc 0,2,5,9,13,17 --aom 1,5,10,15,20
+```
+
+`--hevc 0` here explicitly sets CRF 0 **without** `lossless=1`; it is not
+the lossless control. AV1 CRF 0 remains reserved for `--lossless`. A small
+number of ultra-high-quality points may give no common quality interval.
+Report the actual measured bytes and scores rather than extrapolating.
+A saturated VMAF score alone cannot establish equality. A wholly lossless
+decode has infinite PSNR and is not a finite point on these lossy ladders.

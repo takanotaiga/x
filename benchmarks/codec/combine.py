@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 
 from compare import compare
-from rd import FORMATS, PROFILES, sha
+from rd import FORMATS, PROFILES, sha, valid_quantizer
 
 
 def check_hash(digest):
@@ -39,6 +39,9 @@ def read_report(path):
     if folder:
         check_file(folder / "ref.yuv", src["raw_sha256"], w * h * 3 // 2 * n)
     exact = cfg.get("lossless", False)
+    near = cfg.get("x_mode") == "encode-near"
+    if cfg.get("x_mode") not in (None, "encode-near") or (near and exact):
+        raise ValueError("unknown or contradictory X mode")
     if cfg["vmaf_model"]:
         check_hash(cfg["vmaf_sha256"])
     if exact and cfg["vmaf_model"]:
@@ -47,10 +50,19 @@ def read_report(path):
         c, q = p["encoder"], p["q"]
         if c not in FORMATS or type(p["bytes"]) is not int or p["bytes"] <= 0:
             raise ValueError("invalid encoder or size")
-        if type(q) is not int or not (q == 0 if exact else 1 <= q <= {"hevc": 51, "aom": 63, "x": 255}[c]):
+        if not valid_quantizer(c, q, lossless=exact, near=near):
             raise ValueError("quantizer outside selected profile")
         if c == "x":
             check_hash(doc["codec_sha256"])
+            if near:
+                frames = p["frame_audit"]
+                if ([f["frame"] for f in frames] != list(range(n))
+                        or not all(0 <= f["peak"] <= q for f in frames)
+                        or max(f["peak"] for f in frames) != p["peak_absolute_sample_error"]):
+                    raise ValueError("invalid bounded-error frame audit")
+                total = sum(f["sse"] for f in frames)
+                if total <= 0 or abs(10 * math.log10(255**2 * w * h * 1.5 * n / total) - p["psnr"]) > 1e-6:
+                    raise ValueError("SSE disagrees with bounded-error PSNR")
         check_hash(p["encoded_sha256"])
         check_hash(p["decoded_sha256"])
         if folder:
