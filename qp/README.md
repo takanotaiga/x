@@ -56,12 +56,16 @@ int main() {
 ## Reading results
 
 `solved` requires finite values and small infinity norms of stationarity and
-`Ax - clamp(Ax + y, l, u)` (absolute plus relative tolerance, default 1e-7
-each). These are numerical tests, not an exact optimality proof.
+`Ax - clamp(Ax + y, l, u)` checked componentwise. Both tolerances default to
+1e-7; relative slack is capped at the absolute tolerance plus 16 units of
+machine epsilon times local scale, to avoid masking a residual in a small
+row with a much larger, unrelated coefficient. These are numerical tests, not an exact optimality proof.
 `primal_infeasible` returns a separating multiplier; `dual_infeasible` returns
 a descent direction in the Hessian nullspace (unbounded objective **if**
-primal feasibility is known). Certificates use numerical tolerances. Check
-them independently for sensitive applications. `limit`, `numerical` and
+primal feasibility is known). Numerical ray tests require zero nullspace residual
+in extended accumulation, not an absolute cutoff that can erase small nonzero
+coefficients. Inconclusive results may hit the iteration limit. This is not
+exact arithmetic: verify certificates independently for sensitive applications. `limit`, `numerical` and
 `profile_limit` are **not** proofs of either infeasibility or optimality.
 Bad inputs throw `std::invalid_argument`.
 

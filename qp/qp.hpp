@@ -175,7 +175,7 @@ class Solver {
     int n, m;
     detail::Profile factor;
     Vec diag, grad, aty, ax;
-    Ids active, cached;
+    Ids active, cached, zero_rows;
     bool separable = true, ready = false;
 
     // Check primal feasibility and the normal cone together via projection.
@@ -183,67 +183,105 @@ class Solver {
         if (!std::isfinite(detail::norm(s.x)) || !std::isfinite(detail::norm(s.y))) return false;
         p.symmetric_product(s.x, grad);
         std::fill(aty.begin(), aty.end(), 0.);
-        double rp = 0, scale = 0;
+        bool ok = true;
+        // A huge free row or one large stationarity term must not hide
+        // violations elsewhere. Cap relative slack near singular systems;
+        // allow a few floating-point roundoff units at extreme scales.
+        auto tolerance = [&](double scale) {
+            return opt.abs_tol + std::min(opt.abs_tol,opt.rel_tol*scale)
+                 + 16*std::numeric_limits<double>::epsilon()*scale;
+        };
         for (int i = 0; i < m; ++i) {
             double z = ax[i] = a.dot(i,s.x);
             if (!std::isfinite(z)) return false;
             double w = std::clamp(z+s.y[i],l[i],u[i]);
             if (!std::isfinite(w)) return false;
-            rp = std::max(rp, std::abs(z-w));
-            scale = std::max({scale, std::abs(z), std::abs(w)});
+            if (std::abs(z-w) > tolerance(std::max(std::abs(z),std::abs(w)))) ok = false;
             if (s.y[i]) a.add(i,s.y[i],aty);
         }
-        double rd = 0, ds = 0;
         for (int j = 0; j < n; ++j) {
             double r = grad[j] + q[j] + aty[j];
             if (!std::isfinite(r)) return false;
-            rd = std::max(rd, std::abs(r));
-            ds = std::max({ds, std::abs(grad[j]), std::abs(aty[j]), std::abs(q[j])});
+            double scale = std::max({std::abs(grad[j]),std::abs(aty[j]),std::abs(q[j])});
+            if (std::abs(r) > tolerance(scale)) ok = false;
         }
-        return rp <= opt.abs_tol + opt.rel_tol * scale && rd <= opt.abs_tol + opt.rel_tol * ds;
+        return ok;
     }
-    bool primal_ray(Vec& v, const Vec& l, const Vec& u) {
-        double scale = detail::norm(v);
-        if (!(scale > 0) || !std::isfinite(scale)) return false;
-        std::fill(aty.begin(), aty.end(), 0.);
-        double cost = 0;
-        for (int i = 0; i < m; ++i) if (v[i]) {
-            v[i] /= scale;
-            a.add(i,v[i],aty);
-            cost += v[i]*(v[i] > 0 ? u[i] : l[i]);
+    // Never let an absolute residual threshold erase a nonzero row/column.
+    // Accept only exact zero in wide arithmetic; if the candidate is slightly
+    // noisy, try one dyadic approximation and retest *the returned vector*.
+    struct Sum {
+        long double total = 0, mag = 0;
+        void add(double x, double y) {
+            long double v = static_cast<long double>(x) * y;
+            if ((x && y && v == 0) || !std::isfinite(v)) { mag = inf; return; }
+            total += v;
+            mag += std::abs(v);
         }
-        return std::isfinite(cost) && cost < -1e-10 && detail::norm(aty) <= 1e-12;
-    }
-    bool dual_ray(Vec& v, const Vec& q, const Vec& l, const Vec& u) {
+        bool zero() const { return std::isfinite(mag) && total == 0; }
+        bool negative() const { return std::isfinite(mag) && total < -1e-12L*mag; }
+        bool positive() const { return std::isfinite(mag) && total >  1e-12L*mag; }
+    };
+    template<class Verify>
+    static bool ray(Vec& v, Verify verify) {
         double scale = detail::norm(v);
         if (!(scale > 0) || !std::isfinite(scale)) return false;
         for (auto& t : v) t /= scale;
-        p.symmetric_product(v,grad);
-        if (detail::norm(grad) > 1e-12) return false;
-        for (int i = 0; i < m; ++i) {
-            double z = a.dot(i,v);
-            if (!std::isfinite(z) || (std::isfinite(l[i]) && z < -1e-12) ||
-                (std::isfinite(u[i]) && z > 1e-12)) return false;
-        }
-        double cost = std::inner_product(q.begin(),q.end(),v.begin(),0.);
-        return std::isfinite(cost) && cost < -1e-10;
+        if (verify()) return true;
+        for (auto& t : v) t = std::round(t * 0x1p24) * 0x1p-24;
+        return verify();
+    }
+    bool primal_ray(Vec& v, const Vec& l, const Vec& u) {
+        return ray(v,[&] {
+            std::vector<Sum> atv(n);
+            Sum cost;
+            for (int i = 0; i < m; ++i) if (v[i]) {
+                for (int k = a.ptr[i]; k < a.ptr[i+1]; ++k)
+                    atv[a.col[k]].add(a.val[k],v[i]);
+                cost.add(v[i],v[i] > 0 ? u[i] : l[i]);
+            }
+            if (!cost.negative()) return false;
+            for (const auto& t : atv) if (!t.zero()) return false;
+            return true;
+        });
+    }
+    bool dual_ray(Vec& v, const Vec& q, const Vec& l, const Vec& u) {
+        return ray(v,[&] {
+            Sum cost;
+            for (int j = 0; j < n; ++j) cost.add(q[j],v[j]);
+            if (!cost.negative()) return false;
+            std::vector<Sum> pv(n);
+            for (int i = 0; i < n; ++i) {
+                for (int k = p.ptr[i]; k < p.ptr[i+1]; ++k) {
+                    int j = p.col[k];
+                    pv[i].add(p.val[k],v[j]);
+                    if (i != j) pv[j].add(p.val[k],v[i]);
+                }
+            }
+            for (const auto& t : pv) if (!t.zero()) return false;
+            for (int i = 0; i < m; ++i) {
+                Sum z;
+                for (int k = a.ptr[i]; k < a.ptr[i+1]; ++k) z.add(a.val[k],v[a.col[k]]);
+                if (z.zero()) continue;
+                if ((std::isfinite(l[i]) && !z.positive()) ||
+                    (std::isfinite(u[i]) && !z.negative())) return false;
+            }
+            return true;
+        });
     }
     void boxes(const Vec& q, const Vec& l, const Vec& u, Result& s) {
         Vec lo(n,-inf), hi(n,inf);
         Ids lower(n,-1), upper(n,-1);
         for (int i = 0; i < m; ++i) {
             int k = a.ptr[i];
-            if (k == a.ptr[i+1] || a.val[k] == 0) {
-                if (l[i] > 0 || u[i] < 0) {
-                    s.certificate.assign(m,0.);
-                    s.certificate[i] = l[i] > 0 ? -1 : 1;
-                    s.status = Status::primal_infeasible;
-                    return;
-                }
-                continue;
-            }
+            if (k == a.ptr[i+1] || a.val[k] == 0) continue;
             int j = a.col[k];
             double t = a.val[k], left = (t > 0 ? l[i] : u[i])/t, right = (t > 0 ? u[i] : l[i])/t;
+            if ((std::isfinite(t > 0 ? l[i] : u[i]) && !std::isfinite(left)) ||
+                (std::isfinite(t > 0 ? u[i] : l[i]) && !std::isfinite(right))) {
+                s.status = Status::numerical;
+                return;
+            }
             if (left > lo[j]) { lo[j] = left; lower[j] = i; }
             if (right < hi[j]) { hi[j] = right; upper[j] = i; }
             if (lo[j] > hi[j]) {
@@ -330,7 +368,12 @@ public:
             if (p.col[k] != j) separable = false;
             else diag[j] = p.val[k];
         }
-        for (int i = 0; i < m; ++i) if (a.ptr[i+1]-a.ptr[i] > 1) separable = false;
+        for (int i = 0; i < m; ++i) {
+            if (a.ptr[i+1]-a.ptr[i] > 1) separable = false;
+            int k = a.ptr[i];
+            while (k < a.ptr[i+1] && !a.val[k]) ++k;
+            if (k == a.ptr[i+1]) zero_rows.push_back(i);
+        }
         grad.resize(n); aty.resize(n); ax.resize(m);
         active.assign(m,0);
     }
@@ -344,6 +387,12 @@ public:
                 throw std::invalid_argument("invalid bounds");
         Result s;
         s.x.resize(n); s.y.resize(m);
+        for (int i : zero_rows) if (l[i] > 0 || u[i] < 0) {
+            s.certificate.assign(m,0.);
+            s.certificate[i] = l[i] > 0 ? -1 : 1;
+            s.status = Status::primal_infeasible;
+            return s;
+        }
         if (separable) { boxes(q,l,u,s); return s; }
         for (int i = 0; i < m; ++i) {
             if (l[i] == u[i]) active[i] = 2;

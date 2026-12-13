@@ -50,6 +50,30 @@ static void examples() {
     s = Solver(eye,eq).solve({0,0},{1,4},{1,4});
     require(s.status == Status::primal_infeasible, "inconsistent equalities");
     near(s.certificate,{1,-.5});
+    // Small absolute residuals do not imply nullspace membership.
+    Csr tiny_pd{{0,1,3},{0,0,1},{2e-13,1e-13,2e-13}};
+    Csr tiny_row{{0,2},{0,1},{1e-13,1e-13}};
+    Csr zero{{0,0,0},{},{}};
+    auto not_ray = [](const Result& r) {
+        require(r.status != Status::primal_infeasible &&
+                r.status != Status::dual_infeasible, "spurious numerical certificate");
+    };
+    not_ray(Solver(tiny_pd,{}).solve({-1,-1},{},{}));
+    not_ray(Solver(eye,tiny_row).solve({0,0},{1},{1}));
+    not_ray(Solver(zero,tiny_row).solve({-1,-1},{-inf},{1}));
+    Csr underflow{{0,1},{0},{1e-320}};
+    not_ray(Solver(zero,underflow).solve({-1,0},{-inf},{1}));
+    Csr zero_row{{0,2,2},{0,1},{1,1}};
+    s = Solver(eye,zero_row).solve({0,0},{1e8,1},{1e8,1});
+    require(s.status == Status::primal_infeasible, "inconsistent empty row");
+    near(s.certificate,{0,-1});
+    Csr free_row{{0,2,3},{0,1,1},{1,1,1}};
+    s = Solver(eye,free_row).solve({-1e9,1},{-inf,10},{inf,inf});
+    require(s.status == Status::solved && std::abs(s.x[1]-10) < 1e-6, "large free row");
+    Csr rank_one{{0,1,3},{0,0,1},{1,1,1}};
+    s = Solver(rank_one,{}).solve({-1e9,-999999999},{},{});
+    require(s.status != Status::solved && s.status != Status::primal_infeasible,
+            "nullspace descent masked by large gradient");
     Options admm; admm.max_newton = 0;
     s = Solver(h,a,admm).solve({1,1},{1,0,0},{1,.7,.7});
     require(s.status == Status::solved && s.admm > 0, "ADMM fallback");
