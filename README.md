@@ -37,6 +37,11 @@ The encoder and decoder are self-contained C++20 with optional SIMD. They use no
   versus HEVC are −3.94% (PSNR), +6.41% (SSIM), and −4.50% (VMAF); versus
   AV1 they are +5.45%, +11.79%, and −12.72%. These are estimates for
   three different targets, not a joint codec win.
+  An [optional chroma-only pass](codec/experiments/chroma-stream) adds
+  139 bytes, leaves luma unchanged and raises full-clip SSIM to 0.974389.
+  Its separate AV1 PSNR/SSIM estimates still lose. [GAB8](benchmarks/codec/README-gab8.md)
+  narrows the anchor-rate gap in a small bounded-error test, but still
+  [loses to HEVC and AV1](benchmarks/codec/README-gab8-controls.md) there.
 
 Use the stripped video-only demo copy locally or regenerate it with [strip_demo.sh](benchmarks/codec/strip_demo.sh). Audio and auxiliary metadata are outside the experiment; source captures, credentials, and raw frames are not part of the repository.
 
@@ -66,6 +71,10 @@ Use the stripped video-only demo copy locally or regenerate it with [strip_demo.
   separate XYZ arrays. The [checked binary32 comparison](nearest_neighbor/oneshot/binary32-hosted)
   and [parallel interleaved XYZ comparison](nearest_neighbor/oneshot/parallel-hosted)
   did not consistently beat the strongest controls.
+  On [one measured plant reconstruction](nearest_neighbor/oneshot/MEASURED32_RESULT.md),
+  the trusted path beat the direct controls on held-out positions but
+  neither path won any exterior-query seed. File read, decode and column
+  conversion were measured separately.
 - **Repeated queries:** the separately measured certified index below
   reports warm throughput without construction.
 
@@ -83,5 +92,9 @@ On the [four ordered OQP sequences](qp/oqp/RESULTS-v8.md), v8 had two
 large speed gains over OSQP, a slower sequence, and a timeout.
 On the [14 prespecified QPLIB problems](qp/fresh/RESULTS-v9.md),
 v9 passed 5, as did OSQP and PIQP. Only four shared passes entered each
-of those timings. The [v10 certificate tests](qp/V10.md) cover
-a specific correctness improvement, not a performance claim.
+of those timings. A [v13 repeat](qp/fresh/RESULTS-v13.md) passed the same
+5 cases with the same gates. The [v12 unplanted synthetic test](qp/V12.md)
+was mixed versus the best passing references, while the
+[v13 singleton-reduction experiment](qp/V13.md) improved a specific
+bounded dense family. The [evidence map](qp/EVIDENCE-MAP.md) summarizes
+public failures without pooling the datasets.
