@@ -1,0 +1,151 @@
+--- a/codec/xcodec.cpp
++++ b/codec/xcodec.cpp
+@@ -1113,4 +1113,6 @@
+ }
+ 
++#include "splice.hpp"
++
+ // A second transform scale. Orthogonal DCT-II, basis rounded to 12
+ // fractional bits, coefficients retained in the same units as the 8x8.
+@@ -1147,7 +1149,6 @@
+ 
+ template<class IO>
+-int large(IO& io,Plane& dst,const Plane* src,int x,int y,const Block& pred,
++int large_dct(IO& io,Plane& dst,const Plane* src,int x,int y,const Block& pred,
+           bool spatial,int q16,int& near) {
+-    if constexpr(std::is_same_v<IO,Replay>) io.model.prepare(dst,x,y,pred.data(),16,16,cosine);
+     Tile tile{},tmp;
+     if constexpr(IO::encoding) {
+@@ -1179,4 +1180,14 @@
+ 
+ 
++template<class IO>
++int large(IO& io,Plane& dst,const Plane* src,int x,int y,const Block& pred,
++          bool spatial,int q,int& near) {
++    if constexpr(std::is_same_v<IO,Replay>) io.model.prepare(dst,x,y,pred.data(),16,16,cosine);
++    return splice::choose<16>(io,dst,src,x,y,pred.data(),spatial,q,near,
++        [&](auto& writer,int& state) {
++            return large_dct(writer,dst,src,x,y,pred,spatial,q,state);
++        });
++}
++
+ // Optional luma subdivision. Each 8x8 may refer to the reconstructed
+ // top/left subblock within its own 16x16 tile.
+@@ -1570,7 +1581,6 @@
+     }
+ }
+-template<class IO> int huge(IO& io,Plane& dst,const Plane* src,const Pixels& pred,
++template<class IO> int huge_dct(IO& io,Plane& dst,const Plane* src,const Pixels& pred,
+                              int x,int y,bool intra,int q,int& a) {
+-    if constexpr(std::is_same_v<IO,Replay>) io.model.prepare(dst,x,y,pred.data(),32,32,matrix);
+     Wide tile{},tmp;
+     if constexpr(IO::encoding) {
+@@ -1600,4 +1610,13 @@
+     return count;
+ }
++template<class IO> int huge(IO& io,Plane& dst,const Plane* src,const Pixels& pred,
++                             int x,int y,bool spatial,int q,int& near) {
++    if constexpr(std::is_same_v<IO,Replay>) io.model.prepare(dst,x,y,pred.data(),32,32,matrix);
++    return splice::choose<32>(io,dst,src,x,y,pred.data(),spatial,q,near,
++        [&](auto& writer,int& state) {
++            return huge_dct(writer,dst,src,pred,x,y,spatial,q,state);
++        });
++}
++
+ struct Region {
+     Picture& cur;
+@@ -2869,4 +2888,6 @@
+     int version = 2; // The encoder selects a profile before writing. v5: motion priors and angular intra.
+     void check() const {
++        require(version>=11 && version<=14 && w>=32 && h>=32 && !(w%4) && !(h%4),
++                "Splice needs SPL11-14, sides at least 32 and divisible by four");
+         require(w>0 && h>0 && !(w&1) && !(h&1) && w<=8192 && h<=8192 && U64(w)*h<=36000000,
+                 "dimensions must be even, at most 8192 per side and 36 MP");
+@@ -2880,5 +2901,5 @@
+     U64 frame_bytes() const { return U64(w)*h*3/2; }
+     void write(std::ostream& out) const {
+-        const Byte b[] = {'G','A','L',Byte(version),Byte(w),Byte(w>>8),Byte(h),Byte(h>>8),
++        const Byte b[] = {'S','P','L',Byte(version),Byte(w),Byte(w>>8),Byte(h),Byte(h>>8),
+                           Byte(frames),Byte(frames>>8),Byte(frames>>16),Byte(q)};
+         write_bytes(out,b,sizeof(b));
+@@ -2889,5 +2910,5 @@
+         read_bytes(in,b,sizeof(b));
+         require(get32(in) == checksum(b,sizeof(b)), "header CRC mismatch");
+-        require(b[0]=='G' && b[1]=='A' && b[2]=='L' && (b[3]>=1 && b[3]<=14), "unsupported bitstream");
++        require(b[0]=='S' && b[1]=='P' && b[2]=='L' && (b[3]>=11 && b[3]<=14), "unsupported bitstream");
+         Format f{b[4]+256*b[5],b[6]+256*b[7],b[8]+256*b[9]+65536*b[10],b[11],b[3]};
+         f.check();
+@@ -3054,25 +3075,9 @@
+         bool refine = argc==5 && std::string_view(argv[1])=="refine";
+         bool wide = argc==8 && std::string_view(argv[1])=="encode-super";
+-        bool compact = argc==8 && std::string_view(argv[1])=="encode-compact";
+-        bool rd = argc==8 && std::string_view(argv[1])=="encode-rd";
+-        bool mix = argc==8 && std::string_view(argv[1])=="encode-mix";
+-        bool best = argc==8 && std::string_view(argv[1])=="encode-best";
+-        bool bounded_mix = argc==8 && std::string_view(argv[1])=="encode-near-mix";
+-        bool near = bounded_mix || (argc==8 && std::string_view(argv[1])=="encode-near");
+-        bool enc = wide || compact || rd || mix || near || best || (argc==8 && std::string_view(argv[1])=="encode");
++        bool enc = wide;
+         bool dec = argc==4 && std::string_view(argv[1])=="decode";
+         if (!enc && !dec && !refine && !repack && !unpack) {
+-            std::cerr << "xcodec encode INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES Q\n"
+-                         "xcodec encode-rd INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES Q\n"
+-                         "xcodec encode-super INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES Q\n"
+-                         "xcodec encode-mix INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES 0\n"
+-                         "xcodec encode-compact INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES 0\n"
+-                         "xcodec encode-best INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES 0\n"
+-                         "xcodec encode-near INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES BOUND\n"
+-                         "xcodec encode-near-mix INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES BOUND\n"
+-                         "xcodec refine BASE.x OUTPUT.x ORIGINAL.yuv\n"
+-                         "xcodec repack BASE.x PACKED.x\n"
+-                         "xcodec unpack PACKED.x BASE.x\n"
+-                         "xcodec decode INPUT.x OUTPUT.yuv\n";
++            std::cerr << "Splice: encode-super INPUT.yuv OUTPUT.spl W H N Q | "
++                         "refine BASE OUT ORIGINAL.yuv | repack/unpack/decode IN OUT\n";
+             return 2;
+         }
+@@ -3082,11 +3087,7 @@
+         auto f = enc ? Format{number(argv[4]),number(argv[5]),number(argv[6]),number(argv[7])}
+                      : Format::read(in);
+-        if(repack) require(f.version==11 || f.version==12,"repack requires GAL11 or GAL12");
+-        if(unpack) require(f.version==13 || f.version==14,"unpack requires GAL13 or GAL14");
++        if(repack) require(f.version==11 || f.version==12,"repack requires SPL11 or SPL12");
++        if(unpack) require(f.version==13 || f.version==14,"unpack requires SPL13 or SPL14");
+         if (wide) f.version=11;
+-        if (compact) f.version=10;
+-        if (rd) f.version=9;
+-        if (mix) f.version=7;
+-        if (near) f.version=bounded_mix?8:6;
+         f.check();
+         require(!std::filesystem::exists(argv[3]) || !std::filesystem::equivalent(argv[2],argv[3]),
+@@ -3094,5 +3095,5 @@
+         std::ifstream raw;
+         if(refine) {
+-            require(f.version==11,"refine requires a GAL11 base");
++            require(f.version==11,"refine requires a SPL11 base");
+             raw.open(argv[4],std::ios::binary|std::ios::ate);
+             require(bool(raw),"cannot open original source");
+@@ -3104,13 +3105,7 @@
+             f.version=12;
+         }
+-        bool gradients=false;
+-        if (best) {
+-            auto plan=best_lossless(f,in);
+-            f.version=plan.version;
+-            gradients=plan.gradients;
+-        } else if (enc && !near && !mix && !rd && !compact && !wide) f.version=f.q?5:4;
+         std::ofstream out(argv[3],std::ios::binary);
+         require(bool(out),"cannot open output");
+-        if (enc) Sequence<true>(f,in,out,gradients).run();
++        if (enc) Sequence<true>(f,in,out).run();
+         else if(repack || unpack) Sequence<false>(f,in,out,false,nullptr,true).run();
+         else if(refine) {
+@@ -3118,4 +3113,8 @@
+             Sequence<false>(f,in,out,false,&raw).run();
+         } else Sequence<false>(f,in,out).run();
++        if(dec && f.version==14) {
++            std::cout.precision(17);
++            for(auto c:splice::counters) std::cout<<c.flags<<' '<<c.lifted<<' '<<c.bits<<'\n';
++        }
+         return 0;
+     } catch (const std::exception& e) {
