@@ -17,6 +17,11 @@ by median in all tested cells, but loses on the changing-Hessian sequences
 against stronger native controls. The results below remain specific to
 this Python-to-native API and its comparator set.
 
+**Opt-in path solver.** A [separate changing-Hessian experiment](reverse/README.md)
+beats the fastest fully verified dense reuse median on sweep and switch
+by 5.94× and 6.03×. It loses badly with 18 active bounds. The stock
+solver and all earlier results remain unchanged.
+
 ## End-to-end API latency
 
 Microseconds, p50 / p95. Timers start at the same dense P, q, A, l, u and

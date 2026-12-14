@@ -1,0 +1,1705 @@
+{
+  "seed": "0xbca54295018d8e58",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "idle": {
+    "cpu": 0.9988888888888889,
+    "cpu0": 1.0
+  },
+  "python": "3.12.16",
+  "inputs": {
+    "sweep": "1c3dc40a37183a31f96b3c4ac71ea301a2f91f8aff0a0920542cc375a6c07177",
+    "switch": "84cf2813ad481a5fb35768b7332c2af8e898f56fbbe97f850d8fdc04b047e489",
+    "bend": "996ae2aee3698193516ba48ce1b052099a0b2c79975e6b8110c0e63414ecd0d0",
+    "scattered": "1c5d66c64c3274ac8001af82de4f50798beadbbd3d48dbf80944b18d9f771b31",
+    "crowded": "1ca718aa85cead7456bd130af913abbc61026af9457df59035df1335b9bb4f7a"
+  },
+  "ranking": {
+    "sweep": {
+      "fastest": [
+        "hp_dense_s9",
+        "hp_dense_s12"
+      ],
+      "ratios": [
+        5.944591029023748,
+        10.097443922796035
+      ],
+      "passed": true
+    },
+    "switch": {
+      "fastest": [
+        "hp_dense_s9",
+        "hp_dense_s12"
+      ],
+      "ratios": [
+        6.025934245456401,
+        11.162071631022933
+      ],
+      "passed": true
+    },
+    "bend": {
+      "fastest": [
+        "hp_dense_s9",
+        "hp_dense_s9"
+      ],
+      "ratios": [
+        6.058421379738968,
+        10.024461970324822
+      ],
+      "passed": true
+    },
+    "scattered": {
+      "fastest": [
+        "xqp",
+        "xqp"
+      ],
+      "ratios": [
+        2.7917468719923004,
+        4.93977297375461
+      ],
+      "passed": true
+    },
+    "crowded": {
+      "fastest": [
+        "hp_dense_s9",
+        "hp_dense_s9"
+      ],
+      "ratios": [
+        0.08421202314053156,
+        0.1270750808504124
+      ],
+      "passed": false
+    }
+  },
+  "cells": {
+    "sweep": {
+      "hp_dense_b12": {
+        "verified": 480,
+        "statuses": {
+          "0": 480
+        },
+        "exact": {
+          "ok": 480
+        },
+        "fallback": 0,
+        "checked_us": [
+          35.1975,
+          99.879
+        ],
+        "raw_us": [
+          34.5865,
+          99.018
+        ],
+        "mean_us": 50.641625,
+        "first_us": 176.695,
+        "maxima": {
+          "primal": 0.0,
+          "normal": 8.949810351741156e-10,
+          "complement": 9.523333353397455e-13,
+          "stationarity": 5.601352671683258e-15,
+          "width": 1.1281318538080643e-14
+        }
+      },
+      "hp_dense_s12": {
+        "verified": 480,
+        "statuses": {
+          "0": 480
+        },
+        "exact": {
+          "ok": 480
+        },
+        "fallback": 0,
+        "checked_us": [
+          29.8295,
+          96.784
+        ],
+        "raw_us": [
+          29.188,
+          96.093
+        ],
+        "mean_us": 42.82082708333333,
+        "first_us": 83.5205,
+        "maxima": {
+          "primal": 0.0,
+          "normal": 8.052105666861486e-10,
+          "complement": 3.614762280560941e-13,
+          "stationarity": 7.629906374124535e-15,
+          "width": 4.2851998451765884e-15
+        }
+      },
+      "hp_dense_s9": {
+        "verified": 480,
+        "statuses": {
+          "0": 480
+        },
+        "exact": {
+          "ok": 480
+        },
+        "fallback": 0,
+        "checked_us": [
+          29.289,
+          98.467
+        ],
+        "raw_us": [
+          28.623,
+          91.367
+        ],
+        "mean_us": 46.275677083333335,
+        "first_us": 120.31,
+        "maxima": {
+          "primal": 0.0,
+          "normal": 3.336796847442964e-07,
+          "complement": 1.3367360537831288e-10,
+          "stationarity": 2.5337984180929856e-13,
+          "width": 5.23716229702349e-13
+        }
+      },
+      "osqp10p": {
+        "verified": 480,
+        "statuses": {
+          "0": 480
+        },
+        "exact": {
+          "ok": 480
+        },
+        "fallback": 0,
+        "checked_us": [
+          302.463,
+          695.081
+        ],
+        "raw_us": [
+          301.531,
+          694.23
+        ],
+        "mean_us": 351.6471604166667,
+        "first_us": 411.2105,
+        "maxima": {
+          "primal": 2.42861286636753e-17,
+          "normal": 2.775322370437135e-17,
+          "complement": 2.018954814302404e-17,
+          "stationarity": 5.608793275957573e-10,
+          "width": 1.9265783011104897e-14
+        }
+      },
+      "osqp1p": {
+        "verified": 480,
+        "statuses": {
+          "0": 480
+        },
+        "exact": {
+          "ok": 480
+        },
+        "fallback": 0,
+        "checked_us": [
+          589.873,
+          1401.208
+        ],
+        "raw_us": [
+          588.556,
+          1399.936
+        ],
+        "mean_us": 686.1202020833333,
+        "first_us": 824.7195,
+        "maxima": {
+          "primal": 2.42861286636753e-17,
+          "normal": 2.42861286636753e-17,
+          "complement": 2.018954814302404e-17,
+          "stationarity": 3.4711346020356795e-07,
+          "width": 8.760804358584956e-13
+        }
+      },
+      "osqp25": {
+        "verified": 312,
+        "statuses": {
+          "0": 312,
+          "-100": 168
+        },
+        "exact": {
+          "ok": 312,
+          "stationarity": 168
+        },
+        "fallback": 0,
+        "checked_us": [
+          231.9725,
+          634.49
+        ],
+        "raw_us": [
+          230.7655,
+          633.759
+        ],
+        "mean_us": 299.23296458333334,
+        "first_us": 460.9855,
+        "maxima": {
+          "primal": 4.338213156762638e-10,
+          "normal": 5.929993666248246e-10,
+          "complement": 5.275926575122198e-10,
+          "stationarity": 2.4688865732350263e-06,
+          "width": 8.839895183370218e-12
+        }
+      },
+      "osqp25p": {
+        "verified": 480,
+        "statuses": {
+          "0": 480
+        },
+        "exact": {
+          "ok": 480
+        },
+        "fallback": 0,
+        "checked_us": [
+          291.6165,
+          698.346
+        ],
+        "raw_us": [
+          290.6555,
+          697.625
+        ],
+        "mean_us": 341.11674583333337,
+        "first_us": 437.029,
+        "maxima": {
+          "primal": 2.42861286636753e-17,
+          "normal": 2.42861286636753e-17,
+          "complement": 2.018954814302404e-17,
+          "stationarity": 2.5703599253637996e-11,
+          "width": 7.04705736655736e-19
+        }
+      },
+      "osqp5": {
+        "verified": 264,
+        "statuses": {
+          "0": 264,
+          "-100": 216
+        },
+        "exact": {
+          "ok": 264,
+          "stationarity": 216
+        },
+        "fallback": 0,
+        "checked_us": [
+          274.776,
+          778.997
+        ],
+        "raw_us": [
+          273.92,
+          778.236
+        ],
+        "mean_us": 343.94116249999996,
+        "first_us": 555.347,
+        "maxima": {
+          "primal": 4.3383775565064564e-10,
+          "normal": 5.930166045720053e-10,
+          "complement": 5.276079941456419e-10,
+          "stationarity": 2.46912987494818e-06,
+          "width": 8.840144310888307e-12
+        }
+      },
+      "osqp5p": {
+        "verified": 480,
+        "statuses": {
+          "0": 480
+        },
+        "exact": {
+          "ok": 480
+        },
+        "fallback": 0,
+        "checked_us": [
+          341.0455,
+          762.131
+        ],
+        "raw_us": [
+          339.7835,
+          761.19
+        ],
+        "mean_us": 389.41774166666664,
+        "first_us": 461.6065,
+        "maxima": {
+          "primal": 2.42861286636753e-17,
+          "normal": 2.775322370437135e-17,
+          "complement": 2.018954814302404e-17,
+          "stationarity": 3.116261634889707e-08,
+          "width": 1.63893999705096e-13
+        }
+      },
+      "prox_dense": {
+        "verified": 480,
+        "statuses": {
+          "0": 480
+        },
+        "exact": {
+          "ok": 480
+        },
+        "fallback": 0,
+        "checked_us": [
+          63.189,
+          183.315
+        ],
+        "raw_us": [
+          62.358,
+          179.418
+        ],
+        "mean_us": 88.40238541666668,
+        "first_us": 583.398,
+        "maxima": {
+          "primal": 8.724497548018295e-10,
+          "normal": 5.183598721265892e-08,
+          "complement": 4.728808290285153e-08,
+          "stationarity": 1.5855971273309802e-09,
+          "width": 7.597208136974072e-10
+        }
+      },
+      "reverse": {
+        "verified": 480,
+        "statuses": {
+          "0": 480
+        },
+        "exact": {
+          "ok": 480
+        },
+        "fallback": 0,
+        "checked_us": [
+          4.927,
+          9.585
+        ],
+        "raw_us": null,
+        "mean_us": 7.875056249999999,
+        "first_us": 10.2655,
+        "maxima": {
+          "primal": 3.469446951953614e-18,
+          "normal": 3.469446951953614e-18,
+          "complement": 3.2745712721361647e-18,
+          "stationarity": 1.2987498017474778e-14,
+          "width": 4.4808990057401504e-20
+        }
+      },
+      "xqp": {
+        "verified": 480,
+        "statuses": {
+          "0": 480
+        },
+        "exact": {
+          "ok": 480
+        },
+        "fallback": 0,
+        "checked_us": [
+          128.412,
+          267.13
+        ],
+        "raw_us": [
+          127.7265,
+          266.169
+        ],
+        "mean_us": 159.7210604166667,
+        "first_us": 202.744,
+        "maxima": {
+          "primal": 9.71445146547012e-17,
+          "normal": 1.1015494072452725e-16,
+          "complement": 1.0139678944875771e-16,
+          "stationarity": 2.5834128113810714e-14,
+          "width": 2.7619402406237537e-18
+        }
+      }
+    },
+    "switch": {
+      "hp_dense_b12": {
+        "verified": 480,
+        "statuses": {
+          "0": 480
+        },
+        "exact": {
+          "ok": 480
+        },
+        "fallback": 0,
+        "checked_us": [
+          44.1715,
+          111.096
+        ],
+        "raw_us": [
+          43.5255,
+          106.279
+        ],
+        "mean_us": 55.38439166666667,
+        "first_us": 90.27,
+        "maxima": {
+          "primal": 0.0,
+          "normal": 3.1839565511364494e-13,
+          "complement": 2.5246305828245713e-14,
+          "stationarity": 1.5473675729291365e-14,
+          "width": 2.31711721098366e-15
+        }
+      },
+      "hp_dense_s12": {
+        "verified": 480,
+        "statuses": {
+          "0": 480
+        },
+        "exact": {
+          "ok": 480
+        },
+        "fallback": 0,
+        "checked_us": [
+          37.546,
+          86.64
+        ],
+        "raw_us": [
+          36.915,
+          85.819
+        ],
+        "mean_us": 43.38930833333333,
+        "first_us": 74.7775,
+        "maxima": {
+          "primal": 6.938893903907228e-18,
+          "normal": 3.4674418553491156e-12,
+          "complement": 1.9316956851519102e-13,
+          "stationarity": 1.1609682185571301e-14,
+          "width": 6.848031675372417e-14
+        }
+      },
+      "hp_dense_s9": {
+        "verified": 480,
+        "statuses": {
+          "0": 480
+        },
+        "exact": {
+          "ok": 480
+        },
+        "fallback": 0,
+        "checked_us": [
+          29.509,
+          90.064
+        ],
+        "raw_us": [
+          28.8335,
+          89.164
+        ],
+        "mean_us": 39.971460416666666,
+        "first_us": 91.948,
+        "maxima": {
+          "primal": 6.938893903907228e-18,
+          "normal": 4.875380908788615e-09,
+          "complement": 1.8334321406860643e-10,
+          "stationarity": 4.765168980697705e-13,
+          "width": 6.334070320743149e-12
+        }
+      },
+      "osqp10p": {
+        "verified": 480,
+        "statuses": {
+          "0": 480
+        },
+        "exact": {
+          "ok": 480
+        },
+        "fallback": 0,
+        "checked_us": [
+          330.8905,
+          847.138
+        ],
+        "raw_us": [
+          330.154,
+          832.777
+        ],
+        "mean_us": 406.2377333333333,
+        "first_us": 777.94,
+        "maxima": {
+          "primal": 8.326672684688674e-17,
+          "normal": 4.742829019817159e-16,
+          "complement": 2.0478085088811385e-16,
+          "stationarity": 1.1577983820583307e-09,
+          "width": 5.03668850902158e-16
+        }
+      },
+      "osqp1p": {
+        "verified": 480,
+        "statuses": {
+          "0": 480
+        },
+        "exact": {
+          "ok": 480
+        },
+        "fallback": 0,
+        "checked_us": [
+          643.869,
+          2161.807
+        ],
+        "raw_us": [
+          642.7825,
+          2160.765
+        ],
+        "mean_us": 835.2529833333333,
+        "first_us": 1599.685,
+        "maxima": {
+          "primal": 8.326672684688674e-17,
+          "normal": 4.742829019817159e-16,
+          "complement": 2.0478085088811385e-16,
+          "stationarity": 5.618105367419642e-09,
+          "width": 1.5490571195051088e-14
+        }
+      },
+      "osqp25": {
+        "verified": 456,
+        "statuses": {
+          "0": 456,
+          "-100": 24
+        },
+        "exact": {
+          "ok": 456,
+          "stationarity": 24
+        },
+        "fallback": 0,
+        "checked_us": [
+          274.1455,
+          743.403
+        ],
+        "raw_us": [
+          273.029,
+          742.371
+        ],
+        "mean_us": 365.79449166666666,
+        "first_us": 599.708,
+        "maxima": {
+          "primal": 8.456098321563132e-10,
+          "normal": 8.456098321563132e-10,
+          "complement": 8.26272967245268e-10,
+          "stationarity": 1.1089052944349345e-06,
+          "width": 7.02795726845012e-11
+        }
+      },
+      "osqp25p": {
+        "verified": 480,
+        "statuses": {
+          "0": 480
+        },
+        "exact": {
+          "ok": 480
+        },
+        "fallback": 0,
+        "checked_us": [
+          338.5715,
+          872.546
+        ],
+        "raw_us": [
+          337.4095,
+          871.405
+        ],
+        "mean_us": 411.2732291666667,
+        "first_us": 772.847,
+        "maxima": {
+          "primal": 8.326672684688674e-17,
+          "normal": 4.742829019817159e-16,
+          "complement": 2.0478085088811385e-16,
+          "stationarity": 5.9818072920194644e-12,
+          "width": 2.004723009290883e-16
+        }
+      },
+      "osqp5": {
+        "verified": 444,
+        "statuses": {
+          "0": 444,
+          "-100": 36
+        },
+        "exact": {
+          "ok": 444,
+          "stationarity": 36
+        },
+        "fallback": 0,
+        "checked_us": [
+          288.6025,
+          919.817
+        ],
+        "raw_us": [
+          287.435,
+          918.765
+        ],
+        "mean_us": 381.51290625,
+        "first_us": 692.126,
+        "maxima": {
+          "primal": 1.0130650762718574e-09,
+          "normal": 1.0130650762718574e-09,
+          "complement": 1.0057269219069496e-09,
+          "stationarity": 1.1443557116696782e-06,
+          "width": 1.2951251265916454e-10
+        }
+      },
+      "osqp5p": {
+        "verified": 480,
+        "statuses": {
+          "0": 480
+        },
+        "exact": {
+          "ok": 480
+        },
+        "fallback": 0,
+        "checked_us": [
+          354.901,
+          1001.089
+        ],
+        "raw_us": [
+          353.92,
+          996.752
+        ],
+        "mean_us": 454.78928125,
+        "first_us": 861.8955,
+        "maxima": {
+          "primal": 8.326672684688674e-17,
+          "normal": 4.742829019817159e-16,
+          "complement": 2.0478085088811385e-16,
+          "stationarity": 1.1577983820583307e-09,
+          "width": 5.03668850902158e-16
+        }
+      },
+      "prox_dense": {
+        "verified": 372,
+        "statuses": {
+          "0": 372,
+          "-100": 108
+        },
+        "exact": {
+          "ok": 372,
+          "normal+complement": 48,
+          "normal+complement+width": 60
+        },
+        "fallback": 0,
+        "checked_us": [
+          73.8055,
+          197.776
+        ],
+        "raw_us": [
+          73.0195,
+          196.975
+        ],
+        "mean_us": 94.56687291666665,
+        "first_us": 363.0485,
+        "maxima": {
+          "primal": 1.1450654036071484e-09,
+          "normal": 1.6079806891146353e-05,
+          "complement": 1.5124460381471021e-05,
+          "stationarity": 1.1974148515269386e-09,
+          "width": 1.8064584362374115e-06
+        }
+      },
+      "reverse": {
+        "verified": 480,
+        "statuses": {
+          "0": 480
+        },
+        "exact": {
+          "ok": 480
+        },
+        "fallback": 0,
+        "checked_us": [
+          4.897,
+          7.762
+        ],
+        "raw_us": null,
+        "mean_us": 5.996935416666666,
+        "first_us": 13.526,
+        "maxima": {
+          "primal": 7.632783294297951e-17,
+          "normal": 7.632783294297951e-17,
+          "complement": 7.565283414247542e-17,
+          "stationarity": 1.931604487549052e-14,
+          "width": 1.9506980140183402e-17
+        }
+      },
+      "xqp": {
+        "verified": 480,
+        "statuses": {
+          "0": 480
+        },
+        "exact": {
+          "ok": 480
+        },
+        "fallback": 0,
+        "checked_us": [
+          141.417,
+          280.249
+        ],
+        "raw_us": [
+          140.6105,
+          279.088
+        ],
+        "mean_us": 176.03885208333332,
+        "first_us": 198.6425,
+        "maxima": {
+          "primal": 4.85722573273506e-16,
+          "normal": 4.85722573273506e-16,
+          "complement": 4.824742089126865e-16,
+          "stationarity": 3.78785691065432e-14,
+          "width": 1.186610979254912e-16
+        }
+      }
+    },
+    "bend": {
+      "hp_dense_b12": {
+        "verified": 480,
+        "statuses": {
+          "0": 480
+        },
+        "exact": {
+          "ok": 480
+        },
+        "fallback": 0,
+        "checked_us": [
+          44.2815,
+          106.72
+        ],
+        "raw_us": [
+          43.6655,
+          105.749
+        ],
+        "mean_us": 52.9483625,
+        "first_us": 95.9485,
+        "maxima": {
+          "primal": 0.0,
+          "normal": 3.716083861054825e-11,
+          "complement": 2.5202087656241495e-13,
+          "stationarity": 3.040811748002516e-13,
+          "width": 1.856715266918215e-15
+        }
+      },
+      "hp_dense_s12": {
+        "verified": 480,
+        "statuses": {
+          "0": 480
+        },
+        "exact": {
+          "ok": 480
+        },
+        "fallback": 0,
+        "checked_us": [
+          37.626,
+          99.209
+        ],
+        "raw_us": [
+          36.9955,
+          98.518
+        ],
+        "mean_us": 43.05586458333334,
+        "first_us": 50.2,
+        "maxima": {
+          "primal": 0.0,
+          "normal": 3.412451056634607e-11,
+          "complement": 2.314288209517089e-13,
+          "stationarity": 1.1437984151389163e-12,
+          "width": 1.706233644119571e-15
+        }
+      },
+      "hp_dense_s9": {
+        "verified": 480,
+        "statuses": {
+          "0": 480
+        },
+        "exact": {
+          "ok": 480
+        },
+        "fallback": 0,
+        "checked_us": [
+          29.244,
+          74.993
+        ],
+        "raw_us": [
+          28.563,
+          72.849
+        ],
+        "mean_us": 38.53008125,
+        "first_us": 74.4515,
+        "maxima": {
+          "primal": 0.0,
+          "normal": 3.4124510132665204e-11,
+          "complement": 6.265270829573658e-12,
+          "stationarity": 6.68121793813703e-13,
+          "width": 4.204046850762485e-13
+        }
+      },
+      "osqp10p": {
+        "verified": 480,
+        "statuses": {
+          "0": 480
+        },
+        "exact": {
+          "ok": 480
+        },
+        "fallback": 0,
+        "checked_us": [
+          286.734,
+          551.185
+        ],
+        "raw_us": [
+          285.828,
+          550.274
+        ],
+        "mean_us": 316.31428958333333,
+        "first_us": 610.2135,
+        "maxima": {
+          "primal": 2.3592239273284576e-16,
+          "normal": 1.897557508699031e-15,
+          "complement": 3.163407255805986e-16,
+          "stationarity": 5.608066805319944e-10,
+          "width": 7.090751696295717e-14
+        }
+      },
+      "osqp1p": {
+        "verified": 480,
+        "statuses": {
+          "0": 480
+        },
+        "exact": {
+          "ok": 480
+        },
+        "fallback": 0,
+        "checked_us": [
+          519.9085,
+          934.539
+        ],
+        "raw_us": [
+          518.9975,
+          932.906
+        ],
+        "mean_us": 586.9390520833334,
+        "first_us": 1438.1035,
+        "maxima": {
+          "primal": 2.3592239273284576e-16,
+          "normal": 1.897557508699031e-15,
+          "complement": 3.163407255805986e-16,
+          "stationarity": 1.1753629707381842e-09,
+          "width": 3.3395357922182206e-13
+        }
+      },
+      "osqp25": {
+        "verified": 444,
+        "statuses": {
+          "-100": 36,
+          "0": 444
+        },
+        "exact": {
+          "stationarity": 36,
+          "ok": 444
+        },
+        "fallback": 0,
+        "checked_us": [
+          217.02,
+          454.831
+        ],
+        "raw_us": [
+          215.693,
+          453.84
+        ],
+        "mean_us": 262.79856041666665,
+        "first_us": 464.881,
+        "maxima": {
+          "primal": 3.6862495347844693e-10,
+          "normal": 3.6862495347844693e-10,
+          "complement": 3.64333711666904e-10,
+          "stationarity": 2.613360675380869e-06,
+          "width": 1.1754520640439106e-12
+        }
+      },
+      "osqp25p": {
+        "verified": 480,
+        "statuses": {
+          "0": 480
+        },
+        "exact": {
+          "ok": 480
+        },
+        "fallback": 0,
+        "checked_us": [
+          286.459,
+          530.514
+        ],
+        "raw_us": [
+          285.177,
+          528.691
+        ],
+        "mean_us": 322.81723958333333,
+        "first_us": 585.3465,
+        "maxima": {
+          "primal": 2.3592239273284576e-16,
+          "normal": 1.897557508699031e-15,
+          "complement": 3.163407255805986e-16,
+          "stationarity": 1.1746365909707316e-11,
+          "width": 1.5893486320236753e-17
+        }
+      },
+      "osqp5": {
+        "verified": 408,
+        "statuses": {
+          "-100": 72,
+          "0": 408
+        },
+        "exact": {
+          "stationarity": 72,
+          "ok": 408
+        },
+        "fallback": 0,
+        "checked_us": [
+          240.2695,
+          444.085
+        ],
+        "raw_us": [
+          239.1025,
+          443.034
+        ],
+        "mean_us": 277.2721375,
+        "first_us": 652.8875,
+        "maxima": {
+          "primal": 7.671903529127277e-10,
+          "normal": 1.0284863793952326e-09,
+          "complement": 1.014821389667967e-09,
+          "stationarity": 4.481464890073451e-06,
+          "width": 5.205055314120034e-11
+        }
+      },
+      "osqp5p": {
+        "verified": 480,
+        "statuses": {
+          "0": 480
+        },
+        "exact": {
+          "ok": 480
+        },
+        "fallback": 0,
+        "checked_us": [
+          313.8495,
+          553.249
+        ],
+        "raw_us": [
+          312.708,
+          552.127
+        ],
+        "mean_us": 345.0480479166667,
+        "first_us": 736.6725,
+        "maxima": {
+          "primal": 2.3592239273284576e-16,
+          "normal": 1.897557508699031e-15,
+          "complement": 3.163407255805986e-16,
+          "stationarity": 5.608074187947367e-10,
+          "width": 7.090760361316172e-14
+        }
+      },
+      "prox_dense": {
+        "verified": 480,
+        "statuses": {
+          "0": 480
+        },
+        "exact": {
+          "ok": 480
+        },
+        "fallback": 0,
+        "checked_us": [
+          58.457,
+          182.533
+        ],
+        "raw_us": [
+          57.656,
+          181.762
+        ],
+        "mean_us": 81.86750833333333,
+        "first_us": 354.696,
+        "maxima": {
+          "primal": 2.158527107054553e-10,
+          "normal": 5.032546601807519e-07,
+          "complement": 4.965339639548969e-07,
+          "stationarity": 5.518319663008563e-10,
+          "width": 3.0885661874452804e-08
+        }
+      },
+      "reverse": {
+        "verified": 480,
+        "statuses": {
+          "0": 480
+        },
+        "exact": {
+          "ok": 480
+        },
+        "fallback": 0,
+        "checked_us": [
+          4.827,
+          7.481
+        ],
+        "raw_us": null,
+        "mean_us": 6.511289583333333,
+        "first_us": 11.227,
+        "maxima": {
+          "primal": 1.9081958235744878e-17,
+          "normal": 1.9081958235744878e-17,
+          "complement": 1.8861538466981495e-17,
+          "stationarity": 4.200299479947013e-14,
+          "width": 1.3909721597717504e-18
+        }
+      },
+      "xqp": {
+        "verified": 480,
+        "statuses": {
+          "0": 480
+        },
+        "exact": {
+          "ok": 480
+        },
+        "fallback": 0,
+        "checked_us": [
+          136.259,
+          242.713
+        ],
+        "raw_us": [
+          135.568,
+          241.982
+        ],
+        "mean_us": 160.31763333333333,
+        "first_us": 172.2475,
+        "maxima": {
+          "primal": 1.1102230246251565e-16,
+          "normal": 2.706168622523819e-16,
+          "complement": 2.6700289478899215e-16,
+          "stationarity": 4.550664173441271e-13,
+          "width": 7.235250121327864e-18
+        }
+      }
+    },
+    "scattered": {
+      "hp_dense_b12": {
+        "verified": 480,
+        "statuses": {
+          "0": 480
+        },
+        "exact": {
+          "ok": 480
+        },
+        "fallback": 0,
+        "checked_us": [
+          55.788,
+          131.276
+        ],
+        "raw_us": [
+          54.792,
+          128.893
+        ],
+        "mean_us": 72.12899791666666,
+        "first_us": 103.9505,
+        "maxima": {
+          "primal": 0.0,
+          "normal": 4.0808745271903035e-12,
+          "complement": 7.634815070620345e-13,
+          "stationarity": 9.44254900355628e-16,
+          "width": 9.041546853762558e-13
+        }
+      },
+      "hp_dense_s12": {
+        "verified": 480,
+        "statuses": {
+          "0": 480
+        },
+        "exact": {
+          "ok": 480
+        },
+        "fallback": 0,
+        "checked_us": [
+          46.865,
+          88.813
+        ],
+        "raw_us": [
+          45.804,
+          86.049
+        ],
+        "mean_us": 52.20395208333333,
+        "first_us": 75.2225,
+        "maxima": {
+          "primal": 0.0,
+          "normal": 6.836464161931436e-12,
+          "complement": 7.622585584776291e-13,
+          "stationarity": 3.6211500110545375e-13,
+          "width": 1.620346196183119e-12
+        }
+      },
+      "hp_dense_s9": {
+        "verified": 480,
+        "statuses": {
+          "0": 480
+        },
+        "exact": {
+          "ok": 480
+        },
+        "fallback": 0,
+        "checked_us": [
+          38.3125,
+          109.323
+        ],
+        "raw_us": [
+          37.196,
+          107.951
+        ],
+        "mean_us": 48.72285833333333,
+        "first_us": 122.798,
+        "maxima": {
+          "primal": 8.326672684688674e-16,
+          "normal": 3.1599156069539447e-09,
+          "complement": 6.254423264923513e-10,
+          "stationarity": 1.8713069694206294e-10,
+          "width": 3.6428074146793673e-10
+        }
+      },
+      "osqp10p": {
+        "verified": 480,
+        "statuses": {
+          "0": 480
+        },
+        "exact": {
+          "ok": 480
+        },
+        "fallback": 0,
+        "checked_us": [
+          360.249,
+          737.344
+        ],
+        "raw_us": [
+          359.1525,
+          736.122
+        ],
+        "mean_us": 429.12727916666665,
+        "first_us": 486.8295,
+        "maxima": {
+          "primal": 6.661338147750939e-16,
+          "normal": 6.661338147750939e-16,
+          "complement": 2.645900322483987e-16,
+          "stationarity": 6.372473084402691e-16,
+          "width": 4.650613634448154e-16
+        }
+      },
+      "osqp1p": {
+        "verified": 480,
+        "statuses": {
+          "0": 480
+        },
+        "exact": {
+          "ok": 480
+        },
+        "fallback": 0,
+        "checked_us": [
+          763.283,
+          1124.354
+        ],
+        "raw_us": [
+          761.8405,
+          1122.471
+        ],
+        "mean_us": 822.29334375,
+        "first_us": 892.6865,
+        "maxima": {
+          "primal": 6.661338147750939e-16,
+          "normal": 6.661338147750939e-16,
+          "complement": 2.645900322483987e-16,
+          "stationarity": 6.372473084402691e-16,
+          "width": 4.650613634448154e-16
+        }
+      },
+      "osqp25": {
+        "verified": 480,
+        "statuses": {
+          "0": 480
+        },
+        "exact": {
+          "ok": 480
+        },
+        "fallback": 0,
+        "checked_us": [
+          292.543,
+          517.805
+        ],
+        "raw_us": [
+          291.591,
+          516.483
+        ],
+        "mean_us": 327.84483958333334,
+        "first_us": 446.7235,
+        "maxima": {
+          "primal": 1.6523116208588817e-10,
+          "normal": 1.6523116208588817e-10,
+          "complement": 6.888141330227499e-11,
+          "stationarity": 1.6671540300326314e-09,
+          "width": 1.1703454376093492e-10
+        }
+      },
+      "osqp25p": {
+        "verified": 480,
+        "statuses": {
+          "0": 480
+        },
+        "exact": {
+          "ok": 480
+        },
+        "fallback": 0,
+        "checked_us": [
+          362.333,
+          733.067
+        ],
+        "raw_us": [
+          361.3415,
+          731.545
+        ],
+        "mean_us": 427.414225,
+        "first_us": 466.6435,
+        "maxima": {
+          "primal": 6.661338147750939e-16,
+          "normal": 6.661338147750939e-16,
+          "complement": 2.645900322483987e-16,
+          "stationarity": 6.372473084402691e-16,
+          "width": 4.650613634448154e-16
+        }
+      },
+      "osqp5": {
+        "verified": 480,
+        "statuses": {
+          "0": 480
+        },
+        "exact": {
+          "ok": 480
+        },
+        "fallback": 0,
+        "checked_us": [
+          319.433,
+          570.194
+        ],
+        "raw_us": [
+          318.2565,
+          567.8
+        ],
+        "mean_us": 354.22489375,
+        "first_us": 459.2975,
+        "maxima": {
+          "primal": 1.6523199475315664e-10,
+          "normal": 8.956986818908774e-10,
+          "complement": 2.7090418668984903e-10,
+          "stationarity": 2.0782223730207762e-09,
+          "width": 2.857237861933478e-10
+        }
+      },
+      "osqp5p": {
+        "verified": 480,
+        "statuses": {
+          "0": 480
+        },
+        "exact": {
+          "ok": 480
+        },
+        "fallback": 0,
+        "checked_us": [
+          407.1145,
+          681.891
+        ],
+        "raw_us": [
+          406.2635,
+          680.309
+        ],
+        "mean_us": 453.3604166666667,
+        "first_us": 587.995,
+        "maxima": {
+          "primal": 6.661338147750939e-16,
+          "normal": 6.661338147750939e-16,
+          "complement": 2.645900322483987e-16,
+          "stationarity": 6.372473084402691e-16,
+          "width": 4.650613634448154e-16
+        }
+      },
+      "prox_dense": {
+        "verified": 480,
+        "statuses": {
+          "0": 480
+        },
+        "exact": {
+          "ok": 480
+        },
+        "fallback": 0,
+        "checked_us": [
+          154.226,
+          394.24
+        ],
+        "raw_us": [
+          153.215,
+          393.109
+        ],
+        "mean_us": 197.2246,
+        "first_us": 507.1595,
+        "maxima": {
+          "primal": 1.3220955996651185e-09,
+          "normal": 3.5964388689357918e-09,
+          "complement": 7.029238401480202e-10,
+          "stationarity": 4.539192457123353e-14,
+          "width": 9.80593006288812e-10
+        }
+      },
+      "reverse": {
+        "verified": 480,
+        "statuses": {
+          "0": 480
+        },
+        "exact": {
+          "ok": 480
+        },
+        "fallback": 0,
+        "checked_us": [
+          8.312,
+          13.831
+        ],
+        "raw_us": null,
+        "mean_us": 9.536539583333333,
+        "first_us": 14.156,
+        "maxima": {
+          "primal": 1.1102230246251565e-16,
+          "normal": 2.220446049250313e-16,
+          "complement": 9.203727307091353e-17,
+          "stationarity": 4.532652116520003e-16,
+          "width": 9.510865813542301e-17
+        }
+      },
+      "xqp": {
+        "verified": 480,
+        "statuses": {
+          "0": 480
+        },
+        "exact": {
+          "ok": 480
+        },
+        "fallback": 0,
+        "checked_us": [
+          23.205,
+          68.322
+        ],
+        "raw_us": [
+          22.414,
+          67.501
+        ],
+        "mean_us": 30.703891666666667,
+        "first_us": 52.824,
+        "maxima": {
+          "primal": 2.220446049250313e-16,
+          "normal": 2.220446049250313e-16,
+          "complement": 9.54212440816285e-17,
+          "stationarity": 4.117795575513946e-16,
+          "width": 6.747203942767671e-17
+        }
+      }
+    },
+    "crowded": {
+      "hp_dense_b12": {
+        "verified": 480,
+        "statuses": {
+          "0": 480
+        },
+        "exact": {
+          "ok": 480
+        },
+        "fallback": 0,
+        "checked_us": [
+          55.914,
+          139.86
+        ],
+        "raw_us": [
+          54.852,
+          137.416
+        ],
+        "mean_us": 77.11483125000001,
+        "first_us": 105.778,
+        "maxima": {
+          "primal": 0.0,
+          "normal": 3.5668135112132404e-12,
+          "complement": 6.477847840408959e-13,
+          "stationarity": 1.213329396047916e-15,
+          "width": 1.80051639664829e-13
+        }
+      },
+      "hp_dense_s12": {
+        "verified": 480,
+        "statuses": {
+          "0": 480
+        },
+        "exact": {
+          "ok": 480
+        },
+        "fallback": 0,
+        "checked_us": [
+          47.11,
+          106.459
+        ],
+        "raw_us": [
+          46.059,
+          105.478
+        ],
+        "mean_us": 57.81884375,
+        "first_us": 73.1945,
+        "maxima": {
+          "primal": 0.0,
+          "normal": 1.0547118733938987e-15,
+          "complement": 1.7725951632548308e-16,
+          "stationarity": 3.349127958198998e-15,
+          "width": 9.496445396762585e-16
+        }
+      },
+      "hp_dense_s9": {
+        "verified": 480,
+        "statuses": {
+          "0": 480
+        },
+        "exact": {
+          "ok": 480
+        },
+        "fallback": 0,
+        "checked_us": [
+          46.785,
+          106.249
+        ],
+        "raw_us": [
+          45.6885,
+          104.636
+        ],
+        "mean_us": 51.60049583333333,
+        "first_us": 90.1145,
+        "maxima": {
+          "primal": 3.1624702856447584e-13,
+          "normal": 4.047998131140318e-09,
+          "complement": 6.936809717193048e-10,
+          "stationarity": 1.5422349082858602e-10,
+          "width": 2.280382709154646e-10
+        }
+      },
+      "osqp10p": {
+        "verified": 480,
+        "statuses": {
+          "0": 480
+        },
+        "exact": {
+          "ok": 480
+        },
+        "fallback": 0,
+        "checked_us": [
+          357.861,
+          620.199
+        ],
+        "raw_us": [
+          355.993,
+          618.686
+        ],
+        "mean_us": 400.60371875,
+        "first_us": 551.666,
+        "maxima": {
+          "primal": 8.881784197001252e-16,
+          "normal": 8.881784197001252e-16,
+          "complement": 3.617899742535991e-16,
+          "stationarity": 9.78436881190077e-16,
+          "width": 1.1156120990073767e-15
+        }
+      },
+      "osqp1p": {
+        "verified": 480,
+        "statuses": {
+          "0": 480
+        },
+        "exact": {
+          "ok": 480
+        },
+        "fallback": 0,
+        "checked_us": [
+          728.3905,
+          1121.138
+        ],
+        "raw_us": [
+          726.8185,
+          1119.866
+        ],
+        "mean_us": 780.3398458333334,
+        "first_us": 1002.7715,
+        "maxima": {
+          "primal": 8.881784197001252e-16,
+          "normal": 8.881784197001252e-16,
+          "complement": 3.617899742535991e-16,
+          "stationarity": 9.78436881190077e-16,
+          "width": 1.1156120990073767e-15
+        }
+      },
+      "osqp25": {
+        "verified": 480,
+        "statuses": {
+          "0": 480
+        },
+        "exact": {
+          "ok": 480
+        },
+        "fallback": 0,
+        "checked_us": [
+          297.1095,
+          573.549
+        ],
+        "raw_us": [
+          294.5915,
+          571.976
+        ],
+        "mean_us": 344.73433958333334,
+        "first_us": 575.577,
+        "maxima": {
+          "primal": 1.3085212913210853e-09,
+          "normal": 1.346633721199808e-09,
+          "complement": 5.244813601579907e-10,
+          "stationarity": 1.4326814844556049e-09,
+          "width": 1.937044148635805e-09
+        }
+      },
+      "osqp25p": {
+        "verified": 480,
+        "statuses": {
+          "0": 480
+        },
+        "exact": {
+          "ok": 480
+        },
+        "fallback": 0,
+        "checked_us": [
+          368.9625,
+          659.447
+        ],
+        "raw_us": [
+          367.3755,
+          657.794
+        ],
+        "mean_us": 411.02295416666664,
+        "first_us": 638.691,
+        "maxima": {
+          "primal": 8.881784197001252e-16,
+          "normal": 8.881784197001252e-16,
+          "complement": 3.617899742535991e-16,
+          "stationarity": 9.78436881190077e-16,
+          "width": 1.1156120990073767e-15
+        }
+      },
+      "osqp5": {
+        "verified": 480,
+        "statuses": {
+          "0": 480
+        },
+        "exact": {
+          "ok": 480
+        },
+        "fallback": 0,
+        "checked_us": [
+          307.911,
+          624.195
+        ],
+        "raw_us": [
+          306.534,
+          622.602
+        ],
+        "mean_us": 379.36840625,
+        "first_us": 589.878,
+        "maxima": {
+          "primal": 1.308521235809934e-09,
+          "normal": 1.3466338599776861e-09,
+          "complement": 5.244814142086274e-10,
+          "stationarity": 1.4326813649888126e-09,
+          "width": 1.9370440886200803e-09
+        }
+      },
+      "osqp5p": {
+        "verified": 480,
+        "statuses": {
+          "0": 480
+        },
+        "exact": {
+          "ok": 480
+        },
+        "fallback": 0,
+        "checked_us": [
+          391.927,
+          708.21
+        ],
+        "raw_us": [
+          390.4895,
+          701.731
+        ],
+        "mean_us": 457.24666458333337,
+        "first_us": 578.8365,
+        "maxima": {
+          "primal": 8.881784197001252e-16,
+          "normal": 8.881784197001252e-16,
+          "complement": 3.617899742535991e-16,
+          "stationarity": 9.78436881190077e-16,
+          "width": 1.1156120990073767e-15
+        }
+      },
+      "prox_dense": {
+        "verified": 480,
+        "statuses": {
+          "0": 480
+        },
+        "exact": {
+          "ok": 480
+        },
+        "fallback": 0,
+        "checked_us": [
+          188.843,
+          416.404
+        ],
+        "raw_us": [
+          187.691,
+          414.801
+        ],
+        "mean_us": 236.20881666666668,
+        "first_us": 520.54,
+        "maxima": {
+          "primal": 1.4931716973975995e-09,
+          "normal": 1.5521371687921004e-09,
+          "complement": 6.284462086714159e-10,
+          "stationarity": 1.79674743065985e-14,
+          "width": 2.2340060705179626e-09
+        }
+      },
+      "reverse": {
+        "verified": 480,
+        "statuses": {
+          "0": 480
+        },
+        "exact": {
+          "ok": 480
+        },
+        "fallback": 480,
+        "checked_us": [
+          555.562,
+          836.112
+        ],
+        "raw_us": null,
+        "mean_us": 530.69008125,
+        "first_us": 810.2035,
+        "maxima": {
+          "primal": 3.885780586188048e-16,
+          "normal": 1.2026186990699017e-09,
+          "complement": 2.067674498144738e-10,
+          "stationarity": 8.140650689421669e-11,
+          "width": 1.2791476822558724e-10
+        }
+      },
+      "xqp": {
+        "verified": 480,
+        "statuses": {
+          "0": 480
+        },
+        "exact": {
+          "ok": 480
+        },
+        "fallback": 0,
+        "checked_us": [
+          514.305,
+          850.663
+        ],
+        "raw_us": [
+          512.857,
+          848.69
+        ],
+        "mean_us": 504.76706041666665,
+        "first_us": 548.882,
+        "maxima": {
+          "primal": 3.885780586188048e-16,
+          "normal": 1.2026186990699017e-09,
+          "complement": 2.067674498144738e-10,
+          "stationarity": 8.140650689421669e-11,
+          "width": 1.2791476822558724e-10
+        }
+      }
+    }
+  }
+}
