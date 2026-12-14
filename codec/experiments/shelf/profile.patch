@@ -1,0 +1,152 @@
+--- a/codec/xcodec.cpp
++++ b/codec/xcodec.cpp
+@@ -2844,7 +2844,7 @@
+ 
+     void picture(Reader& input,Picture& cur,const Picture* prev,const Picture* next,
+                  int da,int db,int step,int scale,bool packed,std::ostream* out) {
+-        adaptive.layer=!next?0:scale==14?1:scale==17?2:3;
++        adaptive.layer=(scale==11 || !next)?0:scale==14?1:scale==17?2:3;
+         Writer dst(target),check(verify);
+         Replay io{input,adaptive,packed,out?&dst:nullptr,out?&check:nullptr};
+         picture_code(io,cur,nullptr,prev,next,da,db,step,11);
+@@ -2864,10 +2864,14 @@
+     }
+ };
+ 
++#include "shelf.hpp"
++
+ struct Format {
+     int w, h, frames, q;
+     int version = 2; // The encoder selects a profile before writing. v5: motion priors and angular intra.
+     void check() const {
++        require(version>=11 && version<=14 && w>=32 && h>=32 && !(w%4) && !(h%4),
++                "Shelf needs SHF11-14, sides at least 32 and divisible by four");
+         require(w>0 && h>0 && !(w&1) && !(h&1) && w<=8192 && h<=8192 && U64(w)*h<=36000000,
+                 "dimensions must be even, at most 8192 per side and 36 MP");
+         require(frames>0 && frames<=1000000, "bad frame count");
+@@ -2879,7 +2883,7 @@
+     bool transform() const { return q && (version<6 || version==9 || (version>=11 && version<=14)); }
+     U64 frame_bytes() const { return U64(w)*h*3/2; }
+     void write(std::ostream& out) const {
+-        const Byte b[] = {'G','A','L',Byte(version),Byte(w),Byte(w>>8),Byte(h),Byte(h>>8),
++        const Byte b[] = {'S','H','F',Byte(version),Byte(w),Byte(w>>8),Byte(h),Byte(h>>8),
+                           Byte(frames),Byte(frames>>8),Byte(frames>>16),Byte(q)};
+         write_bytes(out,b,sizeof(b));
+         put32(out,checksum(b,sizeof(b)));
+@@ -2888,7 +2892,7 @@
+         Byte b[12];
+         read_bytes(in,b,sizeof(b));
+         require(get32(in) == checksum(b,sizeof(b)), "header CRC mismatch");
+-        require(b[0]=='G' && b[1]=='A' && b[2]=='L' && (b[3]>=1 && b[3]<=14), "unsupported bitstream");
++        require(b[0]=='S' && b[1]=='H' && b[2]=='F' && (b[3]>=11 && b[3]<=14), "unsupported bitstream");
+         Format f{b[4]+256*b[5],b[6]+256*b[7],b[8]+256*b[9]+65536*b[10],b[11],b[3]};
+         f.check();
+         return f;
+@@ -2899,6 +2903,7 @@
+ // recurses in bitstream order but emits each subtree's pictures in display order.
+ template<bool encode> class Sequence {
+     Format f;
++    Shelf shelf;
+     std::istream& in;
+     std::ostream& out;
+     Models contexts;
+@@ -2930,10 +2935,20 @@
+                  int* end=nullptr) {
+         Picture cur(f.w,f.h);
+         const int step = max(12, f.q*scale);
++        std::unique_ptr<Picture> guide;
++        auto attach=[&](const Picture* src) {
++            if(next) return;
++            guide=std::make_unique<Picture>(shelf.canvas<encode>(
++                f.w,f.h,f.q,da,src,in,out,f.version>=13,transcode,training!=nullptr));
++            if(prev) next=guide.get();
++            else prev=guide.get();
++            da=db=1;
++        };
+         if constexpr (encode) {
+             in.seekg(std::streamoff(f.frame_bytes()*t));
+             Picture src(f.w,f.h);
+             src.read(in);
++            attach(&src);
+             Writer coder(contexts);
+             interval(coder,da,end);
+             if (f.transform()) picture_code(coder,cur,&src,prev,next,da,db,step,f.version);
+@@ -2941,6 +2956,7 @@
+                                 f.version==10?&memory:nullptr,gradients);
+             coder.finish(out);
+         } else {
++            attach(nullptr);
+             Reader coder(contexts,in,f.frame_bytes()*8+32768);
+             if(entropy) {
+                 entropy->picture(coder,cur,prev,next,da,db,step,scale,f.version>=13,
+@@ -3053,27 +3069,11 @@
+         bool unpack = argc==4 && std::string_view(argv[1])=="unpack";
+         bool refine = argc==5 && std::string_view(argv[1])=="refine";
+         bool wide = argc==8 && std::string_view(argv[1])=="encode-super";
+-        bool compact = argc==8 && std::string_view(argv[1])=="encode-compact";
+-        bool rd = argc==8 && std::string_view(argv[1])=="encode-rd";
+-        bool mix = argc==8 && std::string_view(argv[1])=="encode-mix";
+-        bool best = argc==8 && std::string_view(argv[1])=="encode-best";
+-        bool bounded_mix = argc==8 && std::string_view(argv[1])=="encode-near-mix";
+-        bool near = bounded_mix || (argc==8 && std::string_view(argv[1])=="encode-near");
+-        bool enc = wide || compact || rd || mix || near || best || (argc==8 && std::string_view(argv[1])=="encode");
++        bool enc = wide;
+         bool dec = argc==4 && std::string_view(argv[1])=="decode";
+         if (!enc && !dec && !refine && !repack && !unpack) {
+-            std::cerr << "xcodec encode INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES Q\n"
+-                         "xcodec encode-rd INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES Q\n"
+-                         "xcodec encode-super INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES Q\n"
+-                         "xcodec encode-mix INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES 0\n"
+-                         "xcodec encode-compact INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES 0\n"
+-                         "xcodec encode-best INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES 0\n"
+-                         "xcodec encode-near INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES BOUND\n"
+-                         "xcodec encode-near-mix INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES BOUND\n"
+-                         "xcodec refine BASE.x OUTPUT.x ORIGINAL.yuv\n"
+-                         "xcodec repack BASE.x PACKED.x\n"
+-                         "xcodec unpack PACKED.x BASE.x\n"
+-                         "xcodec decode INPUT.x OUTPUT.yuv\n";
++            std::cerr << "Shelf: encode-super INPUT.yuv OUTPUT.shf W H N Q | "
++                         "refine BASE OUT ORIGINAL.yuv | repack/unpack/decode IN OUT\n";
+             return 2;
+         }
+         require(std::string_view(argv[2])!=argv[3],"input and output must differ");
+@@ -3081,19 +3081,15 @@
+         require(bool(in),"cannot open input");
+         auto f = enc ? Format{number(argv[4]),number(argv[5]),number(argv[6]),number(argv[7])}
+                      : Format::read(in);
+-        if(repack) require(f.version==11 || f.version==12,"repack requires GAL11 or GAL12");
+-        if(unpack) require(f.version==13 || f.version==14,"unpack requires GAL13 or GAL14");
++        if(repack) require(f.version==11 || f.version==12,"repack requires SHF11 or SHF12");
++        if(unpack) require(f.version==13 || f.version==14,"unpack requires SHF13 or SHF14");
+         if (wide) f.version=11;
+-        if (compact) f.version=10;
+-        if (rd) f.version=9;
+-        if (mix) f.version=7;
+-        if (near) f.version=bounded_mix?8:6;
+         f.check();
+         require(!std::filesystem::exists(argv[3]) || !std::filesystem::equivalent(argv[2],argv[3]),
+                 "input and output must differ");
+         std::ifstream raw;
+         if(refine) {
+-            require(f.version==11,"refine requires a GAL11 base");
++            require(f.version==11,"refine requires a SHF11 base");
+             raw.open(argv[4],std::ios::binary|std::ios::ate);
+             require(bool(raw),"cannot open original source");
+             require(!std::filesystem::equivalent(argv[2],argv[4]),"base and original must differ");
+@@ -3103,15 +3099,9 @@
+                     "original and output must differ");
+             f.version=12;
+         }
+-        bool gradients=false;
+-        if (best) {
+-            auto plan=best_lossless(f,in);
+-            f.version=plan.version;
+-            gradients=plan.gradients;
+-        } else if (enc && !near && !mix && !rd && !compact && !wide) f.version=f.q?5:4;
+         std::ofstream out(argv[3],std::ios::binary);
+         require(bool(out),"cannot open output");
+-        if (enc) Sequence<true>(f,in,out,gradients).run();
++        if (enc) Sequence<true>(f,in,out).run();
+         else if(repack || unpack) Sequence<false>(f,in,out,false,nullptr,true).run();
+         else if(refine) {
+             f.write(out);
