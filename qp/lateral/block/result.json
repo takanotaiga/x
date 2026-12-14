@@ -1,0 +1,3701 @@
+{
+  "seed": "0xdc3cbff102ae4012",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "idle": {
+    "cpu": 0.9988901220865705,
+    "cpu0": 1.0
+  },
+  "python": "3.12.16",
+  "inputs": {
+    "sweep": "1c3dc40a37183a31f96b3c4ac71ea301a2f91f8aff0a0920542cc375a6c07177",
+    "switch": "84cf2813ad481a5fb35768b7332c2af8e898f56fbbe97f850d8fdc04b047e489",
+    "bend": "996ae2aee3698193516ba48ce1b052099a0b2c79975e6b8110c0e63414ecd0d0",
+    "scattered": "1c5d66c64c3274ac8001af82de4f50798beadbbd3d48dbf80944b18d9f771b31",
+    "crowded": "1ca718aa85cead7456bd130af913abbc61026af9457df59035df1335b9bb4f7a",
+    "moving18": "6804b7cf082f061338a6f3c372796b87533f58f266b2abdbff4151a4c06fcdce",
+    "density": "7de5d827dd61785990a78a2357bdd32c492e658da779bafc38f49e21b6b6afb0",
+    "ladder": "a387e5351c135b403744039d99368d2cd597c54e0092f44c7fb4498df43150d2",
+    "mixed": "95b88b96e5802fe628947c67686cf627080db1716ec26cad1df5435c7b27fd4b",
+    "churn": "af2c411f8da2f2a357044879a00e8af05859aa2056069f19a28bf830b9967733"
+  },
+  "ranking": {
+    "sweep": {
+      "fastest": [
+        "reverse",
+        "reverse"
+      ],
+      "ratios": [
+        1.005002041649653,
+        1.0426143464133966
+      ],
+      "relative_to_reverse": [
+        0.9950228542407312,
+        0.9591274122018459
+      ],
+      "passed": true
+    },
+    "switch": {
+      "fastest": [
+        "reverse",
+        "reverse"
+      ],
+      "ratios": [
+        0.9820092985647867,
+        0.8754252813399633
+      ],
+      "relative_to_reverse": [
+        1.0183202964182791,
+        1.1423019431988042
+      ],
+      "passed": true
+    },
+    "bend": {
+      "fastest": [
+        "reverse",
+        "reverse"
+      ],
+      "ratios": [
+        0.9778320113890584,
+        0.7491929199599243
+      ],
+      "relative_to_reverse": [
+        1.0226705490848587,
+        1.3347696879643387
+      ],
+      "passed": true
+    },
+    "scattered": {
+      "fastest": [
+        "reverse",
+        "reverse"
+      ],
+      "ratios": [
+        1.002388630120626,
+        1.313452794864937
+      ],
+      "relative_to_reverse": [
+        0.9976170618372452,
+        0.7613520667888414
+      ],
+      "passed": true
+    },
+    "crowded": {
+      "fastest": [
+        "hp_dense_s9",
+        "hp_dense_s9"
+      ],
+      "ratios": [
+        7.605374249066408,
+        4.365415986949429
+      ],
+      "passed": true
+    },
+    "moving18": {
+      "fastest": [
+        "hp_dense_s9",
+        "hp_dense_s9"
+      ],
+      "ratios": [
+        6.117784711388456,
+        11.794456167274122
+      ],
+      "passed": true
+    },
+    "density": {
+      "fastest": [
+        "hp_dense_s9",
+        "hp_dense_s9"
+      ],
+      "ratios": [
+        6.297376093294461,
+        6.248401988636363
+      ],
+      "passed": true
+    },
+    "ladder": {
+      "fastest": [
+        "hp_dense_s9",
+        "hp_dense_s9"
+      ],
+      "ratios": [
+        19.738193869096936,
+        4.611115399459668
+      ],
+      "passed": true
+    },
+    "mixed": {
+      "fastest": [
+        "hp_dense_s9",
+        "hp_dense_s9"
+      ],
+      "ratios": [
+        14.038045112781953,
+        3.4270977134108076
+      ],
+      "passed": true
+    },
+    "churn": {
+      "fastest": [
+        "hp_dense_s9",
+        "hp_dense_s12"
+      ],
+      "ratios": [
+        3.5452197085055466,
+        2.4063280715711315
+      ]
+    }
+  },
+  "cells": {
+    "sweep": {
+      "block": {
+        "checked_us": [
+          4.898,
+          8.002
+        ],
+        "first_us": 8.133,
+        "mean_us": 6.472036538461539,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 3.469446951953614e-18,
+          "normal": 3.469446951953614e-18,
+          "complement": 3.2745712721361647e-18,
+          "stationarity": 1.2987498017474778e-14,
+          "width": 4.4808990057401504e-20
+        }
+      },
+      "hp_dense_b12": {
+        "checked_us": [
+          35.395,
+          125.112
+        ],
+        "first_us": 331.47,
+        "mean_us": 57.35279423076923,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 0.0,
+          "normal": 8.949810351741156e-10,
+          "complement": 9.523333353397455e-13,
+          "stationarity": 5.601352671683258e-15,
+          "width": 1.1281318538080643e-14
+        }
+      },
+      "hp_dense_s12": {
+        "checked_us": [
+          30.697,
+          135.187
+        ],
+        "first_us": 113.023,
+        "mean_us": 50.66080769230769,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 0.0,
+          "normal": 8.052105666861486e-10,
+          "complement": 3.614762280560941e-13,
+          "stationarity": 7.629906374124535e-15,
+          "width": 4.2851998451765884e-15
+        }
+      },
+      "hp_dense_s9": {
+        "checked_us": [
+          29.175,
+          93.353
+        ],
+        "first_us": 83.046,
+        "mean_us": 47.254686538461534,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 0.0,
+          "normal": 3.336796847442964e-07,
+          "complement": 1.3367360537831288e-10,
+          "stationarity": 2.5337984180929856e-13,
+          "width": 5.23716229702349e-13
+        }
+      },
+      "osqp10p": {
+        "checked_us": [
+          305.6545,
+          781.914
+        ],
+        "first_us": 477.014,
+        "mean_us": 389.4378807692308,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 2.42861286636753e-17,
+          "normal": 2.775322370437135e-17,
+          "complement": 2.018954814302404e-17,
+          "stationarity": 5.608793275957573e-10,
+          "width": 1.9265783011104897e-14
+        }
+      },
+      "osqp1p": {
+        "checked_us": [
+          610.8685,
+          1567.945
+        ],
+        "first_us": 887.121,
+        "mean_us": 733.2820057692308,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 2.42861286636753e-17,
+          "normal": 2.42861286636753e-17,
+          "complement": 2.018954814302404e-17,
+          "stationarity": 3.4711346020356795e-07,
+          "width": 8.760804358584956e-13
+        }
+      },
+      "osqp25": {
+        "checked_us": [
+          231.503,
+          714.145
+        ],
+        "first_us": 406.894,
+        "mean_us": 332.0039769230769,
+        "statuses": {
+          "0": 338,
+          "-100": 182
+        },
+        "exact": {
+          "ok": 338,
+          "stationarity": 182
+        },
+        "verified": 338,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 4.338213156762638e-10,
+          "normal": 5.929993666248246e-10,
+          "complement": 5.275926575122198e-10,
+          "stationarity": 2.4688865732350263e-06,
+          "width": 8.839895183370218e-12
+        }
+      },
+      "osqp25p": {
+        "checked_us": [
+          305.079,
+          788.53
+        ],
+        "first_us": 409.171,
+        "mean_us": 379.2780846153846,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 2.42861286636753e-17,
+          "normal": 2.42861286636753e-17,
+          "complement": 2.018954814302404e-17,
+          "stationarity": 2.5703599253637996e-11,
+          "width": 7.04705736655736e-19
+        }
+      },
+      "osqp5": {
+        "checked_us": [
+          278.8605,
+          810.073
+        ],
+        "first_us": 490.984,
+        "mean_us": 377.3812557692308,
+        "statuses": {
+          "0": 286,
+          "-100": 234
+        },
+        "exact": {
+          "ok": 286,
+          "stationarity": 234
+        },
+        "verified": 286,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 4.3383775565064564e-10,
+          "normal": 5.930166045720053e-10,
+          "complement": 5.276079941456419e-10,
+          "stationarity": 2.46912987494818e-06,
+          "width": 8.840144310888307e-12
+        }
+      },
+      "osqp5p": {
+        "checked_us": [
+          341.316,
+          1089.146
+        ],
+        "first_us": 451.642,
+        "mean_us": 447.72067499999997,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 2.42861286636753e-17,
+          "normal": 2.775322370437135e-17,
+          "complement": 2.018954814302404e-17,
+          "stationarity": 3.116261634889707e-08,
+          "width": 1.63893999705096e-13
+        }
+      },
+      "prox_dense": {
+        "checked_us": [
+          63.2115,
+          191.831
+        ],
+        "first_us": 546.469,
+        "mean_us": 88.199375,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 8.724497548018295e-10,
+          "normal": 5.183598721265892e-08,
+          "complement": 4.728808290285153e-08,
+          "stationarity": 1.5855971273309802e-09,
+          "width": 7.597208136974072e-10
+        }
+      },
+      "reverse": {
+        "checked_us": [
+          4.9225,
+          8.343
+        ],
+        "first_us": 10.476,
+        "mean_us": 11.478844230769232,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 3.469446951953614e-18,
+          "normal": 3.469446951953614e-18,
+          "complement": 3.2745712721361647e-18,
+          "stationarity": 1.2987498017474778e-14,
+          "width": 4.4808990057401504e-20
+        }
+      },
+      "xqp": {
+        "checked_us": [
+          132.308,
+          396.89
+        ],
+        "first_us": 366.152,
+        "mean_us": 186.92478846153847,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 9.71445146547012e-17,
+          "normal": 1.1015494072452725e-16,
+          "complement": 1.0139678944875771e-16,
+          "stationarity": 2.5834128113810714e-14,
+          "width": 2.7619402406237537e-18
+        }
+      }
+    },
+    "switch": {
+      "block": {
+        "checked_us": [
+          4.947,
+          7.642
+        ],
+        "first_us": 10.547,
+        "mean_us": 6.180632692307692,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 7.632783294297951e-17,
+          "normal": 7.632783294297951e-17,
+          "complement": 7.565283414247542e-17,
+          "stationarity": 1.931604487549052e-14,
+          "width": 1.9506980140183402e-17
+        }
+      },
+      "hp_dense_b12": {
+        "checked_us": [
+          44.588,
+          177.943
+        ],
+        "first_us": 278.708,
+        "mean_us": 63.863974999999996,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 0.0,
+          "normal": 3.1839565511364494e-13,
+          "complement": 2.5246305828245713e-14,
+          "stationarity": 1.5473675729291365e-14,
+          "width": 2.31711721098366e-15
+        }
+      },
+      "hp_dense_s12": {
+        "checked_us": [
+          37.643,
+          127.937
+        ],
+        "first_us": 73.143,
+        "mean_us": 54.68471538461538,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 6.938893903907228e-18,
+          "normal": 3.4674418553491156e-12,
+          "complement": 1.9316956851519102e-13,
+          "stationarity": 1.1609682185571301e-14,
+          "width": 6.848031675372417e-14
+        }
+      },
+      "hp_dense_s9": {
+        "checked_us": [
+          30.3165,
+          137.148
+        ],
+        "first_us": 100.624,
+        "mean_us": 52.02818846153846,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 6.938893903907228e-18,
+          "normal": 4.875380908788615e-09,
+          "complement": 1.8334321406860643e-10,
+          "stationarity": 4.765168980697705e-13,
+          "width": 6.334070320743149e-12
+        }
+      },
+      "osqp10p": {
+        "checked_us": [
+          344.2645,
+          1001.153
+        ],
+        "first_us": 805.489,
+        "mean_us": 453.3757519230769,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 8.326672684688674e-17,
+          "normal": 4.742829019817159e-16,
+          "complement": 2.0478085088811385e-16,
+          "stationarity": 1.1577983820583307e-09,
+          "width": 5.03668850902158e-16
+        }
+      },
+      "osqp1p": {
+        "checked_us": [
+          670.245,
+          2053.269
+        ],
+        "first_us": 1832.33,
+        "mean_us": 846.7032615384616,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 8.326672684688674e-17,
+          "normal": 4.742829019817159e-16,
+          "complement": 2.0478085088811385e-16,
+          "stationarity": 5.618105367419642e-09,
+          "width": 1.5490571195051088e-14
+        }
+      },
+      "osqp25": {
+        "checked_us": [
+          274.8025,
+          837.446
+        ],
+        "first_us": 657.875,
+        "mean_us": 366.7025826923077,
+        "statuses": {
+          "0": 494,
+          "-100": 26
+        },
+        "exact": {
+          "ok": 494,
+          "stationarity": 26
+        },
+        "verified": 494,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 8.456098321563132e-10,
+          "normal": 8.456098321563132e-10,
+          "complement": 8.26272967245268e-10,
+          "stationarity": 1.1089052944349345e-06,
+          "width": 7.02795726845012e-11
+        }
+      },
+      "osqp25p": {
+        "checked_us": [
+          352.55,
+          837.507
+        ],
+        "first_us": 780.518,
+        "mean_us": 414.43051153846153,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 8.326672684688674e-17,
+          "normal": 4.742829019817159e-16,
+          "complement": 2.0478085088811385e-16,
+          "stationarity": 5.9818072920194644e-12,
+          "width": 2.004723009290883e-16
+        }
+      },
+      "osqp5": {
+        "checked_us": [
+          288.873,
+          985.924
+        ],
+        "first_us": 754.488,
+        "mean_us": 403.7711461538462,
+        "statuses": {
+          "0": 481,
+          "-100": 39
+        },
+        "exact": {
+          "ok": 481,
+          "stationarity": 39
+        },
+        "verified": 481,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 1.0130650762718574e-09,
+          "normal": 1.0130650762718574e-09,
+          "complement": 1.0057269219069496e-09,
+          "stationarity": 1.1443557116696782e-06,
+          "width": 1.2951251265916454e-10
+        }
+      },
+      "osqp5p": {
+        "checked_us": [
+          373.379,
+          1014.777
+        ],
+        "first_us": 932.963,
+        "mean_us": 473.1739653846154,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 8.326672684688674e-17,
+          "normal": 4.742829019817159e-16,
+          "complement": 2.0478085088811385e-16,
+          "stationarity": 1.1577983820583307e-09,
+          "width": 5.03668850902158e-16
+        }
+      },
+      "prox_dense": {
+        "checked_us": [
+          77.239,
+          294.814
+        ],
+        "first_us": 579.951,
+        "mean_us": 116.42644807692307,
+        "statuses": {
+          "0": 403,
+          "-100": 117
+        },
+        "exact": {
+          "ok": 403,
+          "normal+complement": 52,
+          "normal+complement+width": 65
+        },
+        "verified": 403,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 1.1450654036071484e-09,
+          "normal": 1.6079806891146353e-05,
+          "complement": 1.5124460381471021e-05,
+          "stationarity": 1.1974148515269386e-09,
+          "width": 1.8064584362374115e-06
+        }
+      },
+      "reverse": {
+        "checked_us": [
+          4.858,
+          6.69
+        ],
+        "first_us": 14.403,
+        "mean_us": 5.440344230769231,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 7.632783294297951e-17,
+          "normal": 7.632783294297951e-17,
+          "complement": 7.565283414247542e-17,
+          "stationarity": 1.931604487549052e-14,
+          "width": 1.9506980140183402e-17
+        }
+      },
+      "xqp": {
+        "checked_us": [
+          142.9795,
+          348.545
+        ],
+        "first_us": 337.499,
+        "mean_us": 181.09938846153847,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 4.85722573273506e-16,
+          "normal": 4.85722573273506e-16,
+          "complement": 4.824742089126865e-16,
+          "stationarity": 3.78785691065432e-14,
+          "width": 1.186610979254912e-16
+        }
+      }
+    },
+    "bend": {
+      "block": {
+        "checked_us": [
+          4.917,
+          8.983
+        ],
+        "first_us": 9.915,
+        "mean_us": 9.076517307692308,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 1.9081958235744878e-17,
+          "normal": 1.9081958235744878e-17,
+          "complement": 1.8861538466981495e-17,
+          "stationarity": 4.200299479947013e-14,
+          "width": 1.3909721597717504e-18
+        }
+      },
+      "hp_dense_b12": {
+        "checked_us": [
+          44.288,
+          108.988
+        ],
+        "first_us": 78.731,
+        "mean_us": 58.55642115384615,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 0.0,
+          "normal": 3.716083861054825e-11,
+          "complement": 2.5202087656241495e-13,
+          "stationarity": 3.040811748002516e-13,
+          "width": 1.856715266918215e-15
+        }
+      },
+      "hp_dense_s12": {
+        "checked_us": [
+          37.662,
+          124.12
+        ],
+        "first_us": 49.646,
+        "mean_us": 53.247492307692305,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 0.0,
+          "normal": 3.412451056634607e-11,
+          "complement": 2.314288209517089e-13,
+          "stationarity": 1.1437984151389163e-12,
+          "width": 1.706233644119571e-15
+        }
+      },
+      "hp_dense_s9": {
+        "checked_us": [
+          29.275,
+          107.774
+        ],
+        "first_us": 107.774,
+        "mean_us": 46.21984038461538,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 0.0,
+          "normal": 3.4124510132665204e-11,
+          "complement": 6.265270829573658e-12,
+          "stationarity": 6.68121793813703e-13,
+          "width": 4.204046850762485e-13
+        }
+      },
+      "osqp10p": {
+        "checked_us": [
+          295.836,
+          666.724
+        ],
+        "first_us": 700.314,
+        "mean_us": 362.97095,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 2.3592239273284576e-16,
+          "normal": 1.897557508699031e-15,
+          "complement": 3.163407255805986e-16,
+          "stationarity": 5.608066805319944e-10,
+          "width": 7.090751696295717e-14
+        }
+      },
+      "osqp1p": {
+        "checked_us": [
+          547.13,
+          1233.667
+        ],
+        "first_us": 1413.274,
+        "mean_us": 660.5161096153846,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 2.3592239273284576e-16,
+          "normal": 1.897557508699031e-15,
+          "complement": 3.163407255805986e-16,
+          "stationarity": 1.1753629707381842e-09,
+          "width": 3.3395357922182206e-13
+        }
+      },
+      "osqp25": {
+        "checked_us": [
+          217.148,
+          478.155
+        ],
+        "first_us": 502.131,
+        "mean_us": 266.51841538461537,
+        "statuses": {
+          "-100": 39,
+          "0": 481
+        },
+        "exact": {
+          "stationarity": 39,
+          "ok": 481
+        },
+        "verified": 481,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 3.6862495347844693e-10,
+          "normal": 3.6862495347844693e-10,
+          "complement": 3.64333711666904e-10,
+          "stationarity": 2.613360675380869e-06,
+          "width": 1.1754520640439106e-12
+        }
+      },
+      "osqp25p": {
+        "checked_us": [
+          287.296,
+          542.433
+        ],
+        "first_us": 615.737,
+        "mean_us": 329.8427634615385,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 2.3592239273284576e-16,
+          "normal": 1.897557508699031e-15,
+          "complement": 3.163407255805986e-16,
+          "stationarity": 1.1746365909707316e-11,
+          "width": 1.5893486320236753e-17
+        }
+      },
+      "osqp5": {
+        "checked_us": [
+          242.883,
+          520.508
+        ],
+        "first_us": 670.67,
+        "mean_us": 296.0494961538462,
+        "statuses": {
+          "-100": 78,
+          "0": 442
+        },
+        "exact": {
+          "stationarity": 78,
+          "ok": 442
+        },
+        "verified": 442,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 7.671903529127277e-10,
+          "normal": 1.0284863793952326e-09,
+          "complement": 1.014821389667967e-09,
+          "stationarity": 4.481464890073451e-06,
+          "width": 5.205055314120034e-11
+        }
+      },
+      "osqp5p": {
+        "checked_us": [
+          318.4505,
+          694.618
+        ],
+        "first_us": 889.238,
+        "mean_us": 384.5810153846154,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 2.3592239273284576e-16,
+          "normal": 1.897557508699031e-15,
+          "complement": 3.163407255805986e-16,
+          "stationarity": 5.608074187947367e-10,
+          "width": 7.090760361316172e-14
+        }
+      },
+      "prox_dense": {
+        "checked_us": [
+          58.0145,
+          201.71
+        ],
+        "first_us": 400.896,
+        "mean_us": 90.91688846153846,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 2.158527107054553e-10,
+          "normal": 5.032546601807519e-07,
+          "complement": 4.965339639548969e-07,
+          "stationarity": 5.518319663008563e-10,
+          "width": 3.0885661874452804e-08
+        }
+      },
+      "reverse": {
+        "checked_us": [
+          4.808,
+          6.73
+        ],
+        "first_us": 11.798,
+        "mean_us": 5.939886538461538,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 1.9081958235744878e-17,
+          "normal": 1.9081958235744878e-17,
+          "complement": 1.8861538466981495e-17,
+          "stationarity": 4.200299479947013e-14,
+          "width": 1.3909721597717504e-18
+        }
+      },
+      "xqp": {
+        "checked_us": [
+          140.9365,
+          307.863
+        ],
+        "first_us": 189.317,
+        "mean_us": 176.87638076923076,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 1.1102230246251565e-16,
+          "normal": 2.706168622523819e-16,
+          "complement": 2.6700289478899215e-16,
+          "stationarity": 4.550664173441271e-13,
+          "width": 7.235250121327864e-18
+        }
+      }
+    },
+    "scattered": {
+      "block": {
+        "checked_us": [
+          8.373,
+          11.217
+        ],
+        "first_us": 11.628,
+        "mean_us": 12.974790384615384,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 1.1102230246251565e-16,
+          "normal": 2.220446049250313e-16,
+          "complement": 9.203727307091353e-17,
+          "stationarity": 4.532652116520003e-16,
+          "width": 9.510865813542301e-17
+        }
+      },
+      "hp_dense_b12": {
+        "checked_us": [
+          55.4155,
+          169.099
+        ],
+        "first_us": 208.98,
+        "mean_us": 79.10341346153847,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 0.0,
+          "normal": 4.0808745271903035e-12,
+          "complement": 7.634815070620345e-13,
+          "stationarity": 9.44254900355628e-16,
+          "width": 9.041546853762558e-13
+        }
+      },
+      "hp_dense_s12": {
+        "checked_us": [
+          47.0215,
+          152.153
+        ],
+        "first_us": 146.975,
+        "mean_us": 62.55471346153846,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 0.0,
+          "normal": 6.836464161931436e-12,
+          "complement": 7.622585584776291e-13,
+          "stationarity": 3.6211500110545375e-13,
+          "width": 1.620346196183119e-12
+        }
+      },
+      "hp_dense_s9": {
+        "checked_us": [
+          38.2585,
+          127.686
+        ],
+        "first_us": 170.862,
+        "mean_us": 55.99670576923077,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 8.326672684688674e-16,
+          "normal": 3.1599156069539447e-09,
+          "complement": 6.254423264923513e-10,
+          "stationarity": 1.8713069694206294e-10,
+          "width": 3.6428074146793673e-10
+        }
+      },
+      "osqp10p": {
+        "checked_us": [
+          368.126,
+          719.303
+        ],
+        "first_us": 698.463,
+        "mean_us": 420.25637307692307,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 6.661338147750939e-16,
+          "normal": 6.661338147750939e-16,
+          "complement": 2.645900322483987e-16,
+          "stationarity": 6.372473084402691e-16,
+          "width": 4.650613634448154e-16
+        }
+      },
+      "osqp1p": {
+        "checked_us": [
+          763.4075,
+          1231.251
+        ],
+        "first_us": 1051.392,
+        "mean_us": 831.6132442307692,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 6.661338147750939e-16,
+          "normal": 6.661338147750939e-16,
+          "complement": 2.645900322483987e-16,
+          "stationarity": 6.372473084402691e-16,
+          "width": 4.650613634448154e-16
+        }
+      },
+      "osqp25": {
+        "checked_us": [
+          290.4725,
+          559.92
+        ],
+        "first_us": 469.61,
+        "mean_us": 329.9262538461538,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 1.6523116208588817e-10,
+          "normal": 1.6523116208588817e-10,
+          "complement": 6.888141330227499e-11,
+          "stationarity": 1.6671540300326314e-09,
+          "width": 1.1703454376093492e-10
+        }
+      },
+      "osqp25p": {
+        "checked_us": [
+          375.0915,
+          709.95
+        ],
+        "first_us": 549.776,
+        "mean_us": 417.57068846153845,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 6.661338147750939e-16,
+          "normal": 6.661338147750939e-16,
+          "complement": 2.645900322483987e-16,
+          "stationarity": 6.372473084402691e-16,
+          "width": 4.650613634448154e-16
+        }
+      },
+      "osqp5": {
+        "checked_us": [
+          329.011,
+          711.504
+        ],
+        "first_us": 558.598,
+        "mean_us": 406.33847499999996,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 1.6523199475315664e-10,
+          "normal": 8.956986818908774e-10,
+          "complement": 2.7090418668984903e-10,
+          "stationarity": 2.0782223730207762e-09,
+          "width": 2.857237861933478e-10
+        }
+      },
+      "osqp5p": {
+        "checked_us": [
+          408.3415,
+          776.286
+        ],
+        "first_us": 616.595,
+        "mean_us": 469.3562326923077,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 6.661338147750939e-16,
+          "normal": 6.661338147750939e-16,
+          "complement": 2.645900322483987e-16,
+          "stationarity": 6.372473084402691e-16,
+          "width": 4.650613634448154e-16
+        }
+      },
+      "prox_dense": {
+        "checked_us": [
+          159.48,
+          384.965
+        ],
+        "first_us": 640.124,
+        "mean_us": 207.30541346153848,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 1.3220955996651185e-09,
+          "normal": 3.5964388689357918e-09,
+          "complement": 7.029238401480202e-10,
+          "stationarity": 4.539192457123353e-14,
+          "width": 9.80593006288812e-10
+        }
+      },
+      "reverse": {
+        "checked_us": [
+          8.393,
+          14.733
+        ],
+        "first_us": 14.763,
+        "mean_us": 10.982817307692308,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 1.1102230246251565e-16,
+          "normal": 2.220446049250313e-16,
+          "complement": 9.203727307091353e-17,
+          "stationarity": 4.532652116520003e-16,
+          "width": 9.510865813542301e-17
+        }
+      },
+      "xqp": {
+        "checked_us": [
+          23.21,
+          99.844
+        ],
+        "first_us": 130.13,
+        "mean_us": 42.918998076923074,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 2.220446049250313e-16,
+          "normal": 2.220446049250313e-16,
+          "complement": 9.54212440816285e-17,
+          "stationarity": 4.117795575513946e-16,
+          "width": 6.747203942767671e-17
+        }
+      }
+    },
+    "crowded": {
+      "block": {
+        "checked_us": [
+          6.159,
+          29.424
+        ],
+        "first_us": 60.992,
+        "mean_us": 10.113771153846153,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 13,
+        "block_calls": 520,
+        "projections": 1040,
+        "max_projections": 2,
+        "maxima": {
+          "primal": 0.0,
+          "normal": 0.0,
+          "complement": 0.0,
+          "stationarity": 4.594913940786469e-16,
+          "width": 1.9717058072868205e-30
+        }
+      },
+      "hp_dense_b12": {
+        "checked_us": [
+          57.188,
+          176.731
+        ],
+        "first_us": 282.92,
+        "mean_us": 95.33664807692308,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 0.0,
+          "normal": 3.5668135112132404e-12,
+          "complement": 6.477847840408959e-13,
+          "stationarity": 1.213329396047916e-15,
+          "width": 1.80051639664829e-13
+        }
+      },
+      "hp_dense_s12": {
+        "checked_us": [
+          47.047,
+          141.684
+        ],
+        "first_us": 196.071,
+        "mean_us": 65.61426153846153,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 0.0,
+          "normal": 1.0547118733938987e-15,
+          "complement": 1.7725951632548308e-16,
+          "stationarity": 3.349127958198998e-15,
+          "width": 9.496445396762585e-16
+        }
+      },
+      "hp_dense_s9": {
+        "checked_us": [
+          46.8415,
+          128.448
+        ],
+        "first_us": 189.761,
+        "mean_us": 60.73131153846154,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 3.1624702856447584e-13,
+          "normal": 4.047998131140318e-09,
+          "complement": 6.936809717193048e-10,
+          "stationarity": 1.5422349082858602e-10,
+          "width": 2.280382709154646e-10
+        }
+      },
+      "osqp10p": {
+        "checked_us": [
+          353.068,
+          678.557
+        ],
+        "first_us": 634.144,
+        "mean_us": 414.7560461538461,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 8.881784197001252e-16,
+          "normal": 8.881784197001252e-16,
+          "complement": 3.617899742535991e-16,
+          "stationarity": 9.78436881190077e-16,
+          "width": 1.1156120990073767e-15
+        }
+      },
+      "osqp1p": {
+        "checked_us": [
+          733.0605,
+          1217.66
+        ],
+        "first_us": 1106.836,
+        "mean_us": 812.4250038461538,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 8.881784197001252e-16,
+          "normal": 8.881784197001252e-16,
+          "complement": 3.617899742535991e-16,
+          "stationarity": 9.78436881190077e-16,
+          "width": 1.1156120990073767e-15
+        }
+      },
+      "osqp25": {
+        "checked_us": [
+          305.246,
+          637.559
+        ],
+        "first_us": 483.493,
+        "mean_us": 359.78961153846154,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 1.3085212913210853e-09,
+          "normal": 1.346633721199808e-09,
+          "complement": 5.244813601579907e-10,
+          "stationarity": 1.4326814844556049e-09,
+          "width": 1.937044148635805e-09
+        }
+      },
+      "osqp25p": {
+        "checked_us": [
+          367.8405,
+          729.682
+        ],
+        "first_us": 820.77,
+        "mean_us": 430.6758326923077,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 8.881784197001252e-16,
+          "normal": 8.881784197001252e-16,
+          "complement": 3.617899742535991e-16,
+          "stationarity": 9.78436881190077e-16,
+          "width": 1.1156120990073767e-15
+        }
+      },
+      "osqp5": {
+        "checked_us": [
+          319.751,
+          609.688
+        ],
+        "first_us": 533.388,
+        "mean_us": 369.3810346153846,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 1.308521235809934e-09,
+          "normal": 1.3466338599776861e-09,
+          "complement": 5.244814142086274e-10,
+          "stationarity": 1.4326813649888126e-09,
+          "width": 1.9370440886200803e-09
+        }
+      },
+      "osqp5p": {
+        "checked_us": [
+          400.721,
+          733.055
+        ],
+        "first_us": 647.224,
+        "mean_us": 466.2173846153846,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 8.881784197001252e-16,
+          "normal": 8.881784197001252e-16,
+          "complement": 3.617899742535991e-16,
+          "stationarity": 9.78436881190077e-16,
+          "width": 1.1156120990073767e-15
+        }
+      },
+      "prox_dense": {
+        "checked_us": [
+          185.994,
+          466.135
+        ],
+        "first_us": 613.841,
+        "mean_us": 235.74011538461536,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 1.4931716973975995e-09,
+          "normal": 1.5521371687921004e-09,
+          "complement": 6.284462086714159e-10,
+          "stationarity": 1.79674743065985e-14,
+          "width": 2.2340060705179626e-09
+        }
+      },
+      "reverse": {
+        "checked_us": [
+          567.8195,
+          1027.197
+        ],
+        "first_us": 858.811,
+        "mean_us": 572.5237307692307,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 520,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 3.885780586188048e-16,
+          "normal": 1.2026186990699017e-09,
+          "complement": 2.067674498144738e-10,
+          "stationarity": 8.140650689421669e-11,
+          "width": 1.2791476822558724e-10
+        }
+      },
+      "xqp": {
+        "checked_us": [
+          531.5505,
+          970.911
+        ],
+        "first_us": 827.459,
+        "mean_us": 546.0106038461538,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 3.885780586188048e-16,
+          "normal": 1.2026186990699017e-09,
+          "complement": 2.067674498144738e-10,
+          "stationarity": 8.140650689421669e-11,
+          "width": 1.2791476822558724e-10
+        }
+      }
+    },
+    "moving18": {
+      "block": {
+        "checked_us": [
+          6.41,
+          10.426
+        ],
+        "first_us": 59.971,
+        "mean_us": 10.267238461538462,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 13,
+        "block_calls": 520,
+        "projections": 1040,
+        "max_projections": 2,
+        "maxima": {
+          "primal": 0.0,
+          "normal": 0.0,
+          "complement": 0.0,
+          "stationarity": 5.268522932892539e-16,
+          "width": 1.8361356054594236e-30
+        }
+      },
+      "hp_dense_b12": {
+        "checked_us": [
+          55.7155,
+          183.782
+        ],
+        "first_us": 324.632,
+        "mean_us": 82.14474615384616,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 0.0,
+          "normal": 3.2062408283906052e-12,
+          "complement": 5.713360900259654e-13,
+          "stationarity": 1.2861713946604387e-15,
+          "width": 2.7422756175557485e-13
+        }
+      },
+      "hp_dense_s12": {
+        "checked_us": [
+          47.0925,
+          177.993
+        ],
+        "first_us": 202.581,
+        "mean_us": 64.6179,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 6.106226635438361e-16,
+          "normal": 3.386957381223965e-12,
+          "complement": 5.809858329138173e-13,
+          "stationarity": 1.5455903495497985e-13,
+          "width": 4.285455984347445e-13
+        }
+      },
+      "hp_dense_s9": {
+        "checked_us": [
+          39.215,
+          122.969
+        ],
+        "first_us": 214.67,
+        "mean_us": 59.698494230769235,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 2.804978471715458e-13,
+          "normal": 3.270756471218661e-09,
+          "complement": 7.097333467270671e-10,
+          "stationarity": 1.9016877004853092e-10,
+          "width": 1.8979345061026944e-10
+        }
+      },
+      "osqp10p": {
+        "checked_us": [
+          342.6455,
+          643.46
+        ],
+        "first_us": 607.341,
+        "mean_us": 401.07824038461536,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 1.0547118733938987e-15,
+          "normal": 1.0547118733938987e-15,
+          "complement": 3.845720963852817e-16,
+          "stationarity": 1.072029484192417e-15,
+          "width": 1.0784314434754235e-15
+        }
+      },
+      "osqp1p": {
+        "checked_us": [
+          651.248,
+          1131.33
+        ],
+        "first_us": 1015.789,
+        "mean_us": 728.2755673076922,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 1.0547118733938987e-15,
+          "normal": 1.0547118733938987e-15,
+          "complement": 3.845720963852817e-16,
+          "stationarity": 1.072029484192417e-15,
+          "width": 1.0784314434754235e-15
+        }
+      },
+      "osqp25": {
+        "checked_us": [
+          275.949,
+          528.761
+        ],
+        "first_us": 521.731,
+        "mean_us": 314.5494692307692,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 1.224087331497259e-09,
+          "normal": 1.224087331497259e-09,
+          "complement": 3.4725265523321877e-10,
+          "stationarity": 1.1969683490906536e-09,
+          "width": 1.5155975863343014e-09
+        }
+      },
+      "osqp25p": {
+        "checked_us": [
+          345.7855,
+          706.6
+        ],
+        "first_us": 665.521,
+        "mean_us": 410.2975576923077,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 1.0547118733938987e-15,
+          "normal": 1.0547118733938987e-15,
+          "complement": 3.845720963852817e-16,
+          "stationarity": 1.072029484192417e-15,
+          "width": 1.0784314434754235e-15
+        }
+      },
+      "osqp5": {
+        "checked_us": [
+          285.673,
+          552.147
+        ],
+        "first_us": 527.229,
+        "mean_us": 331.8629903846154,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 1.2240872204749564e-09,
+          "normal": 1.2240872204749564e-09,
+          "complement": 3.4725262373808916e-10,
+          "stationarity": 1.196968198443657e-09,
+          "width": 1.5155974488582352e-09
+        }
+      },
+      "osqp5p": {
+        "checked_us": [
+          374.245,
+          677.031
+        ],
+        "first_us": 637.448,
+        "mean_us": 423.3711596153846,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 1.0547118733938987e-15,
+          "normal": 1.0547118733938987e-15,
+          "complement": 3.845720963852817e-16,
+          "stationarity": 1.072029484192417e-15,
+          "width": 1.0784314434754235e-15
+        }
+      },
+      "prox_dense": {
+        "checked_us": [
+          196.404,
+          495.611
+        ],
+        "first_us": 932.782,
+        "mean_us": 258.47511346153846,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 1.4757245425656151e-09,
+          "normal": 2.1383766146687577e-09,
+          "complement": 4.98660413177515e-10,
+          "stationarity": 1.4544465007971384e-13,
+          "width": 1.7260270739022763e-09
+        }
+      },
+      "reverse": {
+        "checked_us": [
+          525.0515,
+          1112.29
+        ],
+        "first_us": 134.486,
+        "mean_us": 507.45587884615384,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 520,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 1.6653345369377348e-16,
+          "normal": 1.2138707261577508e-09,
+          "complement": 2.0527663500663168e-10,
+          "stationarity": 6.516508452176083e-11,
+          "width": 1.0894136376012682e-10
+        }
+      },
+      "xqp": {
+        "checked_us": [
+          489.1615,
+          934.766
+        ],
+        "first_us": 47.802,
+        "mean_us": 451.0309211538461,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 1.6653345369377348e-16,
+          "normal": 1.2138707261577508e-09,
+          "complement": 2.0527663500663168e-10,
+          "stationarity": 6.516508452176083e-11,
+          "width": 1.0894136376012682e-10
+        }
+      }
+    },
+    "density": {
+      "block": {
+        "checked_us": [
+          6.174,
+          16.896
+        ],
+        "first_us": 14.262,
+        "mean_us": 8.46111153846154,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 13,
+        "block_calls": 416,
+        "projections": 819,
+        "max_projections": 2,
+        "maxima": {
+          "primal": 1.6653345369377348e-16,
+          "normal": 1.6653345369377348e-16,
+          "complement": 5.892449566345454e-17,
+          "stationarity": 5.439293940603912e-16,
+          "width": 1.4538125763797917e-16
+        }
+      },
+      "hp_dense_b12": {
+        "checked_us": [
+          55.215,
+          154.825
+        ],
+        "first_us": 128.768,
+        "mean_us": 71.13457307692308,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 0.0,
+          "normal": 1.5729639812889218e-12,
+          "complement": 2.740231230802181e-13,
+          "stationarity": 1.0005693659443867e-15,
+          "width": 1.4131454778970904e-13
+        }
+      },
+      "hp_dense_s12": {
+        "checked_us": [
+          46.762,
+          161.829
+        ],
+        "first_us": 71.27,
+        "mean_us": 60.523667307692314,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 0.0,
+          "normal": 2.017691569378144e-12,
+          "complement": 5.794041094207642e-13,
+          "stationarity": 2.7038520161222832e-15,
+          "width": 2.5141703868582824e-13
+        }
+      },
+      "hp_dense_s9": {
+        "checked_us": [
+          38.88,
+          105.573
+        ],
+        "first_us": 92.932,
+        "mean_us": 52.047592307692305,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 6.341038805146582e-13,
+          "normal": 4.034513778616855e-09,
+          "complement": 7.151391962209738e-10,
+          "stationarity": 1.400211197565482e-10,
+          "width": 1.8777763469939978e-10
+        }
+      },
+      "osqp10p": {
+        "checked_us": [
+          362.3555,
+          651.87
+        ],
+        "first_us": 557.946,
+        "mean_us": 413.62648076923074,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 8.326672684688674e-16,
+          "normal": 8.326672684688674e-16,
+          "complement": 3.270051589881652e-16,
+          "stationarity": 9.891441640283813e-16,
+          "width": 1.0813680201756022e-15
+        }
+      },
+      "osqp1p": {
+        "checked_us": [
+          751.4115,
+          1167.29
+        ],
+        "first_us": 995.857,
+        "mean_us": 813.6290596153847,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 8.326672684688674e-16,
+          "normal": 8.326672684688674e-16,
+          "complement": 3.270051589881652e-16,
+          "stationarity": 9.891441640283813e-16,
+          "width": 1.0813680201756022e-15
+        }
+      },
+      "osqp25": {
+        "checked_us": [
+          291.532,
+          585.939
+        ],
+        "first_us": 420.406,
+        "mean_us": 340.89936538461535,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 1.3855231406623147e-09,
+          "normal": 1.3855231406623147e-09,
+          "complement": 6.150268511163976e-10,
+          "stationarity": 8.519178629474565e-10,
+          "width": 1.7807122843730235e-09
+        }
+      },
+      "osqp25p": {
+        "checked_us": [
+          386.0285,
+          795.884
+        ],
+        "first_us": 485.725,
+        "mean_us": 454.1735730769231,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 8.326672684688674e-16,
+          "normal": 8.326672684688674e-16,
+          "complement": 3.270051589881652e-16,
+          "stationarity": 9.891441640283813e-16,
+          "width": 1.0813680201756022e-15
+        }
+      },
+      "osqp5": {
+        "checked_us": [
+          309.3345,
+          641.832
+        ],
+        "first_us": 554.669,
+        "mean_us": 370.5851173076923,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 1.3855231406623147e-09,
+          "normal": 1.3855231406623147e-09,
+          "complement": 6.150268511163976e-10,
+          "stationarity": 1.4722455879195251e-09,
+          "width": 1.7846808904424555e-09
+        }
+      },
+      "osqp5p": {
+        "checked_us": [
+          409.5585,
+          741.726
+        ],
+        "first_us": 645.676,
+        "mean_us": 470.7472557692308,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 8.326672684688674e-16,
+          "normal": 8.326672684688674e-16,
+          "complement": 3.270051589881652e-16,
+          "stationarity": 9.891441640283813e-16,
+          "width": 1.0813680201756022e-15
+        }
+      },
+      "prox_dense": {
+        "checked_us": [
+          210.213,
+          517.194
+        ],
+        "first_us": 364.701,
+        "mean_us": 256.9850826923077,
+        "statuses": {
+          "-100": 13,
+          "0": 507
+        },
+        "exact": {
+          "normal+complement+width": 13,
+          "ok": 507
+        },
+        "verified": 507,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 1.4063440967326812e-09,
+          "normal": 5.8138684914416094e-05,
+          "complement": 1.611665779311708e-05,
+          "stationarity": 1.1151503957482395e-09,
+          "width": 1.691268555554821e-05
+        }
+      },
+      "reverse": {
+        "checked_us": [
+          194.882,
+          878.778
+        ],
+        "first_us": 15.834,
+        "mean_us": 333.51112307692307,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 364,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 2.7755575615628914e-16,
+          "normal": 8.437795462334918e-10,
+          "complement": 1.4889689338691273e-10,
+          "stationarity": 5.660105329542186e-11,
+          "width": 1.1545669407901299e-10
+        }
+      },
+      "xqp": {
+        "checked_us": [
+          171.8685,
+          837.506
+        ],
+        "first_us": 39.851,
+        "mean_us": 339.14848269230765,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 2.7755575615628914e-16,
+          "normal": 8.437795462334918e-10,
+          "complement": 1.4889689338691273e-10,
+          "stationarity": 5.660105329542186e-11,
+          "width": 1.1545669407901299e-10
+        }
+      }
+    },
+    "ladder": {
+      "block": {
+        "checked_us": [
+          2.414,
+          25.91
+        ],
+        "first_us": 59.181,
+        "mean_us": 8.59511153846154,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 13,
+        "block_calls": 520,
+        "projections": 962,
+        "max_projections": 6,
+        "maxima": {
+          "primal": 2.7755575615628914e-17,
+          "normal": 2.7755575615628914e-17,
+          "complement": 1.209720854332266e-17,
+          "stationarity": 6.644678021130272e-16,
+          "width": 1.070606713269412e-16
+        }
+      },
+      "hp_dense_b12": {
+        "checked_us": [
+          59.967,
+          196.722
+        ],
+        "first_us": 142.7,
+        "mean_us": 85.66962115384615,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 1.4155343563970746e-15,
+          "normal": 3.641947854404748e-12,
+          "complement": 6.110403368360602e-13,
+          "stationarity": 1.239779887143123e-10,
+          "width": 2.312245773021697e-13
+        }
+      },
+      "hp_dense_s12": {
+        "checked_us": [
+          48.249,
+          136.53
+        ],
+        "first_us": 89.677,
+        "mean_us": 67.07776923076923,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 3.913536161803677e-15,
+          "normal": 2.3780144520202384e-12,
+          "complement": 3.9897955975285754e-13,
+          "stationarity": 1.3524043433795696e-10,
+          "width": 1.5187082331814523e-13
+        }
+      },
+      "hp_dense_s9": {
+        "checked_us": [
+          47.648,
+          119.474
+        ],
+        "first_us": 91.678,
+        "mean_us": 63.99015,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 1.628726320479501e-11,
+          "normal": 1.7171821325989711e-09,
+          "complement": 2.8673531425670657e-10,
+          "stationarity": 4.891037902749811e-10,
+          "width": 2.4706792782573414e-10
+        }
+      },
+      "osqp10p": {
+        "checked_us": [
+          485.9515,
+          850.538
+        ],
+        "first_us": 797.194,
+        "mean_us": 530.8133461538462,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 1.0547118733938987e-15,
+          "normal": 1.0547118733938987e-15,
+          "complement": 4.5025134851526e-16,
+          "stationarity": 1.4339466417024298e-15,
+          "width": 1.9283052721385144e-15
+        }
+      },
+      "osqp1p": {
+        "checked_us": [
+          1128.683,
+          1928.231
+        ],
+        "first_us": 1706.154,
+        "mean_us": 1225.4742596153844,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 1.0547118733938987e-15,
+          "normal": 1.0547118733938987e-15,
+          "complement": 4.5025134851526e-16,
+          "stationarity": 1.4339466417024298e-15,
+          "width": 1.9283052721385144e-15
+        }
+      },
+      "osqp25": {
+        "checked_us": [
+          381.4145,
+          727.362
+        ],
+        "first_us": 722.878,
+        "mean_us": 442.2881019230769,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 2.314636815547999e-10,
+          "normal": 2.314636815547999e-10,
+          "complement": 7.934609133607595e-11,
+          "stationarity": 3.3379533274092358e-09,
+          "width": 4.175383086178949e-10
+        }
+      },
+      "osqp25p": {
+        "checked_us": [
+          505.8655,
+          930.591
+        ],
+        "first_us": 695.391,
+        "mean_us": 575.0216442307692,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 1.0547118733938987e-15,
+          "normal": 1.0547118733938987e-15,
+          "complement": 4.5025134851526e-16,
+          "stationarity": 1.4339466417024298e-15,
+          "width": 1.9283052721385144e-15
+        }
+      },
+      "osqp5": {
+        "checked_us": [
+          462.454,
+          811.905
+        ],
+        "first_us": 745.094,
+        "mean_us": 528.2081173076923,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 4.871129333228197e-10,
+          "normal": 4.871129333228197e-10,
+          "complement": 1.5543253331216422e-10,
+          "stationarity": 3.3379531641641005e-09,
+          "width": 6.255746140966444e-10
+        }
+      },
+      "osqp5p": {
+        "checked_us": [
+          558.7125,
+          1077.082
+        ],
+        "first_us": 918.791,
+        "mean_us": 637.1797711538462,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 1.0547118733938987e-15,
+          "normal": 1.0547118733938987e-15,
+          "complement": 4.5025134851526e-16,
+          "stationarity": 1.4339466417024298e-15,
+          "width": 1.9283052721385144e-15
+        }
+      },
+      "prox_dense": {
+        "checked_us": [
+          230.499,
+          629.562
+        ],
+        "first_us": 792.979,
+        "mean_us": 297.0375153846154,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 9.10667485864991e-10,
+          "normal": 9.10667485864991e-10,
+          "complement": 3.529770433927349e-10,
+          "stationarity": 1.0737433744617555e-13,
+          "width": 1.975496963721876e-09
+        }
+      },
+      "reverse": {
+        "checked_us": [
+          197.0875,
+          440.428
+        ],
+        "first_us": 289.554,
+        "mean_us": 251.18006153846153,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 520,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 6.38378239159465e-16,
+          "normal": 6.661338147750939e-16,
+          "complement": 2.6536206014948333e-16,
+          "stationarity": 6.757640559897258e-16,
+          "width": 1.5495387872103243e-15
+        }
+      },
+      "xqp": {
+        "checked_us": [
+          159.9305,
+          512.807
+        ],
+        "first_us": 286.369,
+        "mean_us": 221.74406346153847,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 6.38378239159465e-16,
+          "normal": 6.661338147750939e-16,
+          "complement": 2.6536206014948333e-16,
+          "stationarity": 6.757640559897258e-16,
+          "width": 1.5495387872103243e-15
+        }
+      }
+    },
+    "mixed": {
+      "block": {
+        "checked_us": [
+          3.325,
+          39.841
+        ],
+        "first_us": 62.225,
+        "mean_us": 12.619101923076924,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 13,
+        "block_calls": 520,
+        "projections": 1118,
+        "max_projections": 8,
+        "maxima": {
+          "primal": 2.7755575615628914e-17,
+          "normal": 2.7755575615628914e-17,
+          "complement": 1.2131209512460044e-17,
+          "stationarity": 1.4882811738544882e-15,
+          "width": 3.905124351212294e-17
+        }
+      },
+      "hp_dense_b12": {
+        "checked_us": [
+          56.5965,
+          174.949
+        ],
+        "first_us": 117.079,
+        "mean_us": 82.5460596153846,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 3.9968028886505635e-15,
+          "normal": 1.3050949210224871e-12,
+          "complement": 2.353008557951339e-13,
+          "stationarity": 9.213468084897237e-11,
+          "width": 2.8961455878738836e-13
+        }
+      },
+      "hp_dense_s12": {
+        "checked_us": [
+          47.5165,
+          142.529
+        ],
+        "first_us": 84.25,
+        "mean_us": 66.26502692307692,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 2.220446049250313e-16,
+          "normal": 2.7613467068476893e-12,
+          "complement": 5.947842630914257e-13,
+          "stationarity": 1.2422088310992554e-10,
+          "width": 2.890622466262633e-13
+        }
+      },
+      "hp_dense_s9": {
+        "checked_us": [
+          46.6765,
+          136.539
+        ],
+        "first_us": 91.53,
+        "mean_us": 63.74637692307692,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 5.836137129122676e-12,
+          "normal": 3.607688231488382e-09,
+          "complement": 6.578653856000967e-10,
+          "stationarity": 3.0831536637114984e-10,
+          "width": 2.1530901553211747e-10
+        }
+      },
+      "osqp10p": {
+        "checked_us": [
+          578.8055,
+          1033.539
+        ],
+        "first_us": 660.64,
+        "mean_us": 648.1607115384616,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 1.1518563880486e-15,
+          "normal": 1.1518563880486e-15,
+          "complement": 4.3644888323194136e-16,
+          "stationarity": 1.6364674392167858e-15,
+          "width": 1.120527421704807e-15
+        }
+      },
+      "osqp1p": {
+        "checked_us": [
+          1296.814,
+          2491.294
+        ],
+        "first_us": 1210.396,
+        "mean_us": 1411.2761923076923,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 1.1518563880486e-15,
+          "normal": 1.1518563880486e-15,
+          "complement": 4.3644888323194136e-16,
+          "stationarity": 1.6364674392167858e-15,
+          "width": 1.120527421704807e-15
+        }
+      },
+      "osqp25": {
+        "checked_us": [
+          450.592,
+          1003.33
+        ],
+        "first_us": 556.244,
+        "mean_us": 534.9890846153846,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 1.26596449989691e-09,
+          "normal": 1.3797551157157528e-09,
+          "complement": 4.972748629720988e-10,
+          "stationarity": 2.8605470949667023e-09,
+          "width": 2.311898006500182e-09
+        }
+      },
+      "osqp25p": {
+        "checked_us": [
+          553.9945,
+          998.343
+        ],
+        "first_us": 653.013,
+        "mean_us": 603.0927115384615,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 1.1518563880486e-15,
+          "normal": 1.1518563880486e-15,
+          "complement": 4.3644888323194136e-16,
+          "stationarity": 1.6364674392167858e-15,
+          "width": 1.120527421704807e-15
+        }
+      },
+      "osqp5": {
+        "checked_us": [
+          558.8185,
+          1017.07
+        ],
+        "first_us": 617.717,
+        "mean_us": 624.8352615384615,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 1.3673758375576384e-09,
+          "normal": 1.3797546161153917e-09,
+          "complement": 4.972750867362649e-10,
+          "stationarity": 2.8605470949667023e-09,
+          "width": 2.679468206058195e-09
+        }
+      },
+      "osqp5p": {
+        "checked_us": [
+          637.2415,
+          1267.256
+        ],
+        "first_us": 727.475,
+        "mean_us": 724.3668846153846,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 1.1518563880486e-15,
+          "normal": 1.1518563880486e-15,
+          "complement": 4.3644888323194136e-16,
+          "stationarity": 1.6364674392167858e-15,
+          "width": 1.120527421704807e-15
+        }
+      },
+      "prox_dense": {
+        "checked_us": [
+          249.099,
+          790.604
+        ],
+        "first_us": 1169.504,
+        "mean_us": 343.7123903846154,
+        "statuses": {
+          "0": 507,
+          "102": 13
+        },
+        "exact": {
+          "ok": 507,
+          "invalid": 13
+        },
+        "verified": 507,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 1.2108766211937905e-09,
+          "normal": 1.235097885077252e-09,
+          "complement": 4.708645457913727e-10,
+          "stationarity": 2.260550390349795e-11,
+          "width": 2.0305997566937737e-09
+        }
+      },
+      "reverse": {
+        "checked_us": [
+          630.173,
+          999.425
+        ],
+        "first_us": 258.978,
+        "mean_us": 595.0275365384616,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 520,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 4.579669976578771e-16,
+          "normal": 1.103233893129385e-09,
+          "complement": 2.1142345861088216e-10,
+          "stationarity": 2.605111737189125e-10,
+          "width": 2.495354986141818e-10
+        }
+      },
+      "xqp": {
+        "checked_us": [
+          579.6945,
+          982.19
+        ],
+        "first_us": 199.657,
+        "mean_us": 547.4267057692307,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 4.579669976578771e-16,
+          "normal": 1.103233893129385e-09,
+          "complement": 2.1142345861088216e-10,
+          "stationarity": 2.605111737189125e-10,
+          "width": 2.495354986141818e-10
+        }
+      }
+    },
+    "churn": {
+      "block": {
+        "checked_us": [
+          18.388,
+          71.649
+        ],
+        "first_us": 67.885,
+        "mean_us": 26.640700000000002,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 13,
+        "block_calls": 520,
+        "projections": 2652,
+        "max_projections": 8,
+        "maxima": {
+          "primal": 2.7755575615628914e-17,
+          "normal": 2.7755575615628914e-17,
+          "complement": 1.2122070103738826e-17,
+          "stationarity": 1.0858483596374429e-15,
+          "width": 9.205337468574312e-17
+        }
+      },
+      "hp_dense_b12": {
+        "checked_us": [
+          87.2335,
+          234.931
+        ],
+        "first_us": 93.574,
+        "mean_us": 113.66603076923077,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 0.0,
+          "normal": 1.2890660761044614e-12,
+          "complement": 2.680757664256138e-13,
+          "stationarity": 7.594134396323976e-11,
+          "width": 3.5594903193301754e-13
+        }
+      },
+      "hp_dense_s12": {
+        "checked_us": [
+          65.395,
+          172.411
+        ],
+        "first_us": 77.109,
+        "mean_us": 84.85404038461537,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 1.1379786002407855e-15,
+          "normal": 1.364491852839933e-12,
+          "complement": 3.9719434714878707e-13,
+          "stationarity": 3.3916252496260603e-11,
+          "width": 1.77765200762086e-13
+        }
+      },
+      "hp_dense_s9": {
+        "checked_us": [
+          65.1895,
+          194.769
+        ],
+        "first_us": 129.779,
+        "mean_us": 84.81259615384616,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 5.4696747131544043e-11,
+          "normal": 4.358257024488567e-09,
+          "complement": 5.028414347207916e-10,
+          "stationarity": 3.2024470763743865e-10,
+          "width": 5.53651343303089e-10
+        }
+      },
+      "osqp10p": {
+        "checked_us": [
+          445.2345,
+          861.613
+        ],
+        "first_us": 951.844,
+        "mean_us": 515.0410230769231,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 1.2628786905111156e-15,
+          "normal": 1.2628786905111156e-15,
+          "complement": 4.017301665455749e-16,
+          "stationarity": 1.4458291031501252e-15,
+          "width": 1.811228556016701e-15
+        }
+      },
+      "osqp1p": {
+        "checked_us": [
+          969.7095,
+          1992.649
+        ],
+        "first_us": 1837.121,
+        "mean_us": 1112.2007480769232,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 1.2628786905111156e-15,
+          "normal": 1.2628786905111156e-15,
+          "complement": 4.017301665455749e-16,
+          "stationarity": 1.4458291031501252e-15,
+          "width": 1.811228556016701e-15
+        }
+      },
+      "osqp25": {
+        "checked_us": [
+          315.695,
+          714.135
+        ],
+        "first_us": 714.967,
+        "mean_us": 384.251275,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 6.829592169577126e-10,
+          "normal": 7.349196529116142e-10,
+          "complement": 2.7007876512593266e-10,
+          "stationarity": 2.336857183658855e-09,
+          "width": 1.4605193042673626e-09
+        }
+      },
+      "osqp25p": {
+        "checked_us": [
+          436.4805,
+          869.226
+        ],
+        "first_us": 907.642,
+        "mean_us": 505.15113076923075,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 1.2628786905111156e-15,
+          "normal": 1.2628786905111156e-15,
+          "complement": 4.017301665455749e-16,
+          "stationarity": 1.4458291031501252e-15,
+          "width": 1.811228556016701e-15
+        }
+      },
+      "osqp5": {
+        "checked_us": [
+          397.951,
+          882.595
+        ],
+        "first_us": 955.195,
+        "mean_us": 471.9725057692308,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 1.1090280360726013e-09,
+          "normal": 1.1090280360726013e-09,
+          "complement": 4.5023245882889966e-10,
+          "stationarity": 2.366491655331363e-09,
+          "width": 1.998752961770463e-09
+        }
+      },
+      "osqp5p": {
+        "checked_us": [
+          481.639,
+          1018.422
+        ],
+        "first_us": 1018.422,
+        "mean_us": 580.5767057692308,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 1.2628786905111156e-15,
+          "normal": 1.2628786905111156e-15,
+          "complement": 4.017301665455749e-16,
+          "stationarity": 1.4458291031501252e-15,
+          "width": 1.811228556016701e-15
+        }
+      },
+      "prox_dense": {
+        "checked_us": [
+          509.633,
+          1356.753
+        ],
+        "first_us": 1274.387,
+        "mean_us": 615.6075115384615,
+        "statuses": {
+          "0": 442,
+          "102": 78
+        },
+        "exact": {
+          "ok": 442,
+          "invalid": 78
+        },
+        "verified": 442,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 1.3877458904243412e-09,
+          "normal": 7.53167245429328e-09,
+          "complement": 2.4468927267165893e-09,
+          "stationarity": 1.5784618801755307e-09,
+          "width": 3.9776191711276895e-09
+        }
+      },
+      "reverse": {
+        "checked_us": [
+          308.564,
+          1012.801
+        ],
+        "first_us": 827.072,
+        "mean_us": 456.71425384615384,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 520,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 5.273559366969494e-16,
+          "normal": 1.0400491856632499e-09,
+          "complement": 2.2828816675018251e-10,
+          "stationarity": 1.6546075352302194e-10,
+          "width": 2.274263883072627e-10
+        }
+      },
+      "xqp": {
+        "checked_us": [
+          224.0465,
+          928.639
+        ],
+        "first_us": 912.151,
+        "mean_us": 394.24082692307695,
+        "statuses": {
+          "0": 520
+        },
+        "exact": {
+          "ok": 520
+        },
+        "verified": 520,
+        "stock_fallback": 0,
+        "sparse_misses": 0,
+        "block_calls": 0,
+        "projections": 0,
+        "max_projections": 0,
+        "maxima": {
+          "primal": 5.273559366969494e-16,
+          "normal": 1.0400491856632499e-09,
+          "complement": 2.2828816675018251e-10,
+          "stationarity": 1.6546075352302194e-10,
+          "width": 2.274263883072627e-10
+        }
+      }
+    }
+  }
+}

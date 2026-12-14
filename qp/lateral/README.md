@@ -22,6 +22,11 @@ beats the fastest fully verified dense reuse median on sweep and switch
 by 5.94× and 6.03×. It loses badly with 18 active bounds. The stock
 solver and all earlier results remain unchanged.
 
+A [block-path follow-up](block/README.md) removes all stock restarts on
+the 18-contact replay and beats the best eligible median on four new
+density and topology sequences. A separate tight-rate case still needs
+a stock restart. Both experiments are opt-in and use the same N=50 shape.
+
 ## End-to-end API latency
 
 Microseconds, p50 / p95. Timers start at the same dense P, q, A, l, u and
