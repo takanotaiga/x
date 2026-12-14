@@ -136,3 +136,32 @@ equality failed exact primal feasibility**. The latter is a major coverage
 gap, not evidence of infeasibility: exact planted witnesses exist. The check
 does not isolate which row failed. The experiment is not a general cure for
 poor scaling or nearly feasible equality solutions.
+
+### Follow-up: offline rational feasibility audit
+
+The optional Python audit tries one exact pivot repair per dense mixed
+development case. It retains the original stock binary64 values in all
+nonpivot coordinates, solves the equality residual equations exactly, and
+rechecks every original bound. It uses the unchanged stock multipliers to
+test the support gap at the rational point (with exact singleton bounds)
+and checks each computed bound against the planted optimum. This
+is a separate witness, **not** a certificate of the rounded stock output.
+Neither C++ solver nor its success contract is changed.
+
+```sh
+/tmp/xqp-cert-controls --audit-mixed | python3 audit_equalities.py
+```
+
+All 48 stock outputs violated an equality under exact arithmetic; 24 also
+violated an inequality. After repairing the equality, 26 still violated
+an inequality. Of the 22 that satisfied every constraint, 19 passed the
+gap test at 1e-7 and three did not. The one-row cases reached denominator
+length 57 bits; the largest absolute coordinate change was 2.90e-8.
+The repair did not use the planted solution or its duals. These are the
+same disclosed cases, not held-out evidence, and there is no timing claim.
+
+The audit also covers the bounded problem minimizing x²/2 subject to
+3x=1 and -1<=x<=1. Multiplication of the nearest binary64 x by 3
+rounds to 1, but the exact residual is -2^-54. The rational point 1/3
+passes the exact checks at zero gap with multiplier -1/9, whereas
+no binary64 point is exactly feasible.

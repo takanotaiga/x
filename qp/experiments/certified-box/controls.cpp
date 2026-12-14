@@ -172,7 +172,7 @@ struct Stats {
         infeasible+=o.reason==Reason::infeasible_point;
     }
 };
-void exercise(Random& gen,Family family,Stats& stats,bool emit) {
+void exercise(Random& gen,Family family,Stats& stats,bool emit,bool audit_mixed) {
     Problem b(5+gen.pick(7));
     b.make(gen,family);
     auto p=csr(b.p,true),a=csr(b.a);
@@ -180,6 +180,18 @@ void exercise(Random& gen,Family family,Stats& stats,bool emit) {
     auto o=solve({},p,a,b.q,b.l,b.u,tol);
     stats.record(o);
     if (emit) b.emit(family,o,tol);
+    if (audit_mixed && family==mixed) {
+        require(o.stock && o.stock->status==Status::solved &&
+                o.stock->x.size()==size_t(b.n) && o.stock->y.size()==b.a.size(),
+                "missing stock primal and dual for audit");
+        auto vector=[](const Vec& v){for(double z:v) std::cout<<' '<<z;};
+        std::cout<<std::setprecision(17)<<b.n<<' '<<b.a.size()<<' '
+                 <<int(o.decision)<<' '<<int(o.reason)<<' '<<tol;
+        for (const auto& r:b.p) vector(r);
+        for (const auto& r:b.a) vector(r);
+        vector(b.q); vector(b.l); vector(b.u); vector(b.x); vector(b.y);
+        vector(o.stock->x); vector(o.stock->y); std::cout<<'\n';
+    }
     if (family==conflict || family==descent) {
         require(o.stock && o.x.empty() && o.decision==(family==conflict?
                 Decision::separating_ray:Decision::recession_ray),"missing verified ray");
@@ -222,13 +234,14 @@ void exercise(Random& gen,Family family,Stats& stats,bool emit) {
 }
 int main(int argc,char** argv) {
     bool emit=argc==2 && std::string(argv[1])=="--emit";
+    bool audit_mixed=argc==2 && std::string(argv[1])=="--audit-mixed";
     std::array<Stats,count> stats{};
     for (auto seed:{0xf423eba87b8708beULL,0x4b65ee20434aa2caULL}) {
         Random gen{std::mt19937_64(seed)};
         for (int i=0;i<count;++i)
-            for (int k=0;k<24;++k) exercise(gen,Family(i),stats[i],emit);
+            for (int k=0;k<24;++k) exercise(gen,Family(i),stats[i],emit,audit_mixed);
     }
-    if (!emit) {
+    if (!emit && !audit_mixed) {
         std::cout<<"family pre raw projected ray declined (gap, infeasible-point)\n";
         for (int i=0;i<count;++i) {
             auto s=stats[i];
