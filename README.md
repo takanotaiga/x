@@ -19,6 +19,11 @@ The encoder and decoder are self-contained C++20 with optional SIMD. They use no
 - **Three more full-clip exact controls:** The same GAL7 stream is about
   39.3% smaller than x264, 50.0% smaller than FFV1 and 63.7% smaller than
   VP9 in the [104-frame exact comparison](benchmarks/codec/evidence/exact-table-4k-all.json).
+- **Transfer to other sources:** On [two new normalized raw 4K prefixes](benchmarks/codec/uvg-transfer/README.md),
+  GAL7 used 2.45% and 2.29% fewer bytes than the smallest tested exact
+  controls. With one added AVC generation before the same exact comparison,
+  the margins were 21.15% and 28.02%. These two-picture tests show sensitivity
+  to source history, not a broad compression advantage.
 - **AV2 and VVC:** On the [256×144, eight-frame pilot](benchmarks/codec/evidence/exact-table-144p-first8.json),
   GAL7 lost to both references. An experimental GAL10 mode selected by
   whole-stream search was slightly smaller on that pilot, which was

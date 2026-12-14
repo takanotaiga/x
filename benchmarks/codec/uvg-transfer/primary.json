@@ -1,0 +1,292 @@
+[
+  {
+    "method": "gal7",
+    "accepted": true,
+    "guard": {
+      "cpu": 4,
+      "idle_pct": 100.0,
+      "available_bytes": 9593446400
+    },
+    "encode": {
+      "exit": 0,
+      "seconds": 4.6222,
+      "error_log": false
+    },
+    "decode": {
+      "exit": 0,
+      "seconds": 3.2658,
+      "error_log": false
+    },
+    "decoded": {
+      "sha256": "649a3bc6f6ed9834615a599a26a42f9f44bbc7ee52c2b14ce60820703273e590",
+      "frame_sha256": [
+        "01d1865ab8bb25f4e960b0fb6bc6cbbf7d7ba1c95a60744900f3b59f4d0233c5",
+        "83cd1658e434b8cc54879ab8c9da1ef85858397e125aa1da656fc1cc878209a5"
+      ],
+      "bytes": 24883200
+    },
+    "stream_sha256": "e19256b9298086307a554bf4bc95412ca56f276d4c00c94b13b23a28ea0402c8",
+    "bytes": 3967089,
+    "source": "SyntheticCity",
+    "input_sha256": "649a3bc6f6ed9834615a599a26a42f9f44bbc7ee52c2b14ce60820703273e590"
+  },
+  {
+    "method": "hevc",
+    "accepted": true,
+    "guard": {
+      "cpu": 4,
+      "idle_pct": 99.01,
+      "available_bytes": 9555304448
+    },
+    "encode": {
+      "exit": 0,
+      "seconds": 7.6985,
+      "error_log": false
+    },
+    "decode": {
+      "exit": 0,
+      "seconds": 0.9824,
+      "error_log": false
+    },
+    "probe": {
+      "exit": 0,
+      "seconds": 0.5256,
+      "error_log": false
+    },
+    "decoded": {
+      "sha256": "649a3bc6f6ed9834615a599a26a42f9f44bbc7ee52c2b14ce60820703273e590",
+      "frame_sha256": [
+        "01d1865ab8bb25f4e960b0fb6bc6cbbf7d7ba1c95a60744900f3b59f4d0233c5",
+        "83cd1658e434b8cc54879ab8c9da1ef85858397e125aa1da656fc1cc878209a5"
+      ],
+      "bytes": 24883200
+    },
+    "stream_sha256": "f292d45ef3e18bcca0833791dcff124e649755934a0e131470fe23d2c06b6e6d",
+    "bytes": 4253807,
+    "source": "SyntheticCity",
+    "input_sha256": "649a3bc6f6ed9834615a599a26a42f9f44bbc7ee52c2b14ce60820703273e590"
+  },
+  {
+    "method": "aom",
+    "accepted": true,
+    "guard": {
+      "cpu": 4,
+      "idle_pct": 99.502,
+      "available_bytes": 9549393920
+    },
+    "encode": {
+      "exit": 0,
+      "seconds": 74.3959,
+      "error_log": false
+    },
+    "decode": {
+      "exit": 0,
+      "seconds": 0.8777,
+      "error_log": false
+    },
+    "probe": {
+      "exit": 0,
+      "seconds": 0.5981,
+      "error_log": false
+    },
+    "decoded": {
+      "sha256": "649a3bc6f6ed9834615a599a26a42f9f44bbc7ee52c2b14ce60820703273e590",
+      "frame_sha256": [
+        "01d1865ab8bb25f4e960b0fb6bc6cbbf7d7ba1c95a60744900f3b59f4d0233c5",
+        "83cd1658e434b8cc54879ab8c9da1ef85858397e125aa1da656fc1cc878209a5"
+      ],
+      "bytes": 24883200
+    },
+    "stream_sha256": "d2fc8e6574bd076a0c3526074040b5d54a825105f0b8797a2bde82a3e3c2a22f",
+    "bytes": 4066773,
+    "source": "SyntheticCity",
+    "input_sha256": "649a3bc6f6ed9834615a599a26a42f9f44bbc7ee52c2b14ce60820703273e590"
+  },
+  {
+    "method": "ffv1",
+    "accepted": true,
+    "guard": {
+      "cpu": 4,
+      "idle_pct": 98.522,
+      "available_bytes": 9549238272
+    },
+    "encode": {
+      "exit": 0,
+      "seconds": 2.3091,
+      "error_log": false
+    },
+    "decode": {
+      "exit": 0,
+      "seconds": 1.1721,
+      "error_log": false
+    },
+    "probe": {
+      "exit": 0,
+      "seconds": 0.4994,
+      "error_log": false
+    },
+    "decoded": {
+      "sha256": "649a3bc6f6ed9834615a599a26a42f9f44bbc7ee52c2b14ce60820703273e590",
+      "frame_sha256": [
+        "01d1865ab8bb25f4e960b0fb6bc6cbbf7d7ba1c95a60744900f3b59f4d0233c5",
+        "83cd1658e434b8cc54879ab8c9da1ef85858397e125aa1da656fc1cc878209a5"
+      ],
+      "bytes": 24883200
+    },
+    "stream_sha256": "a7c22fda24e834b19a2be351fcf248a1ebcd3d67ed865127be48249589ccebbc",
+    "packet_bytes": [
+      3384419,
+      3312044
+    ],
+    "header_bytes": 190,
+    "container_bytes": 6697298,
+    "bytes": 6696653,
+    "source": "SyntheticCity",
+    "input_sha256": "649a3bc6f6ed9834615a599a26a42f9f44bbc7ee52c2b14ce60820703273e590"
+  },
+  {
+    "method": "gal7",
+    "accepted": true,
+    "guard": {
+      "cpu": 4,
+      "idle_pct": 99.01,
+      "available_bytes": 9542758400
+    },
+    "encode": {
+      "exit": 0,
+      "seconds": 5.3577,
+      "error_log": false
+    },
+    "decode": {
+      "exit": 0,
+      "seconds": 3.7918,
+      "error_log": false
+    },
+    "decoded": {
+      "sha256": "281015dfc8ccf6daa418bb2cb20c11064fb68fd72deedff55ee289c592302fd7",
+      "frame_sha256": [
+        "c80a8f727da646ee0b45ad628d7bbdd31ec2506b013f522ad7ca7929eceb56d6",
+        "abe753b987d391213e7035019da8892ffda1cbd03dc525f2b7df866f89ecc409"
+      ],
+      "bytes": 24883200
+    },
+    "stream_sha256": "d74a020a3c4f78e8b5b1501852967a8bf7bd1b186e505ca4a0d7e21ee5a42f5c",
+    "bytes": 6262803,
+    "source": "WinterDrive",
+    "input_sha256": "281015dfc8ccf6daa418bb2cb20c11064fb68fd72deedff55ee289c592302fd7"
+  },
+  {
+    "method": "hevc",
+    "accepted": true,
+    "guard": {
+      "cpu": 4,
+      "idle_pct": 100.0,
+      "available_bytes": 9304244224
+    },
+    "encode": {
+      "exit": 0,
+      "seconds": 12.7669,
+      "error_log": false
+    },
+    "decode": {
+      "exit": 0,
+      "seconds": 1.3752,
+      "error_log": false
+    },
+    "probe": {
+      "exit": 0,
+      "seconds": 0.5915,
+      "error_log": false
+    },
+    "decoded": {
+      "sha256": "281015dfc8ccf6daa418bb2cb20c11064fb68fd72deedff55ee289c592302fd7",
+      "frame_sha256": [
+        "c80a8f727da646ee0b45ad628d7bbdd31ec2506b013f522ad7ca7929eceb56d6",
+        "abe753b987d391213e7035019da8892ffda1cbd03dc525f2b7df866f89ecc409"
+      ],
+      "bytes": 24883200
+    },
+    "stream_sha256": "09596e0fe075f3f6c64acdab403cd34e9ab213ad759b48a63d68cfb6d7708be9",
+    "bytes": 8411000,
+    "source": "WinterDrive",
+    "input_sha256": "281015dfc8ccf6daa418bb2cb20c11064fb68fd72deedff55ee289c592302fd7"
+  },
+  {
+    "method": "aom",
+    "accepted": true,
+    "guard": {
+      "cpu": 4,
+      "idle_pct": 99.502,
+      "available_bytes": 9433092096
+    },
+    "encode": {
+      "exit": 0,
+      "seconds": 48.1739,
+      "error_log": false
+    },
+    "decode": {
+      "exit": 0,
+      "seconds": 1.0364,
+      "error_log": false
+    },
+    "probe": {
+      "exit": 0,
+      "seconds": 0.4105,
+      "error_log": false
+    },
+    "decoded": {
+      "sha256": "281015dfc8ccf6daa418bb2cb20c11064fb68fd72deedff55ee289c592302fd7",
+      "frame_sha256": [
+        "c80a8f727da646ee0b45ad628d7bbdd31ec2506b013f522ad7ca7929eceb56d6",
+        "abe753b987d391213e7035019da8892ffda1cbd03dc525f2b7df866f89ecc409"
+      ],
+      "bytes": 24883200
+    },
+    "stream_sha256": "62fb156dc0f83f12d9a4cd4fe31b8629b83402bbcec8bef3ba23747c2dbfc63f",
+    "bytes": 7445449,
+    "source": "WinterDrive",
+    "input_sha256": "281015dfc8ccf6daa418bb2cb20c11064fb68fd72deedff55ee289c592302fd7"
+  },
+  {
+    "method": "ffv1",
+    "accepted": true,
+    "guard": {
+      "cpu": 4,
+      "idle_pct": 99.005,
+      "available_bytes": 9543663616
+    },
+    "encode": {
+      "exit": 0,
+      "seconds": 2.0063,
+      "error_log": false
+    },
+    "decode": {
+      "exit": 0,
+      "seconds": 1.4265,
+      "error_log": false
+    },
+    "probe": {
+      "exit": 0,
+      "seconds": 0.4561,
+      "error_log": false
+    },
+    "decoded": {
+      "sha256": "281015dfc8ccf6daa418bb2cb20c11064fb68fd72deedff55ee289c592302fd7",
+      "frame_sha256": [
+        "c80a8f727da646ee0b45ad628d7bbdd31ec2506b013f522ad7ca7929eceb56d6",
+        "abe753b987d391213e7035019da8892ffda1cbd03dc525f2b7df866f89ecc409"
+      ],
+      "bytes": 24883200
+    },
+    "stream_sha256": "395aa0114bbad03559793a447e7a9ac0aac8ebfc8cc03062b33e655e07211e64",
+    "packet_bytes": [
+      3209322,
+      3200127
+    ],
+    "header_bytes": 190,
+    "container_bytes": 6410284,
+    "bytes": 6409639,
+    "source": "WinterDrive",
+    "input_sha256": "281015dfc8ccf6daa418bb2cb20c11064fb68fd72deedff55ee289c592302fd7"
+  }
+]

@@ -1,0 +1,72 @@
+[
+  {
+    "method": "history",
+    "accepted": true,
+    "guard": {
+      "cpu": 4,
+      "idle_pct": 99.01,
+      "available_bytes": 9485778944
+    },
+    "encode": {
+      "exit": 0,
+      "seconds": 0.5461,
+      "error_log": false
+    },
+    "decode": {
+      "exit": 0,
+      "seconds": 0.3351,
+      "error_log": false
+    },
+    "probe": {
+      "exit": 0,
+      "seconds": 0.1376,
+      "error_log": false
+    },
+    "decoded": {
+      "sha256": "df56f069e275ab15d63a3df58f86eb6084abe85bd9b2e85a060d8454cbaffdde",
+      "frame_sha256": [
+        "49cacff9c408f534732ee862f3ebcd89ab1de8c9db90dde497fd7155646c84ac",
+        "2178bb73fbcea25d4a84dc69dc010d9d9aaea15aeee158a70b1dd3238b2e99b7"
+      ],
+      "bytes": 24883200
+    },
+    "stream_sha256": "bfc7e91824dbdd9d75e0312711a76cbe63d18e2bc8cbb17113fa2bb4fd1149ee",
+    "source": "SyntheticCity",
+    "input_sha256": "649a3bc6f6ed9834615a599a26a42f9f44bbc7ee52c2b14ce60820703273e590"
+  },
+  {
+    "method": "history",
+    "accepted": true,
+    "guard": {
+      "cpu": 4,
+      "idle_pct": 99.01,
+      "available_bytes": 9456287744
+    },
+    "encode": {
+      "exit": 0,
+      "seconds": 0.5213,
+      "error_log": false
+    },
+    "decode": {
+      "exit": 0,
+      "seconds": 0.3138,
+      "error_log": false
+    },
+    "probe": {
+      "exit": 0,
+      "seconds": 0.126,
+      "error_log": false
+    },
+    "decoded": {
+      "sha256": "86410a0730d5ed8e68e2a406bafa87d411723e1847ff31bf6eb0dd2006229a5d",
+      "frame_sha256": [
+        "098b67cd8dc2e3f546835663819c03c82c27c14f1ac48a95aebaec76dc9f2314",
+        "a48e56280b7ee6660d290929d2948ea602c273e7195aba381ae88a4882be340f"
+      ],
+      "bytes": 24883200
+    },
+    "stream_sha256": "c63d9c367ddf3040bb2fb3eb33b494aaab08e25f669a6fe4c07c955fe494a939",
+    "source": "WinterDrive",
+    "input_sha256": "281015dfc8ccf6daa418bb2cb20c11064fb68fd72deedff55ee289c592302fd7"
+  }
+]
