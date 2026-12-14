@@ -174,6 +174,12 @@ comparison that charges condensing or stage packing. Stock beats eligible
 OSQP medians in all 18 cells but beats the best eligible external median
 in only six, all for the fixed-Hessian arc.
 
+An [opt-in network solver](experiments/network/README.md) handles changing
+weighted edges and sparse rows with up to eight entries. On six synthetic
+24- and 80-variable sequences, its checked reuse medians beat the best
+verified native control by 2.49–10.14×. The solver requires a known
+interior witness and a strongly convex Hessian; it does not replace stock.
+
 A [rejected diagonal-shadow experiment](experiments/diagonal-shadow/README.md)
 failed the two-size speed screen in all six nonseparable families. A separate
 bounded singular example passed its numerical residual checks but failed
