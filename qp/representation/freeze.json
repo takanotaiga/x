@@ -1,0 +1,15 @@
+{
+  "calls": 84,
+  "flags": [
+    "-std=c++20",
+    "-O2",
+    "-ffp-contract=off"
+  ],
+  "sources": {
+    "../audit/driver.cpp": "0c68df984107597b10e0209a9d92ae7d6eccc9f028e9619c6ac7cf953492ff9e",
+    "../qp.hpp": "25eb9717b70bb37da41f28789a74c82f7e93603ec360aedfb973a4724f672404",
+    "PLAN.md": "1150abd33a6aa8b7fd0fc067070cfe5eeaa00db6b95c2dcb2109f5ba024bddc0",
+    "gate.py": "ec97b94d56297247622b1eceb0814fc9497429d1e291a838968b460130db623f"
+  },
+  "stdin_sha256": "4d0d41a77f0949f3ea1be63265524518889010db6b8dda778be61c93feecab7c"
+}

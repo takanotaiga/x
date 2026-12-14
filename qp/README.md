@@ -179,6 +179,12 @@ failed the two-size speed screen in all six nonseparable families. A separate
 bounded singular example passed its numerical residual checks but failed
 the objective audit. The production solver is unchanged.
 
+An [untimed original-unit gate](representation/README.md) tests whether
+scaling and ordering change the verified outcome of six analytic problems.
+On the bounded singular case, stock reports solved even in the original
+encoding despite missing the known objective. This is separate from the
+rejected prototype and no solver behavior changed.
+
 See [Maros–Mészáros](holdout/RESULTS-v7.md), [ordered OQP](oqp/RESULTS-v8.md)
 and [QPLIB](fresh/RESULTS-v9.md) for independent public comparisons,
 including [the v13 repeat](fresh/RESULTS-v13.md) with unchanged QPLIB
