@@ -185,6 +185,11 @@ On the bounded singular case, stock reports solved even in the original
 encoding despite missing the known objective. This is separate from the
 rejected prototype and no solver behavior changed.
 
+An [opt-in objective certificate experiment](experiments/certified-box/README.md)
+rejects that incorrect stock point and certifies an exact optimum for the
+wide-box example. It is not the default solver: coverage has substantial
+limits, including dense mixed problems, and no speed comparison was made.
+
 See [Maros–Mészáros](holdout/RESULTS-v7.md), [ordered OQP](oqp/RESULTS-v8.md)
 and [QPLIB](fresh/RESULTS-v9.md) for independent public comparisons,
 including [the v13 repeat](fresh/RESULTS-v13.md) with unchanged QPLIB
