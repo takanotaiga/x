@@ -13,6 +13,10 @@ rule out other builds. There is **no compression result**. No demo
 footage, second preset, full GOP or larger test was used. This synthetic
 probe is separate from any VTM result.
 
+A [second decoder check](README-vvdec.md) found that VVdeC 3.3.0 also
+rejected the identical stream and produced zero frames. Neither check
+can establish the cause.
+
 ## Fixed input and acceptance rule
 
 Three original 192×128 8-bit I420 pictures at 30 fps (110,592 bytes),

@@ -1,0 +1,40 @@
+{
+  "revision": "fa9cc9ddea5fa714641cc24b5904b69512f7e218",
+  "binary_sha256": "ddda5269e171f9d67182411f61977767f836304016d217382ffd7bea30454ddb",
+  "args": [
+    "-b",
+    "encoded.vvc",
+    "-o",
+    "decoded.y4m",
+    "-t",
+    "1",
+    "-p",
+    "1",
+    "-eh",
+    "0",
+    "-fg",
+    "0",
+    "-v",
+    "2"
+  ],
+  "source_sha256": "35b02796575b333a046eed4e79d575fb13d87bc59cd88b2737c179f3e0cd6ee4",
+  "stream_sha256": "a0bfe15875879c057816ea73ba43425307ede6bd3e8e9a359c9084167edb4e97",
+  "input_frames": [
+    "d391ad629740ca6f0176cc9a73433ab60fa1fc47f17ed8f34215837e6fbea586",
+    "7840a8ae9acb9ca83b73541ab57f8b8e648051d2a8ec155712e7a0ecbd3ec503",
+    "3ad45111f9ed52c45d58111fcc0cfa7670feb4ad98b27a2c4fc968cd312ea982"
+  ],
+  "exit": 245,
+  "diagnostics": true,
+  "y4m_bytes": 0,
+  "y4m_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "validation": {
+    "layout_valid": false,
+    "counted_frames": 0,
+    "sample_sha256": null,
+    "frame_sha256": [],
+    "differing_samples": null,
+    "match": false
+  },
+  "accepted": false
+}
