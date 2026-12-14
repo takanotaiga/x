@@ -1,0 +1,121 @@
+--- a/codec/xcodec.cpp
++++ b/codec/xcodec.cpp
+@@ -132,7 +132,9 @@
+ };
+
+ // A byte-normalized binary range coder. Contexts adapt across pictures.
++namespace exact { struct RingCDF; }
+ struct Models {
++    std::shared_ptr<exact::RingCDF> ring;
+     Blend blend;
+     array<std::uint16_t, 32768> zero;
+     Models() { zero.fill(2048); }
+@@ -2205,6 +2207,8 @@
+     return {spatial,temporal,scale*16+motion*4+edge,base,f};
+ }
+
++#include "experiments/ring-cdf/ring.h"
++
+ struct Statistics {
+     double ata[features][features+1]{};
+     int count = 0;
+@@ -2286,7 +2290,11 @@
+             const int temporal=inter ? min(7,log2p(obs.temporal)) : 7;
+             const int ctx = 4096 + (((int(chroma)*12 + a)*8+spatial)*8+temporal)*16;
+             const int frac_bin=std::abs(frac) >= 128;
+-            if (mixed) {
++            if (io.model.ring) {
++                int value=0;
++                if constexpr (IO::encoding) value=p+delta;
++                delta=io.model.ring->code(io,obs,p,frac,a,spatial,temporal,inter,chroma,value)-p;
++            } else if (mixed) {
+                 // Measure temporal agreement in the residual lattice rather
+                 // than raw sample units. B=0 reproduces the GAL7 contexts.
+                 const int dm=inter?mc.row(r)[x]-p:0;
+@@ -2873,7 +2881,7 @@
+         require(frames>0 && frames<=1000000, "bad frame count");
+         require(q>=0 && q<=255, "quantizer must be in [0,255]");
+         if (version==9 || (version>=11 && version<=14)) require(q>0,"partition search requires Q in [1,255]");
+-        if (version==7 || version==10) require(q==0,"adaptive entropy profile requires Q=0");
++        if (version==7 || version==10 || version==240) require(q==0,"adaptive entropy profile requires Q=0");
+         if (version==6 || version==8) require(q>=1 && q<=16, "near-lossless bound must be in [1,16]");
+     }
+     bool transform() const { return q && (version<6 || version==9 || (version>=11 && version<=14)); }
+@@ -2888,7 +2896,7 @@
+         Byte b[12];
+         read_bytes(in,b,sizeof(b));
+         require(get32(in) == checksum(b,sizeof(b)), "header CRC mismatch");
+-        require(b[0]=='G' && b[1]=='A' && b[2]=='L' && (b[3]>=1 && b[3]<=14), "unsupported bitstream");
++        require(b[0]=='G' && b[1]=='A' && b[2]=='L' && ((b[3]>=1 && b[3]<=14) || b[3]==240), "unsupported bitstream");
+         Format f{b[4]+256*b[5],b[6]+256*b[7],b[8]+256*b[9]+65536*b[10],b[11],b[3]};
+         f.check();
+         return f;
+@@ -2978,7 +2986,8 @@
+             require(in.tellg() >= std::streamoff(f.frame_bytes()*f.frames),"source shorter than requested");
+             f.write(out);
+         }
+-        if(transcode || f.version>=13) entropy=std::make_unique<EntropyPass>();
++        if(f.version==240) contexts.ring=std::make_shared<exact::RingCDF>();
++        if(transcode || f.version==13 || f.version==14) entropy=std::make_unique<EntropyPass>();
+         if(transcode) {
+             auto output_format=f;
+             output_format.version+=f.version>=13?-2:2;
+@@ -3023,12 +3032,13 @@
+     }
+ };
+ struct LosslessPlan { int version; bool gradients=false; };
+-LosslessPlan best_lossless(Format f, std::istream& in) {
++LosslessPlan best_lossless(Format f, std::istream& in, bool try_ring=false) {
+     require(f.q==0,"encode-best is for Q=0");
+     U64 best=std::numeric_limits<U64>::max();
+-    constexpr LosslessPlan plans[]={{10},{10,true},{7},{4},{2},{1}};
++    constexpr LosslessPlan plans[]={{10},{10,true},{7},{4},{2},{1},{240}};
+     LosslessPlan selected=plans[0];
+     for(auto plan:plans) {
++        if(plan.version==240 && !try_ring) continue;
+         if(plan.gradients && f.frames==1) continue;
+         f.version=plan.version;
+         Counter counter;
+@@ -3059,7 +3069,9 @@
+         bool best = argc==8 && std::string_view(argv[1])=="encode-best";
+         bool bounded_mix = argc==8 && std::string_view(argv[1])=="encode-near-mix";
+         bool near = bounded_mix || (argc==8 && std::string_view(argv[1])=="encode-near");
+-        bool enc = wide || compact || rd || mix || near || best || (argc==8 && std::string_view(argv[1])=="encode");
++        bool ring = argc==8 && std::string_view(argv[1])=="encode-ring";
++        bool safe = argc==8 && std::string_view(argv[1])=="encode-ring-safe";
++        bool enc = ring || safe || wide || compact || rd || mix || near || best || (argc==8 && std::string_view(argv[1])=="encode");
+         bool dec = argc==4 && std::string_view(argv[1])=="decode";
+         if (!enc && !dec && !refine && !repack && !unpack) {
+             std::cerr << "xcodec encode INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES Q\n"
+@@ -3068,6 +3080,8 @@
+                          "xcodec encode-mix INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES 0\n"
+                          "xcodec encode-compact INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES 0\n"
+                          "xcodec encode-best INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES 0\n"
++                         "xcodec encode-ring INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES 0\n"
++                         "xcodec encode-ring-safe INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES 0\n"
+                          "xcodec encode-near INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES BOUND\n"
+                          "xcodec encode-near-mix INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES BOUND\n"
+                          "xcodec refine BASE.x OUTPUT.x ORIGINAL.yuv\n"
+@@ -3087,6 +3101,7 @@
+         if (compact) f.version=10;
+         if (rd) f.version=9;
+         if (mix) f.version=7;
++        if (ring || safe) f.version=240;
+         if (near) f.version=bounded_mix?8:6;
+         f.check();
+         require(!std::filesystem::exists(argv[3]) || !std::filesystem::equivalent(argv[2],argv[3]),
+@@ -3104,11 +3119,11 @@
+             f.version=12;
+         }
+         bool gradients=false;
+-        if (best) {
+-            auto plan=best_lossless(f,in);
++        if (best || safe) {
++            auto plan=best_lossless(f,in,safe);
+             f.version=plan.version;
+             gradients=plan.gradients;
+-        } else if (enc && !near && !mix && !rd && !compact && !wide) f.version=f.q?5:4;
++        } else if (enc && !ring && !near && !mix && !rd && !compact && !wide) f.version=f.q?5:4;
+         std::ofstream out(argv[3],std::ios::binary);
+         require(bool(out),"cannot open output");
+         if (enc) Sequence<true>(f,in,out,gradients).run();
