@@ -1,0 +1,138 @@
+{"domain": "size", "free": 20200, "m": 10000, "mat": "df053fc15ea3ba87a408a854a2ca5c25ea74a16afd84d561e7bf0a1925647d0c", "n": 20200, "name": "AUG2D"}
+{"domain": "size", "free": 20200, "m": 10000, "mat": "e128e95c99be9a9ab8ee54b029b1214f86c05d26aba68481d0577da46fe6f237", "n": 20200, "name": "AUG2DC"}
+{"domain": "size", "free": 0, "m": 30200, "mat": "0dddc259a5a96c391a434623e9ddb6b84ef106994f2d2bed7dc3dc3148183cf4", "n": 20200, "name": "AUG2DCQP"}
+{"domain": "size", "free": 0, "m": 30200, "mat": "56961b9c10645fb6defca3f9e0fd54e894c912e0686b1c583acd8e8a3f6ebf02", "n": 20200, "name": "AUG2DQP"}
+{"domain": "size", "free": 3873, "m": 1000, "mat": "1941c43e31ccf9da9abf12b9a0ec2c5d2134b084cc9bfecf987d06de4d2a35d6", "n": 3873, "name": "AUG3D"}
+{"domain": "size", "free": 3873, "m": 1000, "mat": "f4dedfce2813ed05a6294aa8625011ba109cbe25d897be970c2d5897a01279d1", "n": 3873, "name": "AUG3DC"}
+{"domain": "size", "free": 0, "m": 4873, "mat": "b6544d150c1799ce96ef66c4fd52a74971967cf42567d8b394af7882b65b4d05", "n": 3873, "name": "AUG3DCQP"}
+{"domain": "size", "free": 0, "m": 4873, "mat": "0ef0ce09a91446b1870529e9b9d32a8bd32370ab6ac0403148d4fa45a6ff9de2", "n": 3873, "name": "AUG3DQP"}
+{"domain": "size", "free": 0, "m": 93279, "mat": "e72d8ea2a33ed3aeb82155d7514b7e25a32df3a14dd6ae10086379f1cfc4dd10", "n": 93261, "name": "BOYD1"}
+{"domain": "size", "free": 0, "m": 279794, "mat": "03645bbc5ac72f761365f895bfe1974deab2890044ba3cb016efd34f314333f8", "n": 93263, "name": "BOYD2"}
+{"domain": "size", "free": 0, "m": 4998, "mat": "104090b51263a1f85517785250f8761bf1fdef310b3ef6927767424e8eb367ba", "n": 2597, "name": "CONT-050"}
+{"domain": "size", "free": 0, "m": 19998, "mat": "351db34ea1ab0db42f48e06c3cf15ead6aa8afb3a3a86c5e0333f4eaf9cdb07b", "n": 10197, "name": "CONT-100"}
+{"domain": "size", "free": 0, "m": 20295, "mat": "a7585cbebf0911d0c9ccb249c6abb6c4819fbbe310378a622990a7a88fe3e9ed", "n": 10197, "name": "CONT-101"}
+{"domain": "size", "free": 0, "m": 79998, "mat": "e0437101794c3d7761b48410a0bd39159172e9df8f357242d2bc8eb72239fcaf", "n": 40397, "name": "CONT-200"}
+{"domain": "size", "free": 0, "m": 80595, "mat": "04690ed6862999e0c041f546a03e14fc226d31a9110eb2c871cfd739b0f2b50e", "n": 40397, "name": "CONT-201"}
+{"domain": "size", "free": 0, "m": 180895, "mat": "2b8a4551f4d4f03ce8894c750279bd96440004b9f083975b49edf6b1845cc7e7", "n": 90597, "name": "CONT-300"}
+{"domain": "size", "free": 0, "m": 15000, "mat": "2389353619341f20ea7b9a08b35347dc0677b7e826850c7f4f313750965cbb04", "n": 10000, "name": "CVXQP1_L"}
+{"domain": "size", "free": 0, "m": 1500, "mat": "67066c519c5a3988b2626198eae1511676fdcc17c3cebb240918914d618d1039", "n": 1000, "name": "CVXQP1_M"}
+{"domain": "size", "free": 0, "m": 150, "mat": "fee6721ac73bf3a240c3e7610af9809b517c8f36c30787c242a51e1f287e99d8", "n": 100, "name": "CVXQP1_S"}
+{"domain": "size", "free": 0, "m": 12500, "mat": "62fd0b9990c456db472e3cc5de7e5152d30c7ff16acd42114a10cdeafe9c2fa9", "n": 10000, "name": "CVXQP2_L"}
+{"domain": "size", "free": 0, "m": 1250, "mat": "f7f4dcc9a5aacf491b8590b51bbbb3d8fcfd19f2b51eb5a36fa86783517acf81", "n": 1000, "name": "CVXQP2_M"}
+{"domain": "size", "free": 0, "m": 125, "mat": "dd5100a943b6583e2ad4411274a78e1d2ae54dd5459e979ccde002bf3756d5e6", "n": 100, "name": "CVXQP2_S"}
+{"domain": "size", "free": 0, "m": 17500, "mat": "dd885b66055087e24609a2929369ff8e8b3f25a8ad0e51c8fc791937facb0589", "n": 10000, "name": "CVXQP3_L"}
+{"domain": "size", "free": 0, "m": 1750, "mat": "6b21b0f7f80c08d5bceff500a3f80a6225396ede0772066d88285bba4a0157c8", "n": 1000, "name": "CVXQP3_M"}
+{"domain": "size", "free": 0, "m": 175, "mat": "017bde369ce520fb0a8f13eec6ffb588052cf91dc3519f8bbffa2e6c72e0fd29", "n": 100, "name": "CVXQP3_S"}
+{"domain": "size", "free": 133, "m": 77, "mat": "3671da0eaad178a03177a7739697e8677497bdc308e97db55b2b28d303a6c0b9", "n": 133, "name": "DPKLO1"}
+{"domain": "size", "free": 14997, "m": 10000, "mat": "16b4b8f96225196f6b36bcac9d5b655318ca4b379de31808326f0f90a4a99f08", "n": 14999, "name": "DTOC3"}
+{"curvature": false, "domain": "small_psd", "eq": 1, "face": false, "free": 0, "graph_gates": ["width", "equality"], "m": 86, "mat": "caa4185e5749cccf99b7cc8e4a84af99953188c48245641fb9d2a3c843130f5a", "max_row": 85, "n": 85, "name": "DUAL1", "oneway": 0}
+{"curvature": false, "domain": "small_psd", "eq": 1, "face": false, "free": 0, "graph_gates": ["width", "equality"], "m": 97, "mat": "ad46a7a8e94534a504b71d8f69b42b613036a682ee0f0ed8ce7473a20ee56cac", "max_row": 96, "n": 96, "name": "DUAL2", "oneway": 0}
+{"domain": "size", "free": 0, "m": 112, "mat": "1c12da6ca9d512ac0b5f5608e5abf6c782edea7938230c49d8d35877927919d7", "n": 111, "name": "DUAL3"}
+{"curvature": false, "domain": "small_psd", "eq": 1, "face": false, "free": 0, "graph_gates": ["width", "equality"], "m": 76, "mat": "99651e0df080d926141a6cdf3c79466ac7a279d6f51c7a2eaa8199df73d23bba", "max_row": 75, "n": 75, "name": "DUAL4", "oneway": 0}
+{"curvature": true, "domain": "small_psd", "eq": 1, "face": false, "free": 0, "graph_gates": ["width", "one_sided", "equality"], "m": 224, "mat": "6e903f95d8530212cfb7f2786617d415495f5c1876ae2741315afa67903d89a7", "max_row": 9, "n": 9, "name": "DUALC1", "oneway": 214}
+{"curvature": true, "domain": "small_psd", "eq": 1, "face": false, "free": 0, "graph_gates": ["one_sided", "equality"], "m": 236, "mat": "17d15b5866c899b0ab06da007109170294d61146ae639d2f6f2978a16ca61adc", "max_row": 7, "n": 7, "name": "DUALC2", "oneway": 228}
+{"curvature": true, "domain": "small_psd", "eq": 1, "face": false, "free": 0, "graph_gates": ["one_sided", "equality"], "m": 286, "mat": "4904df0fbbab942b0d904a393ef6ff91ee6707ea3937a7ee772f575d40f3f71e", "max_row": 8, "n": 8, "name": "DUALC5", "oneway": 277}
+{"curvature": true, "domain": "small_psd", "eq": 1, "face": false, "free": 0, "graph_gates": ["rows", "one_sided", "equality"], "m": 511, "mat": "6fb4177cb5323286edc5bee679f43150723dcf24dab571bc62c9aa9f90b45e48", "max_row": 8, "n": 8, "name": "DUALC8", "oneway": 502}
+{"domain": "size", "free": 0, "m": 6001, "mat": "606664e6016aba3a2bd7b8b682b5b6a93aebb2927cba778d6851233250463d73", "n": 3000, "name": "EXDATA"}
+{"curvature": true, "domain": "small_psd", "eq": 8, "face": true, "free": 10, "graph_gates": ["rows", "equality", "boxes"], "m": 8, "mat": "75549882d022b67de2f134aba87f2df6a02497b1bcc29148e07d79baa343f6ab", "max_row": 3, "n": 10, "name": "GENHS28", "oneway": 0}
+{"domain": "size", "free": 0, "m": 1048, "mat": "ce1971bffb4b4df2db20fde651614298fcd3fbff21e0e1fa6949e2c312fd58cd", "n": 699, "name": "GOULDQP2"}
+{"domain": "size", "free": 0, "m": 1048, "mat": "6a7dd3684c5c4a674a651900109f948645ef629ab74e7cb1bcfbd31dd5221487", "n": 699, "name": "GOULDQP3"}
+{"curvature": true, "domain": "small_psd", "eq": 0, "face": true, "free": 0, "graph_gates": ["one_sided"], "m": 32, "mat": "513c5905c740e959924db4a225505079db9268bae7aee96bf3863c94bb311d70", "max_row": 3, "n": 15, "name": "HS118", "oneway": 5}
+{"curvature": true, "domain": "small_psd", "eq": 0, "face": true, "free": 0, "graph_gates": ["one_sided"], "m": 3, "mat": "e5cfbdd20d35cd322d152ee79e629a03713c82e7003548619371f9374d783bb1", "max_row": 2, "n": 2, "name": "HS21", "oneway": 1}
+{"curvature": true, "domain": "small_psd", "eq": 0, "face": true, "free": 5, "graph_gates": ["one_sided", "boxes"], "m": 5, "mat": "5d34f090962ca87d225a8828e342994b91ab1aef0907d7b864dce2c3a5038414", "max_row": 5, "n": 5, "name": "HS268", "oneway": 5}
+{"curvature": true, "domain": "small_psd", "eq": 0, "face": true, "free": 0, "graph_gates": ["one_sided", "boxes"], "m": 4, "mat": "e27475c5448764c1c10d575716c7cc3505b5296db3cfa3f49916f79e49a9fcb3", "max_row": 3, "n": 3, "name": "HS35", "oneway": 4}
+{"curvature": true, "domain": "small_psd", "eq": 1, "face": true, "free": 0, "graph_gates": ["one_sided", "equality", "boxes"], "m": 4, "mat": "eafe27b305cd71dab9e44391f98f83b5c4431ebfb63f0dfc92c6c21c11cfc3ca", "max_row": 3, "n": 3, "name": "HS35MOD", "oneway": 3}
+{"curvature": true, "domain": "small_psd", "eq": 3, "face": true, "free": 5, "graph_gates": ["rows", "equality", "boxes"], "m": 3, "mat": "52b0523971f0e073c50487c3fac854ef0a098628690bf807073d5ddbc0b8099c", "max_row": 3, "n": 5, "name": "HS51", "oneway": 0}
+{"curvature": true, "domain": "small_psd", "eq": 3, "face": true, "free": 5, "graph_gates": ["rows", "equality", "boxes"], "m": 3, "mat": "9d608738f23eb88a77b3baad844cb3f6216917d1197ccc04eb764f151f0136c9", "max_row": 3, "n": 5, "name": "HS52", "oneway": 0}
+{"curvature": true, "domain": "small_psd", "eq": 3, "face": true, "free": 0, "graph_gates": ["equality"], "m": 8, "mat": "b68aed46c348902296d18b4a6483b0779e474d9fbaea2fc4f89c1dbb5c59e159", "max_row": 3, "n": 5, "name": "HS53", "oneway": 0}
+{"curvature": true, "domain": "small_psd", "eq": 0, "face": true, "free": 0, "graph_gates": ["one_sided", "boxes"], "m": 7, "mat": "04aa3e2121099010f314a96cc8520f04f2f9d7bbba62555b7b9ac5b96e806d1a", "max_row": 4, "n": 4, "name": "HS76", "oneway": 7}
+{"domain": "size", "free": 0, "m": 10002, "mat": "d851b6fc252e62f1990925c2ea43e53ebf3daf2d9b530b212e93386995388486", "n": 10000, "name": "HUES-MOD"}
+{"domain": "size", "free": 0, "m": 10002, "mat": "61b966123c2d1fc474aeee850ee9b00c036bdbf6513c120eb578760bf98b262d", "n": 10000, "name": "HUESTIS"}
+{"curvature": true, "domain": "small_psd", "eq": 0, "face": false, "free": 20, "graph_gates": ["rows", "width", "one_sided", "boxes"], "m": 1001, "mat": "93bd9f606bf724a8c788a420e5372f48b9645f86c0f21c3a0e06f6364c7acdd0", "max_row": 20, "n": 20, "name": "KSIP", "oneway": 1001}
+{"domain": "size", "free": 1002, "m": 1000, "mat": "eca09208c9b3dd647bb977a9d8efda3917ab1c898ef590d5f75c6a1a95ad334b", "n": 1002, "name": "LASER"}
+{"domain": "size", "free": 10002, "m": 10000, "mat": "18f8c616c0902913b3488e06d90e715c4c8f59ce1e9793dba3a783ca4e7e9465", "n": 10002, "name": "LISWET1"}
+{"domain": "size", "free": 10002, "m": 10000, "mat": "31c85f005246ab958e77b84656807355603be5d55ef35ce7d023e6e238a99fdf", "n": 10002, "name": "LISWET10"}
+{"domain": "size", "free": 10002, "m": 10000, "mat": "a11082f69c9f5b37ca514fa8865d1c06e610e776740d22568b0c854eb647c0f8", "n": 10002, "name": "LISWET11"}
+{"domain": "size", "free": 10002, "m": 10000, "mat": "587ff20fee0a0fa948da243b66d674db7eef2cf278c3420d1e7571d54cdbaa28", "n": 10002, "name": "LISWET12"}
+{"domain": "size", "free": 10002, "m": 10000, "mat": "f6ffe3230f6e22f37cdbc2291e68461213fc01096e542a48afea2a9c27967d53", "n": 10002, "name": "LISWET2"}
+{"domain": "size", "free": 10002, "m": 10000, "mat": "c319ad5634495248c0ca5eb5d0993fa8d3e71f85cda1e5b340a7bfdc4d15bb2f", "n": 10002, "name": "LISWET3"}
+{"domain": "size", "free": 10002, "m": 10000, "mat": "3a1aa7e93aaea7ea8e496ae6359379344b552b7ae657b971d568e84e8ece7b5e", "n": 10002, "name": "LISWET4"}
+{"domain": "size", "free": 10002, "m": 10000, "mat": "dd1e00368beaef8a6f4b14ca92499136dad8da476bfe4e9276458c454e142293", "n": 10002, "name": "LISWET5"}
+{"domain": "size", "free": 10002, "m": 10000, "mat": "be5f46faacb022a30dfab3065a17ee42b2534a518eae1cda6f4bdb18e6e20153", "n": 10002, "name": "LISWET6"}
+{"domain": "size", "free": 10002, "m": 10000, "mat": "3a266155c4d57cb2423e7d1bf4ac8f1e7ed383736208ddc384b3a5357f338a62", "n": 10002, "name": "LISWET7"}
+{"domain": "size", "free": 10002, "m": 10000, "mat": "d61b76d3d500f216c2a4e3d6a5bb15aeb663cc01f56909e056f89862135eb6ff", "n": 10002, "name": "LISWET8"}
+{"domain": "size", "free": 10002, "m": 10000, "mat": "2604853d47a8338fac26ff104d18d24ee84f27d02fc19527bacd127387b19354", "n": 10002, "name": "LISWET9"}
+{"curvature": true, "domain": "small_psd", "eq": 7, "face": true, "free": 0, "graph_gates": ["width", "one_sided", "equality", "boxes"], "m": 19, "mat": "6c34e931f008c89669f39f7ceb4e5cf50cce3764954c20a44a3c3cc6a9ce9aaa", "max_row": 12, "n": 12, "name": "LOTSCHD", "oneway": 12}
+{"domain": "size", "free": 0, "m": 3200, "mat": "913d3717a42cdab2be02bad4b2ec8e4fb5d8c5ed07b25505e5824c5d0daef3bb", "n": 2500, "name": "MOSARQP1"}
+{"domain": "size", "free": 0, "m": 1500, "mat": "c32fdd8540cbde8e34c45f08b34abcfc1fd5a35045650f37cc2e489680e8422b", "n": 900, "name": "MOSARQP2"}
+{"domain": "size", "free": 10000, "m": 10000, "mat": "b72033869c8735915abe79bef5d57240c34e11005960ce6f7e8d47865bb2c0db", "n": 10000, "name": "POWELL20"}
+{"domain": "size", "free": 324, "m": 86, "mat": "b824262df4c0bee55e1c5e1566bc43efd1d277f1b3b7a32446ea0551edba67fc", "n": 325, "name": "PRIMAL1"}
+{"domain": "size", "free": 648, "m": 97, "mat": "e2cdfec461969aa0894e440471345a2512e55a3ccb86992cf9ca93d8c3a1b35a", "n": 649, "name": "PRIMAL2"}
+{"domain": "size", "free": 744, "m": 112, "mat": "371155fb17d7a9f45857f615daddb75168d4bd0ebe5c03139cf0e1c7bc6f3c6f", "n": 745, "name": "PRIMAL3"}
+{"domain": "size", "free": 1488, "m": 76, "mat": "fa660c461d5bed0785945c0612209191824e245be53222aaf8a812406dbef6c6", "n": 1489, "name": "PRIMAL4"}
+{"domain": "size", "free": 15, "m": 224, "mat": "72d125ae5088c7c513ec2cb8d872ac3dd33790f51cdede39c6a5d1444da6bf58", "n": 230, "name": "PRIMALC1"}
+{"domain": "size", "free": 2, "m": 236, "mat": "69438fe26a4b3cdaaabe8393af41ef974ecb87ed188b043a9ab32b3179d17942", "n": 231, "name": "PRIMALC2"}
+{"domain": "size", "free": 9, "m": 286, "mat": "58bd01ef7c9ac71a2f3376c983399d1355386fdab330ab2970842725d2b19fe1", "n": 287, "name": "PRIMALC5"}
+{"domain": "size", "free": 17, "m": 511, "mat": "20d2d678cb65c5288651595b3fd2a4161a9f00b6823ba406498e54525358012a", "n": 520, "name": "PRIMALC8"}
+{"domain": "size", "free": 0, "m": 2391, "mat": "55ba384a791477d6d735f6d2e4dcf3d0d37661d932d17c69350ecbbb61f7e44c", "n": 1571, "name": "Q25FV47"}
+{"domain": "size", "free": 0, "m": 153, "mat": "583a0dab44a711842256fd18921aafae7be28c74d1155bf2030ff828f9325cbb", "n": 97, "name": "QADLITTL"}
+{"curvature": true, "domain": "small_psd", "eq": 8, "face": true, "free": 0, "graph_gates": ["width", "one_sided", "equality", "boxes"], "m": 59, "mat": "742ee50afeb9c79a0f6f28ba2c9e4dc5e0f02d196206d9cad40802ae9fa44cc5", "max_row": 9, "n": 32, "name": "QAFIRO", "oneway": 51}
+{"domain": "size", "free": 0, "m": 777, "mat": "b146185f43ff5ce3e341df1f8d09d292bd6073199c1c3ff5885b6beccfdc1d9f", "n": 472, "name": "QBANDM"}
+{"domain": "size", "free": 0, "m": 435, "mat": "a3348e965ab862a87f56754f6ea9d76e4c43cd54a5e644af94239a148d08e840", "n": 262, "name": "QBEACONF"}
+{"domain": "size", "free": 0, "m": 548, "mat": "99a3412a7b90bae3bc34be90b0e06425de7d6d5fbf9f6bb74db26f1a700f3e21", "n": 315, "name": "QBORE3D"}
+{"domain": "size", "free": 0, "m": 469, "mat": "eede661dcd79c4cfed79c613833b4fb40f546d657707211f6dc14910df8abf3b", "n": 249, "name": "QBRANDY"}
+{"domain": "size", "free": 14, "m": 610, "mat": "7959ca98718c03804043179bd7f2ebb06b5d004a8b6ea541f022020d1e1f4f5c", "n": 353, "name": "QCAPRI"}
+{"domain": "size", "free": 0, "m": 505, "mat": "5774f539e26bd862b979c22acbcefd9b2febf1216961b5d8f370197d1299590d", "n": 282, "name": "QE226"}
+{"domain": "size", "free": 0, "m": 1088, "mat": "403619b8b15654ce4fb87fc325ebef45de61729348482176280d93e9f9d7b427", "n": 688, "name": "QETAMACR"}
+{"domain": "size", "free": 0, "m": 1378, "mat": "e35e881fabd85ce8807d3528b4d8c95a6c100ed232ce980ddddf890415af99f0", "n": 854, "name": "QFFFFF80"}
+{"domain": "size", "free": 0, "m": 582, "mat": "d4ff136974f63eab324caf7ad41e1ed935974ed82f51897448a9564b105fc5d0", "n": 421, "name": "QFORPLAN"}
+{"domain": "size", "free": 0, "m": 1708, "mat": "d1f1589da9b1ec8f468327c780594a84e55771100aa45ede5cc27fae9eafb223", "n": 1092, "name": "QGFRDXPN"}
+{"domain": "size", "free": 0, "m": 945, "mat": "5eade601f7cd95f276a261cf8091171b5350cc83e31fac0548b384c4d5a949d7", "n": 645, "name": "QGROW15"}
+{"domain": "size", "free": 0, "m": 1386, "mat": "1054ccfc4aa7cb88167c804631f3fcf667902e19cb97db0449af4f55a8978bd7", "n": 946, "name": "QGROW22"}
+{"domain": "size", "free": 0, "m": 441, "mat": "cb2b751a6287a72c23212f01b51dad42c4be0b58e34b65d41920a7698e495204", "n": 301, "name": "QGROW7"}
+{"domain": "size", "free": 0, "m": 316, "mat": "249befa968b47e1308ed93468292fe9e5df95c1f166d56b055a262c3367759fd", "n": 142, "name": "QISRAEL"}
+{"curvature": false, "domain": "small_psd", "eq": 43, "face": false, "free": 0, "graph_gates": ["width", "one_sided", "equality", "boxes"], "m": 157, "mat": "e26ee6cd51edfbc8ccc97a530ce9f0da10ef853523676e6507945e00a357795b", "max_row": 29, "n": 83, "name": "QPCBLEND", "oneway": 114}
+{"domain": "size", "free": 0, "m": 735, "mat": "6e47627585223661f44779345c2fe4ce0b47026c2fadb4d928e3d401c080c0e1", "n": 384, "name": "QPCBOEI1"}
+{"domain": "size", "free": 0, "m": 309, "mat": "e6846219904d18d53bde1a4535da4788629aedf4b0ceaffd5777d9e410e8a6c5", "n": 143, "name": "QPCBOEI2"}
+{"domain": "size", "free": 6, "m": 817, "mat": "b89a5b9a8695189f28ca0b7832e648fb048f906a297a1afb6154e6244c4f5574", "n": 467, "name": "QPCSTAIR"}
+{"domain": "size", "free": 0, "m": 3147, "mat": "9d54f0f39cc7a1eb9e0b544298ea75852739b2bac0f898f40c91b342b2006234", "n": 2172, "name": "QPILOTNO"}
+{"curvature": true, "domain": "small_psd", "eq": 0, "face": true, "free": 0, "graph_gates": ["one_sided", "boxes"], "m": 4, "mat": "501270a4fe6343cb643fb7c4cb1cc9156a3584082b63b6fc69f00ff64383dfdc", "max_row": 2, "n": 2, "name": "QPTEST", "oneway": 3}
+{"domain": "size", "free": 0, "m": 271, "mat": "76349a1dfa1edaf6e7e1cf97c29e75df3bbebd73a1249fa9fb4718bfba7159c2", "n": 180, "name": "QRECIPE"}
+{"domain": "size", "free": 0, "m": 408, "mat": "1ed26f96159c1fcbf93a86b842f67448ff910f8dc15b3bcb1699ab3fa187e5f4", "n": 203, "name": "QSC205"}
+{"domain": "size", "free": 0, "m": 971, "mat": "f4676b266736f3a97b372b1e4630fc1c28f4bbe0d39944e752f90acd8e4adb01", "n": 500, "name": "QSCAGR25"}
+{"domain": "size", "free": 0, "m": 269, "mat": "ec73aed5ec5095997cd6ebb405d17bc938ddb49dd25c8d1d69206a6ae8c632fb", "n": 140, "name": "QSCAGR7"}
+{"domain": "size", "free": 0, "m": 787, "mat": "73701271f66cde462c663572df7d805f5ed6a984a35d357a0961e7548d48cd04", "n": 457, "name": "QSCFXM1"}
+{"domain": "size", "free": 0, "m": 1574, "mat": "cffb0d85d01fae918cef6e03be5abc99b005460648aa5edca4f116b7b6cd5828", "n": 914, "name": "QSCFXM2"}
+{"domain": "size", "free": 0, "m": 2361, "mat": "85162d343a16acfbe034ad109fd9bc77574e525a987764c8bfb4270f58a7e70e", "n": 1371, "name": "QSCFXM3"}
+{"domain": "size", "free": 0, "m": 746, "mat": "cecb959c5711e8bc2ec3494b762a489fc58b450093fb20895447f87a6fb250fa", "n": 358, "name": "QSCORPIO"}
+{"domain": "size", "free": 0, "m": 1659, "mat": "b8ffb11783c4e41174aff6b3d517b2fce2d0cca0f8976a84cc50ca165ef3995d", "n": 1169, "name": "QSCRS8"}
+{"domain": "size", "free": 0, "m": 837, "mat": "4317c730d1d00d763e54a505ce0407741ff32233e235be33b010474771bfc9f1", "n": 760, "name": "QSCSD1"}
+{"domain": "size", "free": 0, "m": 1497, "mat": "f62926497544b1520f60f7c1f03d1839f53cb401e3183c71f28626294bc11a1e", "n": 1350, "name": "QSCSD6"}
+{"domain": "size", "free": 0, "m": 3147, "mat": "e34dd80ae65613c29a4677623a7c26c6cca518700b67a96f397cdfe6ada4c668", "n": 2750, "name": "QSCSD8"}
+{"domain": "size", "free": 0, "m": 780, "mat": "62aa2af92c2dfeaed4fbb51b3695a686a46e215de6f27122b559dfb0a42658cb", "n": 480, "name": "QSCTAP1"}
+{"domain": "size", "free": 0, "m": 2970, "mat": "834ec85b0ee6a3e1b3f2b469cc7ccb419fca693f1c6cbc7470a9db00c7157873", "n": 1880, "name": "QSCTAP2"}
+{"domain": "size", "free": 0, "m": 3960, "mat": "d6cd4c727b44362446cd207d60267abce3b31c29d928468554ae2717df04d555", "n": 2480, "name": "QSCTAP3"}
+{"domain": "size", "free": 0, "m": 1543, "mat": "fb196f115183d3ad88bfebdab7a8f597035067e7de98988c20a428ebadd6fb5e", "n": 1028, "name": "QSEBA"}
+{"domain": "size", "free": 0, "m": 342, "mat": "cdef8300b359aa52cb2a9f062e2b15105f58d85a67ee118105ef3cc43d57f0c3", "n": 225, "name": "QSHARE1B"}
+{"curvature": false, "domain": "small_psd", "eq": 13, "face": false, "free": 0, "graph_gates": ["width", "one_sided", "equality", "boxes"], "m": 175, "mat": "d0817d60613a5ba2c157047d99a9d725a26574689fc439405f077717114b8258", "max_row": 12, "n": 79, "name": "QSHARE2B", "oneway": 162}
+{"domain": "size", "free": 0, "m": 2311, "mat": "a80c82bbfabdc69efbf86998175ac376c9b69c76484656a2b845a210d2e7de2c", "n": 1775, "name": "QSHELL"}
+{"domain": "size", "free": 0, "m": 2520, "mat": "2d16e4ffce2e9b48520aa509701574fc413fdaeb946dd43ef8e17f9c8c7236bb", "n": 2118, "name": "QSHIP04L"}
+{"domain": "size", "free": 0, "m": 1860, "mat": "40cd7ced5f1350212ecc9e9a508f33c57ac187598e17e5f9dd51ca178fb9e40b", "n": 1458, "name": "QSHIP04S"}
+{"domain": "size", "free": 0, "m": 5061, "mat": "8d95d8b2c5c2c3155e61cc698b9821b121c4e5677f64ad0944af7e31ef6852b9", "n": 4283, "name": "QSHIP08L"}
+{"domain": "size", "free": 0, "m": 3165, "mat": "65587e99e8ab2f6211b2b102a48b3d23f953e98b9e45223d5abd827b384df610", "n": 2387, "name": "QSHIP08S"}
+{"domain": "size", "free": 0, "m": 6578, "mat": "a84a70667e6f277b92bf6c0870cfe57d56ddcc5ba68670ba9844c8c9b494876a", "n": 5427, "name": "QSHIP12L"}
+{"domain": "size", "free": 0, "m": 3914, "mat": "d7c99aa75c7d375bab6e67ab9ffe66baada8578be0edaf45e7edb321d510c3d1", "n": 2763, "name": "QSHIP12S"}
+{"domain": "size", "free": 0, "m": 3263, "mat": "ed2a96ce82bada7df16f5c1ae8f9b318b31173f1d276e6cc55c5560aa47b0895", "n": 2036, "name": "QSIERRA"}
+{"domain": "size", "free": 6, "m": 817, "mat": "9038478c05bac703911d158c8a3d5894b63dd21467633969a304468bd48dc5cc", "n": 467, "name": "QSTAIR"}
+{"domain": "size", "free": 0, "m": 1434, "mat": "e37ccdfa62d45c18ea0c6015535fbd04f4116fe7c20beeb4ffa68eb12f03aef3", "n": 1075, "name": "QSTANDAT"}
+{"curvature": true, "domain": "small_psd", "eq": 0, "face": true, "free": 5, "graph_gates": ["one_sided", "boxes"], "m": 5, "mat": "ef649918cf058297391ff67517662af92fb2f1a68aa9c59492b376eb975bdbab", "max_row": 5, "n": 5, "name": "S268", "oneway": 5}
+{"domain": "size", "free": 2001, "m": 3999, "mat": "b1ca5cff10345a539201a157b20f894cfc563929efd55975c585d63ef7e5ec19", "n": 2001, "name": "STADAT1"}
+{"domain": "size", "free": 2001, "m": 3999, "mat": "4b615a09943322220dbe0186414405d0b2b27cb0a6ecd550d3dfc2910318de61", "n": 2001, "name": "STADAT2"}
+{"domain": "size", "free": 4001, "m": 7999, "mat": "b96d65234349f4b4129ebefbed8b14a46b429330a8a7e989b7a8405c47e1b626", "n": 4001, "name": "STADAT3"}
+{"domain": "size", "free": 0, "m": 6149, "mat": "b16a5593ef9c6794c394c9f1aa165f1228614483ce03ef62449650c4acb7282b", "n": 4097, "name": "STCQP1"}
+{"domain": "size", "free": 0, "m": 6149, "mat": "83ec927dd2092d0712f7c67fff46bbb26bf2940102c15e64c6ab7a21356ddcd0", "n": 4097, "name": "STCQP2"}
+{"curvature": true, "domain": "small_psd", "eq": 1, "face": true, "free": 0, "graph_gates": ["one_sided", "boxes"], "m": 3, "mat": "7ead240b50cabc416d07c2a650e4ddd9d8152964b5f22eda9287f300cd4655be", "max_row": 2, "n": 2, "name": "TAME", "oneway": 2}
+{"domain": "size", "free": 11994, "m": 18015, "mat": "f0b55c13ac1524fc2caa221b1b684a507c2edd2027f69f1c98d8de5077c26fbf", "n": 18009, "name": "UBH1"}
+{"domain": "size", "free": 0, "m": 203, "mat": "7e0d53b32c8c69df8951c6f776a03aabeb784de486d56b17d76ffe1c4e700507", "n": 202, "name": "VALUES"}
+{"domain": "size", "free": 1999, "m": 2003, "mat": "bb7a5309d449c5f0dd8d328a92a0f6f4d9ea5db631514d4a678a1935db241f1d", "n": 2002, "name": "YAO"}
+{"curvature": true, "domain": "small_psd", "eq": 0, "face": true, "free": 0, "graph_gates": ["one_sided"], "m": 4, "mat": "4b608737d9d25e6d566c6e5661a36d851a9bf7862d0757971bc4402c3ff6a3ba", "max_row": 2, "n": 2, "name": "ZECEVIC2", "oneway": 2}

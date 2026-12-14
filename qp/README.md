@@ -190,6 +190,12 @@ of those asymmetric chains and verifies 36/36 new chain and tree cases.
 It requires supported difference rows, a second solve and, in 43 of
 those 52 cases, normalized stock fallback. No latency was measured.
 
+A [public coverage audit](experiments/public-coverage/README.md) checks
+all 138 Maros–Mészáros input sizes. None of the 26 small problems meets
+the Graph-start format. Stock passes the four numerical checks on all
+26, but only 7 pass a stricter exact-feasibility and objective audit.
+Across all tested outputs, 14 of 26 have a strict pass. No speed claim.
+
 A [rejected diagonal-shadow experiment](experiments/diagonal-shadow/README.md)
 failed the two-size speed screen in all six nonseparable families. A separate
 bounded singular example passed its numerical residual checks but failed
