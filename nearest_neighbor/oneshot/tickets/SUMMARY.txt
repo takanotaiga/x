@@ -1,0 +1,38 @@
+mode N law tickets_us all direct2 serial index2 kd2 halves seedwins pairs caller%
+cold 262147 broad 199.07 0.565 0.954 0.565 21.677 93.304 1.051 0 0 50.0
+cold 262147 skew30 199.15 0.524 0.901 0.524 20.650 76.070 1.029 0 0 56.3
+cold 1000003 broad 422.18 0.900 0.970 0.947 36.840 151.817 1.004 0 0 52.5
+cold 1000003 skew30 429.51 0.885 0.937 0.916 41.172 133.725 1.017 0 1 50.8
+cold winners: Counter({'serial/AVX512F+VL/raw': 3, 'serial/AVX512F+VL/raw8x64': 2, 'serial/AVX512F+VL/raw512': 2, 'serial/AVX512F+VL/raw8x16': 2, 'serial/AVX512F+VL/raw1024': 1, 'claim/AVX512F+VL/raw': 1, 'fixed/AVX512F+VL/raw': 1})
+cold all wins 0 of 12 range 0.4407..0.9712; GM 0.6967
+cold direct wins 3 of 12 range 0.7074..1.1000; GM 0.9402
+cold serial wins 1 of 12 range 0.4407..1.0429; GM 0.7117
+cold index wins 12 of 12 range 16.1350..43.1027; GM 28.7050
+cold kd wins 12 of 12 range 60.3205..159.0813; GM 109.5624
+cold halves wins 7 of 12 range 0.7278..1.3072; GM 1.0252
+cold median setup/stop us 0.0 0.0
+cold 262147 kd256 median build ms caller/worker 13.822 16.02
+cold 262147 compact24 median build ms caller/worker 3.657 3.889
+cold 262147 flat8 median build ms caller/worker 6.466 6.715
+cold 1000003 kd256 median build ms caller/worker 58.661 60.866
+cold 1000003 compact24 median build ms caller/worker 17.236 16.811
+cold 1000003 flat8 median build ms caller/worker 23.949 23.917
+pool 262147 broad 113.63 0.841 0.864 0.982 30.079 126.663 1.105 0 0 50.0
+pool 262147 skew30 103.73 0.941 0.949 1.112 39.878 127.069 1.137 0 3 56.3
+pool 1000003 broad 369.75 0.987 0.987 1.286 43.428 181.342 1.099 1 3 52.4
+pool 1000003 skew30 357.36 0.962 0.985 1.225 53.583 174.024 1.062 1 2 52.4
+pool winners: Counter({'claim/AVX512F+VL/raw512': 3, 'serial/AVX512F+VL/raw1024': 2, 'claim/AVX512F+VL/raw': 2, 'fixed/AVX512F+VL/raw-pf': 1, 'claim/AVX512F+VL/raw-pf': 1, 'fixed/AVX512F+VL/raw1024': 1, 'fixed/AVX512F+VL/raw': 1, 'halves': 1})
+pool all wins 2 of 12 range 0.8010..1.0997; GM 0.9312
+pool direct wins 2 of 12 range 0.8564..1.1298; GM 0.9449
+pool serial wins 10 of 12 range 0.8010..1.3798; GM 1.1453
+pool index wins 12 of 12 range 28.5486..58.7668; GM 40.8743
+pool kd wins 12 of 12 range 114.1615..194.6321; GM 150.1238
+pool halves wins 12 of 12 range 1.0154..1.1836; GM 1.1004
+pool median setup/stop us 171.1825 84.8925
+pool 262147 kd256 median build ms caller/worker 13.174 13.519
+pool 262147 compact24 median build ms caller/worker 3.44 3.514
+pool 262147 flat8 median build ms caller/worker 6.204 5.36
+pool 1000003 kd256 median build ms caller/worker 59.867 61.158
+pool 1000003 compact24 median build ms caller/worker 16.693 15.789
+pool 1000003 flat8 median build ms caller/worker 23.196 24.52
+REJECT 10920 calls; 9 of 168 paired strict wins
