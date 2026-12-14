@@ -1,0 +1,427 @@
+{
+  "results": [
+    {
+      "name": "akiyo",
+      "sha256": "76dd65a316b4934c25880dccc61209db578100c13495ba9980b454939d39f018",
+      "fps": "30000/1001",
+      "url": "https://media.xiph.org/video/derf/y4m/akiyo_cif.y4m",
+      "best": {
+        "profile": 10,
+        "bytes": 157398,
+        "stream": "7ec87d59a55aabadec845a5dc55861533f467e4bb5f8d81915364bca12a0713c",
+        "packets": [
+          48064,
+          16458,
+          15349,
+          15128,
+          16676,
+          15335,
+          15094,
+          15214
+        ],
+        "decodes": [
+          "76dd65a316b4934c25880dccc61209db578100c13495ba9980b454939d39f018"
+        ]
+      },
+      "fork": {
+        "profile": 241,
+        "bytes": 153505,
+        "stream": "621671ce8fabbdd3cc116e682a27f2bbbfb7f69b095e6c1d66ec3c221c799ef3",
+        "packets": [
+          47032,
+          16086,
+          14960,
+          14709,
+          16206,
+          14928,
+          14694,
+          14810
+        ],
+        "decodes": [
+          "76dd65a316b4934c25880dccc61209db578100c13495ba9980b454939d39f018",
+          "76dd65a316b4934c25880dccc61209db578100c13495ba9980b454939d39f018"
+        ]
+      },
+      "av1": {
+        "stream": "9874c49d2b4fa5f3e1670db786b226cb94731ec39a4ed1eba5f5d02fc5135d43",
+        "bytes": 178394,
+        "decodes": [
+          "76dd65a316b4934c25880dccc61209db578100c13495ba9980b454939d39f018"
+        ]
+      },
+      "hevc": {
+        "stream": "218a05829e468e28263143c3c5a9de366f2ee3f645cc2c974dc60ca30e992627",
+        "bytes": 179184,
+        "decodes": [
+          "76dd65a316b4934c25880dccc61209db578100c13495ba9980b454939d39f018"
+        ]
+      },
+      "ffv1": {
+        "stream": "edafb6b75fe771f7c0a0fea625df33d35a0919b76919f258b2fbcde8e1cf4c43",
+        "bytes": 372806,
+        "decodes": [
+          "76dd65a316b4934c25880dccc61209db578100c13495ba9980b454939d39f018"
+        ],
+        "packets": [
+          53103,
+          47828,
+          46399,
+          45626,
+          45300,
+          44954,
+          44801,
+          44605
+        ],
+        "extradata": 190,
+        "container": 373418
+      },
+      "avc": {
+        "stream": "4957749a4ab2294d82edd9b86af9f519a18d191c3cf35efd3a31660590c16038",
+        "bytes": 175674,
+        "decodes": [
+          "76dd65a316b4934c25880dccc61209db578100c13495ba9980b454939d39f018"
+        ]
+      }
+    },
+    {
+      "name": "bus",
+      "sha256": "f15fbb532cf520fbc1d83d703772671618e031f848b73cad52d0c5bac342e8e0",
+      "fps": "30/1",
+      "url": "https://media.xiph.org/video/derf/y4m/bus_cif.y4m",
+      "best": {
+        "profile": 10,
+        "bytes": 467164,
+        "stream": "8e382f48f44483381b824f99e5f4e439ca4cd0ecf779a46337a6b52d7a519f5e",
+        "packets": [
+          72735,
+          59624,
+          53073,
+          61247,
+          54402,
+          52995,
+          56619,
+          56389
+        ],
+        "decodes": [
+          "f15fbb532cf520fbc1d83d703772671618e031f848b73cad52d0c5bac342e8e0"
+        ]
+      },
+      "fork": {
+        "profile": 241,
+        "bytes": 459918,
+        "stream": "430f166f9d6ced5202c1446cb42aed3f5ceb6b13c1f921b7caca027c21612700",
+        "packets": [
+          71581,
+          58573,
+          52328,
+          60239,
+          53627,
+          52243,
+          55754,
+          55493
+        ],
+        "decodes": [
+          "f15fbb532cf520fbc1d83d703772671618e031f848b73cad52d0c5bac342e8e0",
+          "f15fbb532cf520fbc1d83d703772671618e031f848b73cad52d0c5bac342e8e0"
+        ]
+      },
+      "av1": {
+        "stream": "fe88ae69c17f2876a449b6b517860037e5476f806136dc24e7560511097c5217",
+        "bytes": 509124,
+        "decodes": [
+          "f15fbb532cf520fbc1d83d703772671618e031f848b73cad52d0c5bac342e8e0"
+        ]
+      },
+      "hevc": {
+        "stream": "2eca0e3c87843e8a108216fc51f42b6d257cf093a0ed0d5af42e9c15097aa723",
+        "bytes": 542891,
+        "decodes": [
+          "f15fbb532cf520fbc1d83d703772671618e031f848b73cad52d0c5bac342e8e0"
+        ]
+      },
+      "ffv1": {
+        "stream": "73d353770ee46e3f81752b69590b068c98264d5e82b05606d6b41302d41a413f",
+        "bytes": 618439,
+        "decodes": [
+          "f15fbb532cf520fbc1d83d703772671618e031f848b73cad52d0c5bac342e8e0"
+        ],
+        "packets": [
+          83776,
+          79214,
+          77445,
+          76405,
+          75768,
+          75208,
+          75380,
+          75053
+        ],
+        "extradata": 190,
+        "container": 619051
+      },
+      "avc": {
+        "stream": "9e01f34f0a7cb6ceef08789cab2284cc874f7a4c65268efc6cb3bc33bca21d04",
+        "bytes": 538057,
+        "decodes": [
+          "f15fbb532cf520fbc1d83d703772671618e031f848b73cad52d0c5bac342e8e0"
+        ]
+      }
+    },
+    {
+      "name": "coastguard",
+      "sha256": "69aafc0803e6ee8d2428d4caf6870c1e041f4b8ab5c08abeccc8bfb0d7051f71",
+      "fps": "30000/1001",
+      "url": "https://media.xiph.org/video/derf/y4m/coastguard_cif.y4m",
+      "best": {
+        "profile": 10,
+        "bytes": 458198,
+        "stream": "66a0d25d29462939ccf58d493d2511ab4807babba2dfba9e4428188e4250dacb",
+        "packets": [
+          69516,
+          62994,
+          54171,
+          49446,
+          63196,
+          58122,
+          50993,
+          49680
+        ],
+        "decodes": [
+          "69aafc0803e6ee8d2428d4caf6870c1e041f4b8ab5c08abeccc8bfb0d7051f71"
+        ]
+      },
+      "fork": {
+        "profile": 241,
+        "bytes": 452142,
+        "stream": "9894ce40a3282c309a9d93fbc1dd6a951ceb9028184625ca603732aaf4a9647e",
+        "packets": [
+          68442,
+          62085,
+          53511,
+          48877,
+          62208,
+          57364,
+          50442,
+          49133
+        ],
+        "decodes": [
+          "69aafc0803e6ee8d2428d4caf6870c1e041f4b8ab5c08abeccc8bfb0d7051f71",
+          "69aafc0803e6ee8d2428d4caf6870c1e041f4b8ab5c08abeccc8bfb0d7051f71"
+        ]
+      },
+      "av1": {
+        "stream": "259552dfb5a44709e4ae40c8896fc149d020354eca8e358c471c7fb5121a97b8",
+        "bytes": 498492,
+        "decodes": [
+          "69aafc0803e6ee8d2428d4caf6870c1e041f4b8ab5c08abeccc8bfb0d7051f71"
+        ]
+      },
+      "hevc": {
+        "stream": "b9f63e451c0f2d887a340dd6ef74c55b55d18e4bcd59f312bb120087fc27cc5e",
+        "bytes": 531845,
+        "decodes": [
+          "69aafc0803e6ee8d2428d4caf6870c1e041f4b8ab5c08abeccc8bfb0d7051f71"
+        ]
+      },
+      "ffv1": {
+        "stream": "c65991a43bbafcfa4d7a9a8073dd934bbfc49beaab5a1bd43f45d60fc7b850cd",
+        "bytes": 602537,
+        "decodes": [
+          "69aafc0803e6ee8d2428d4caf6870c1e041f4b8ab5c08abeccc8bfb0d7051f71"
+        ],
+        "packets": [
+          81245,
+          76923,
+          75424,
+          74582,
+          74012,
+          73584,
+          73257,
+          73320
+        ],
+        "extradata": 190,
+        "container": 603149
+      },
+      "avc": {
+        "stream": "c5a7049c77cf81f7b54ec503a383fdd7ffb1dc4abbe7001ad625de78828dc398",
+        "bytes": 524479,
+        "decodes": [
+          "69aafc0803e6ee8d2428d4caf6870c1e041f4b8ab5c08abeccc8bfb0d7051f71"
+        ]
+      }
+    },
+    {
+      "name": "foreman",
+      "sha256": "04880e569fda7d4a5f812459ce31b1781ddaafc6277da820cc4b2d6710542007",
+      "fps": "30000/1001",
+      "url": "https://media.xiph.org/video/derf/y4m/foreman_cif.y4m",
+      "best": {
+        "profile": 10,
+        "bytes": 381721,
+        "stream": "bf92fdc30c11ef5a3a0d9e29ff68438818ca6304aba71adaa0598d0a02f3f992",
+        "packets": [
+          58429,
+          49153,
+          43696,
+          46066,
+          49660,
+          47598,
+          43626,
+          43413
+        ],
+        "decodes": [
+          "04880e569fda7d4a5f812459ce31b1781ddaafc6277da820cc4b2d6710542007"
+        ]
+      },
+      "fork": {
+        "profile": 241,
+        "bytes": 375415,
+        "stream": "fb058e5aa4cbbeb40088970273fca1886e4113979ffbc19ab8f12913319f3aa0",
+        "packets": [
+          57198,
+          48224,
+          43125,
+          45320,
+          48791,
+          46848,
+          43012,
+          42817
+        ],
+        "decodes": [
+          "04880e569fda7d4a5f812459ce31b1781ddaafc6277da820cc4b2d6710542007",
+          "04880e569fda7d4a5f812459ce31b1781ddaafc6277da820cc4b2d6710542007"
+        ]
+      },
+      "av1": {
+        "stream": "91505a1bfb45073713f54b9fb51481423cd611d37e14b9264bc25759405663c0",
+        "bytes": 420762,
+        "decodes": [
+          "04880e569fda7d4a5f812459ce31b1781ddaafc6277da820cc4b2d6710542007"
+        ]
+      },
+      "hevc": {
+        "stream": "ee23fd59d3f7b3eea5ad17c2e472ce137720d0e9ccfa4c7ec277e6ce6b20ca03",
+        "bytes": 433333,
+        "decodes": [
+          "04880e569fda7d4a5f812459ce31b1781ddaafc6277da820cc4b2d6710542007"
+        ]
+      },
+      "ffv1": {
+        "stream": "eefe6b53a976b3aa6ef62f5fc185bc588d72c5367dfb9a30605f5ea0b9798bc9",
+        "bytes": 480844,
+        "decodes": [
+          "04880e569fda7d4a5f812459ce31b1781ddaafc6277da820cc4b2d6710542007"
+        ],
+        "packets": [
+          65400,
+          61265,
+          59857,
+          59220,
+          58816,
+          58742,
+          58665,
+          58689
+        ],
+        "extradata": 190,
+        "container": 481456
+      },
+      "avc": {
+        "stream": "1f8cef81283b32d4c6e46007f5f997817ec079ac6d5babf3115e0fcc635756a0",
+        "bytes": 425093,
+        "decodes": [
+          "04880e569fda7d4a5f812459ce31b1781ddaafc6277da820cc4b2d6710542007"
+        ]
+      }
+    },
+    {
+      "name": "mobile",
+      "sha256": "c7981e3e0c8f3d5b24a3f1fedbb45f648fe7a77896c3bcc3ee48ba899e390557",
+      "fps": "30000/1001",
+      "url": "https://media.xiph.org/video/derf/y4m/mobile_cif.y4m",
+      "best": {
+        "profile": 10,
+        "bytes": 500058,
+        "stream": "756d719b74f356d47224a4170ca9f1af5e48be25d63e048aef969b55d99d8251",
+        "packets": [
+          87847,
+          66294,
+          57356,
+          55446,
+          66227,
+          56462,
+          55011,
+          55335
+        ],
+        "decodes": [
+          "c7981e3e0c8f3d5b24a3f1fedbb45f648fe7a77896c3bcc3ee48ba899e390557"
+        ]
+      },
+      "fork": {
+        "profile": 241,
+        "bytes": 492218,
+        "stream": "c9c207761bdda366a7fdbc38451d9eaea43ed06b16058779b37821b9e0e53bbf",
+        "packets": [
+          86300,
+          65150,
+          56555,
+          54625,
+          65147,
+          55684,
+          54202,
+          54475
+        ],
+        "decodes": [
+          "c7981e3e0c8f3d5b24a3f1fedbb45f648fe7a77896c3bcc3ee48ba899e390557",
+          "c7981e3e0c8f3d5b24a3f1fedbb45f648fe7a77896c3bcc3ee48ba899e390557"
+        ]
+      },
+      "av1": {
+        "stream": "de4526af4bbcdc4bdcabe8aed5c0cb56805f9076e52a5f542cc34ed37f343eff",
+        "bytes": 541897,
+        "decodes": [
+          "c7981e3e0c8f3d5b24a3f1fedbb45f648fe7a77896c3bcc3ee48ba899e390557"
+        ]
+      },
+      "hevc": {
+        "stream": "1a10e56c134a5833808eccec873f0aca6dfe4f6454af6432b6cb072b123aaab6",
+        "bytes": 554582,
+        "decodes": [
+          "c7981e3e0c8f3d5b24a3f1fedbb45f648fe7a77896c3bcc3ee48ba899e390557"
+        ]
+      },
+      "ffv1": {
+        "stream": "91aef76b2244eddeec2162c97b9dce52794d1bba9cbf73c2c6561d311e3d5ed9",
+        "bytes": 739296,
+        "decodes": [
+          "c7981e3e0c8f3d5b24a3f1fedbb45f648fe7a77896c3bcc3ee48ba899e390557"
+        ],
+        "packets": [
+          99324,
+          94009,
+          92430,
+          91415,
+          90876,
+          90575,
+          90405,
+          90072
+        ],
+        "extradata": 190,
+        "container": 739908
+      },
+      "avc": {
+        "stream": "ee6d16bec1ab4b1ee1ac0e6f76e8e8c8c6793ba129682de334b10b915e68e644",
+        "bytes": 588522,
+        "decodes": [
+          "c7981e3e0c8f3d5b24a3f1fedbb45f648fe7a77896c3bcc3ee48ba899e390557"
+        ]
+      }
+    }
+  ],
+  "summary": {
+    "geomean": 0.9828601781467227,
+    "sum_ratio": 0.9840466389315763,
+    "worst": 0.9867830064731841,
+    "wins": 5,
+    "external_wins": 5,
+    "advance": false
+  }
+}

@@ -1,0 +1,190 @@
+--- a/codec/xcodec.cpp
++++ b/codec/xcodec.cpp
+@@ -133,6 +133,7 @@
+ 
+ // A byte-normalized binary range coder. Contexts adapt across pictures.
+ struct Models {
++    std::vector<int> fork;
+     Blend blend;
+     array<std::uint16_t, 32768> zero;
+     Models() { zero.fill(2048); }
+@@ -2205,6 +2206,8 @@
+     return {spatial,temporal,scale*16+motion*4+edge,base,f};
+ }
+ 
++#include "experiments/fork/fork.h"
++
+ struct Statistics {
+     double ata[features][features+1]{};
+     int count = 0;
+@@ -2265,9 +2268,12 @@
+     // round to the nearest multiple of 2*bound, ties toward zero: the
+     // central cell has 2*bound+1 levels, with more mass on zero.
+     const int stride = bound ? 2*bound : 1;
++    const bool forked=!io.model.fork.empty();
++    std::vector<int> energy(forked?out.w:0,0);
++    array<int,4> recent{-1,-1,-1,-1};
+     std::vector<int> error(out.w+2,0),trace(compact?out.w+2:0,0);
+     for (int r=0;r<out.h;++r) {
+-        int west=0,nw=0,tw=0,tnw=0;
++        int west=0,nw=0,tw=0,tnw=0,run=0;
+         for(int x=0;x<out.w;++x) {
+             auto obs=observe(out,mc,x,r,inter);
+             int prediction=512*obs.base;
+@@ -2326,11 +2332,27 @@
+                     add[6]=14600+(min(7,log2p(west))*8+min(7,log2p(north)))*8+temporal;
+                     add[7]=15200+((min(7,log2p(std::abs(w-p)+std::abs(n-p)))*8+temporal)*4+ms)*4+feature;
+                 }
++                // Local correction amplitude in sixteenths of a sample.
++                // The predictor is the mean of the preceding horizontal
++                // and vertical EWMAs, each maintained causally in Q4.
++                int radius=forked?16+(run+energy[x])/2:16;
++                int shift=log2p(radius)-1;
++                int scale=min(31,4*(shift-4)+((radius<<2)>>shift)-4);
++                Fork fork(io.model.fork,obs,p,frac,inter,chroma,scale,x,r,recent);
+                 auto code=[&](int type,bool val,int magnitude_value=0) {
+                     int near=int(!west)+2*int(!north);
+                     if(type==2) near=int(std::abs(dmc)==magnitude_value)+2*int(magnitude_value==1);
+                     const int edge=int(obs.x[0]+obs.base==p)+2*int(obs.x[1]+obs.base==p)
+                                     +4*int(std::abs(dmc)==magnitude_value);
++                    if (forked) {
++                        fork.type=type==0?0:(type==1?1:(type==2?4:2));
++                        fork.signing=type==2;
++                        fork.split=type<3?type+1:1+(2<<(type-3));
++                        Fork::Gate<IO> gate{fork,io};
++                        return io.model.blend.predict(gate,val,type,int(chroma),a,spatial,temporal,
++                                             feature,obs.group,phase,motion,(dmc<0)!=(frac<0),near,
++                                             neighborhood,agreeing,edge,add);
++                    }
+                     return io.model.blend.predict(io,val,type+(bound?3:0),int(chroma),a,spatial,temporal,
+                                              feature,obs.group,phase,motion,(dmc<0)!=(frac<0),near,
+                                              neighborhood,agreeing,edge,add);
+@@ -2346,10 +2368,19 @@
+                             const int pooled=4096+(int(chroma)*12+a)*64;
+                             int bits=0;
+                             while (bits<3 && code(bits+3,value>=(2<<bits))) ++bits;
+-                            while (bits>=3 && bits<7 && io.bit(pooled+bits,value>=(2<<bits))) ++bits;
++                            while (bits>=3 && bits<7) {
++                                bool more=value>=(2<<bits);
++                                if (!(forked?fork.tail(io,pooled+bits,1+(2<<bits),more,false)
++                                        :io.bit(pooled+bits,more))) break;
++                                ++bits;
++                            }
+                             int m=1;
+-                            for(int b=bits-1;b>=0;--b)
+-                                m=2*m+io.bit(pooled+bits*8+b,(value>>b)&1);
++                            for(int b=bits-1;b>=0;--b) {
++                                int context=pooled+bits*8+b;
++                                bool bit=(value>>b)&1;
++                                m=2*m+(forked?fork.tail(io,context,1+((2*m+1)<<b),bit,true)
++                                             :io.bit(context,bit));
++                            }
+                             v+=m;
+                         } else v+=magnitude(io,ctx+2,std::abs(delta)-1);
+                     }
+@@ -2366,6 +2397,16 @@
+             const int reconstructed=p+delta*stride;
+             require(reconstructed>=-bound && reconstructed<=255+bound,"sample out of range");
+             out.row(r)[x]=Byte(clamp(reconstructed,0,255));
++            if(forked) {
++                int d=std::abs(delta)*16;
++                run=(7*run+d+4)>>3;
++                energy[x]=(7*energy[x]+d+4)>>3;
++                int v=reconstructed;
++                for(auto& old:recent) {
++                    std::swap(old,v);
++                    if (v<0 || v==reconstructed) break;
++                }
++            }
+             if(compact) { tnw=trace[x+1]; tw=trace[x+1]=delta; }
+             nw=north;
+             west=error[x+1]=std::abs(delta);
+@@ -2873,7 +2914,7 @@
+         require(frames>0 && frames<=1000000, "bad frame count");
+         require(q>=0 && q<=255, "quantizer must be in [0,255]");
+         if (version==9 || (version>=11 && version<=14)) require(q>0,"partition search requires Q in [1,255]");
+-        if (version==7 || version==10) require(q==0,"adaptive entropy profile requires Q=0");
++        if (version==7 || version==10 || version==241) require(q==0,"adaptive entropy profile requires Q=0");
+         if (version==6 || version==8) require(q>=1 && q<=16, "near-lossless bound must be in [1,16]");
+     }
+     bool transform() const { return q && (version<6 || version==9 || (version>=11 && version<=14)); }
+@@ -2888,7 +2929,7 @@
+         Byte b[12];
+         read_bytes(in,b,sizeof(b));
+         require(get32(in) == checksum(b,sizeof(b)), "header CRC mismatch");
+-        require(b[0]=='G' && b[1]=='A' && b[2]=='L' && (b[3]>=1 && b[3]<=14), "unsupported bitstream");
++        require(b[0]=='G' && b[1]=='A' && b[2]=='L' && ((b[3]>=1 && b[3]<=14) || b[3]==241), "unsupported bitstream");
+         Format f{b[4]+256*b[5],b[6]+256*b[7],b[8]+256*b[9]+65536*b[10],b[11],b[3]};
+         f.check();
+         return f;
+@@ -2938,7 +2979,7 @@
+             interval(coder,da,end);
+             if (f.transform()) picture_code(coder,cur,&src,prev,next,da,db,step,f.version);
+             else exact::picture(coder,cur,&src,prev,next,da,db,f.version>=2,f.q,f.version>=7,
+-                                f.version==10?&memory:nullptr,gradients);
++                                (f.version==10 || f.version==241)?&memory:nullptr,gradients);
+             coder.finish(out);
+         } else {
+             Reader coder(contexts,in,f.frame_bytes()*8+32768);
+@@ -2950,7 +2991,7 @@
+             interval(coder,da,end);
+             if (f.transform()) picture_code(coder,cur,nullptr,prev,next,da,db,step,f.version);
+             else exact::picture(coder,cur,nullptr,prev,next,da,db,f.version>=2,f.q,f.version>=7,
+-                                f.version==10?&memory:nullptr);
++                                (f.version==10 || f.version==241)?&memory:nullptr);
+             coder.finish();
+             // In refinement mode copy the verified base packets intact;
+             // window.show interleaves one learned packet per display frame.
+@@ -2978,7 +3019,8 @@
+             require(in.tellg() >= std::streamoff(f.frame_bytes()*f.frames),"source shorter than requested");
+             f.write(out);
+         }
+-        if(transcode || f.version>=13) entropy=std::make_unique<EntropyPass>();
++        if(f.version==241) contexts.fork.assign(5*16384,0);
++        if(transcode || f.version==13 || f.version==14) entropy=std::make_unique<EntropyPass>();
+         if(transcode) {
+             auto output_format=f;
+             output_format.version+=f.version>=13?-2:2;
+@@ -3023,12 +3065,13 @@
+     }
+ };
+ struct LosslessPlan { int version; bool gradients=false; };
+-LosslessPlan best_lossless(Format f, std::istream& in) {
++LosslessPlan best_lossless(Format f, std::istream& in, bool only_fork=false) {
+     require(f.q==0,"encode-best is for Q=0");
+     U64 best=std::numeric_limits<U64>::max();
+-    constexpr LosslessPlan plans[]={{10},{10,true},{7},{4},{2},{1}};
++    constexpr LosslessPlan plans[]={{10},{10,true},{7},{4},{2},{1},{241},{241,true}};
+     LosslessPlan selected=plans[0];
+     for(auto plan:plans) {
++        if ((plan.version==241)!=only_fork) continue;
+         if(plan.gradients && f.frames==1) continue;
+         f.version=plan.version;
+         Counter counter;
+@@ -3056,7 +3099,8 @@
+         bool compact = argc==8 && std::string_view(argv[1])=="encode-compact";
+         bool rd = argc==8 && std::string_view(argv[1])=="encode-rd";
+         bool mix = argc==8 && std::string_view(argv[1])=="encode-mix";
+-        bool best = argc==8 && std::string_view(argv[1])=="encode-best";
++        bool forked = argc==8 && std::string_view(argv[1])=="encode-fork";
++        bool best = forked || (argc==8 && std::string_view(argv[1])=="encode-best");
+         bool bounded_mix = argc==8 && std::string_view(argv[1])=="encode-near-mix";
+         bool near = bounded_mix || (argc==8 && std::string_view(argv[1])=="encode-near");
+         bool enc = wide || compact || rd || mix || near || best || (argc==8 && std::string_view(argv[1])=="encode");
+@@ -3068,6 +3112,7 @@
+                          "xcodec encode-mix INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES 0\n"
+                          "xcodec encode-compact INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES 0\n"
+                          "xcodec encode-best INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES 0\n"
++                         "xcodec encode-fork INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES 0\n"
+                          "xcodec encode-near INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES BOUND\n"
+                          "xcodec encode-near-mix INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES BOUND\n"
+                          "xcodec refine BASE.x OUTPUT.x ORIGINAL.yuv\n"
+@@ -3105,7 +3150,7 @@
+         }
+         bool gradients=false;
+         if (best) {
+-            auto plan=best_lossless(f,in);
++            auto plan=best_lossless(f,in,forked);
+             f.version=plan.version;
+             gradients=plan.gradients;
+         } else if (enc && !near && !mix && !rd && !compact && !wide) f.version=f.q?5:4;

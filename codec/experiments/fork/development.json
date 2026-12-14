@@ -1,0 +1,331 @@
+{
+  "results": [
+    {
+      "seed": "607989321100108076",
+      "family": "pan",
+      "source": "32237592462965228fb6d1634deb6b6eb30feed3528e5e3c7e3e2b6a51737269",
+      "best": {
+        "profile": 10,
+        "bytes": 42907,
+        "stream": "2d32aeca4219728c7e3ce177951e392e374681e204755e30161064abd1bfcbec",
+        "packets": [
+          8386,
+          6580,
+          5954,
+          4833,
+          5727,
+          5722,
+          5633
+        ],
+        "decodes": [
+          "32237592462965228fb6d1634deb6b6eb30feed3528e5e3c7e3e2b6a51737269"
+        ]
+      },
+      "fork": {
+        "profile": 241,
+        "bytes": 42553,
+        "stream": "2a426b1cf4c43bef889a8ed502fa6e5339c8c5319ca1e1dcad036341f49b42a0",
+        "packets": [
+          8176,
+          6595,
+          5982,
+          4814,
+          5689,
+          5650,
+          5575
+        ],
+        "decodes": [
+          "32237592462965228fb6d1634deb6b6eb30feed3528e5e3c7e3e2b6a51737269",
+          "32237592462965228fb6d1634deb6b6eb30feed3528e5e3c7e3e2b6a51737269"
+        ]
+      }
+    },
+    {
+      "seed": "607989321100108076",
+      "family": "grain",
+      "source": "6dbbacf220cf8599d553a7ee519b3b683a9a62bd75c55219f72a4d656513e211",
+      "best": {
+        "profile": 10,
+        "bytes": 206737,
+        "stream": "6d5c3349ffa46a28cc69c164ca417a08287486a32ef7b84a65e77d0c1a1dee58",
+        "packets": [
+          29650,
+          29688,
+          29537,
+          29443,
+          29489,
+          29464,
+          29394
+        ],
+        "decodes": [
+          "6dbbacf220cf8599d553a7ee519b3b683a9a62bd75c55219f72a4d656513e211"
+        ]
+      },
+      "fork": {
+        "profile": 241,
+        "bytes": 204818,
+        "stream": "93d7b12f50f39f58ecc75f4967106767f2e704d82cf2be4408c82c82c79a29da",
+        "packets": [
+          29399,
+          29292,
+          29256,
+          29206,
+          29219,
+          29209,
+          29165
+        ],
+        "decodes": [
+          "6dbbacf220cf8599d553a7ee519b3b683a9a62bd75c55219f72a4d656513e211",
+          "6dbbacf220cf8599d553a7ee519b3b683a9a62bd75c55219f72a4d656513e211"
+        ]
+      }
+    },
+    {
+      "seed": "607989321100108076",
+      "family": "detail",
+      "source": "a1bc04b91dd7821ce369df857956a4bbb9127ddaccca722505bc0cbf5df5c046",
+      "best": {
+        "profile": 10,
+        "bytes": 167005,
+        "stream": "a664073ad0e9ca22d85a297d49399bd9a70a2f734b3263f58a0ed4e02fe49c87",
+        "packets": [
+          28021,
+          22660,
+          22828,
+          23213,
+          23372,
+          23392,
+          23447
+        ],
+        "decodes": [
+          "a1bc04b91dd7821ce369df857956a4bbb9127ddaccca722505bc0cbf5df5c046"
+        ]
+      },
+      "fork": {
+        "profile": 241,
+        "bytes": 165232,
+        "stream": "8cc8cf988dcd10f669c9dc3fc4f8438d1bb1fe656e83312062bbcea980502157",
+        "packets": [
+          27800,
+          22369,
+          22563,
+          23003,
+          23121,
+          23134,
+          23170
+        ],
+        "decodes": [
+          "a1bc04b91dd7821ce369df857956a4bbb9127ddaccca722505bc0cbf5df5c046",
+          "a1bc04b91dd7821ce369df857956a4bbb9127ddaccca722505bc0cbf5df5c046"
+        ]
+      }
+    },
+    {
+      "seed": "607989321100108076",
+      "family": "cut",
+      "source": "3a83b727c72780d865953a97a863d3cb61a682d7d81f6b6ce6f97c8a01c98172",
+      "best": {
+        "profile": 10,
+        "bytes": 3698,
+        "stream": "3a046451729466e1606b4c073ab3ad3651ce0696762959a0e34a2f0e776fcc59",
+        "packets": [
+          620,
+          704,
+          577,
+          474,
+          477,
+          409,
+          365
+        ],
+        "decodes": [
+          "3a83b727c72780d865953a97a863d3cb61a682d7d81f6b6ce6f97c8a01c98172"
+        ]
+      },
+      "fork": {
+        "profile": 241,
+        "bytes": 2641,
+        "stream": "ca0100b753883f7d65bd5fd6adef3a340a99d9e67a25a5b7762175c819a79e1f",
+        "packets": [
+          504,
+          560,
+          400,
+          309,
+          317,
+          261,
+          218
+        ],
+        "decodes": [
+          "3a83b727c72780d865953a97a863d3cb61a682d7d81f6b6ce6f97c8a01c98172",
+          "3a83b727c72780d865953a97a863d3cb61a682d7d81f6b6ce6f97c8a01c98172"
+        ]
+      }
+    },
+    {
+      "seed": "1810150779931715589",
+      "family": "pan",
+      "source": "1c953547ac33684600f132b10673c342fee41befb502652154e02e11c31aad05",
+      "best": {
+        "profile": 10,
+        "bytes": 42479,
+        "stream": "f95bf2b286f1842b3db6f5ceb7f5392052c1f59186f07826c0600045700efca3",
+        "packets": [
+          8368,
+          6501,
+          5858,
+          4772,
+          5669,
+          5658,
+          5581
+        ],
+        "decodes": [
+          "1c953547ac33684600f132b10673c342fee41befb502652154e02e11c31aad05"
+        ]
+      },
+      "fork": {
+        "profile": 241,
+        "bytes": 42551,
+        "stream": "d6a699f14a8223e9d50b928a18f57977cffce9d7b8bd58c4e236f9810b5ccac0",
+        "packets": [
+          8207,
+          6682,
+          5910,
+          4860,
+          5625,
+          5646,
+          5549
+        ],
+        "decodes": [
+          "1c953547ac33684600f132b10673c342fee41befb502652154e02e11c31aad05",
+          "1c953547ac33684600f132b10673c342fee41befb502652154e02e11c31aad05"
+        ]
+      }
+    },
+    {
+      "seed": "1810150779931715589",
+      "family": "grain",
+      "source": "3126b5fa40de09164c366da6d18b12f37ceedae7c6e006ff57ff515be9a956da",
+      "best": {
+        "profile": 10,
+        "bytes": 207342,
+        "stream": "f8505475a5a45bd5f517a3f81476abc2f3e25509e093aeca4db37e6c2734fd56",
+        "packets": [
+          29757,
+          29782,
+          29620,
+          29506,
+          29593,
+          29511,
+          29501
+        ],
+        "decodes": [
+          "3126b5fa40de09164c366da6d18b12f37ceedae7c6e006ff57ff515be9a956da"
+        ]
+      },
+      "fork": {
+        "profile": 241,
+        "bytes": 205297,
+        "stream": "ff8f483adbcc4168a7447b096da51bf00cbe6b46fab722cd17d5e3880fc6ef41",
+        "packets": [
+          29482,
+          29361,
+          29327,
+          29243,
+          29334,
+          29229,
+          29249
+        ],
+        "decodes": [
+          "3126b5fa40de09164c366da6d18b12f37ceedae7c6e006ff57ff515be9a956da",
+          "3126b5fa40de09164c366da6d18b12f37ceedae7c6e006ff57ff515be9a956da"
+        ]
+      }
+    },
+    {
+      "seed": "1810150779931715589",
+      "family": "detail",
+      "source": "49cfbbf99e1ed8a4f3043fa7566bc0484d28fca35b26e3ea8dde12760cff1964",
+      "best": {
+        "profile": 10,
+        "bytes": 167374,
+        "stream": "27b83ff37b4a74f317dfc262d2903bdb2659a5cfa427758b105e50e8a46dd03d",
+        "packets": [
+          28053,
+          22757,
+          22848,
+          23294,
+          23380,
+          23433,
+          23537
+        ],
+        "decodes": [
+          "49cfbbf99e1ed8a4f3043fa7566bc0484d28fca35b26e3ea8dde12760cff1964"
+        ]
+      },
+      "fork": {
+        "profile": 241,
+        "bytes": 165601,
+        "stream": "abbb2e20c40cefb2abcc5c1b801f4aec13cbc0573dcdb843dc2bf1eecdf2ba32",
+        "packets": [
+          27830,
+          22461,
+          22597,
+          23066,
+          23157,
+          23157,
+          23261
+        ],
+        "decodes": [
+          "49cfbbf99e1ed8a4f3043fa7566bc0484d28fca35b26e3ea8dde12760cff1964",
+          "49cfbbf99e1ed8a4f3043fa7566bc0484d28fca35b26e3ea8dde12760cff1964"
+        ]
+      }
+    },
+    {
+      "seed": "1810150779931715589",
+      "family": "cut",
+      "source": "9c322109d82be75ee8cad479a6cd4ce3f569fc2513b532e4d46edd8fa0315f4c",
+      "best": {
+        "profile": 10,
+        "bytes": 3874,
+        "stream": "73aa7501653495a0d32c95bb2ec6f941e26128f8c438c4790cd7897aaae93ee3",
+        "packets": [
+          638,
+          750,
+          603,
+          470,
+          506,
+          437,
+          398
+        ],
+        "decodes": [
+          "9c322109d82be75ee8cad479a6cd4ce3f569fc2513b532e4d46edd8fa0315f4c"
+        ]
+      },
+      "fork": {
+        "profile": 241,
+        "bytes": 2658,
+        "stream": "a1eccb2842095f1d8f587e5431c3fe1cc2d7874ea19781c0f26d99b8a2a0085a",
+        "packets": [
+          499,
+          588,
+          406,
+          296,
+          311,
+          262,
+          224
+        ],
+        "decodes": [
+          "9c322109d82be75ee8cad479a6cd4ce3f569fc2513b532e4d46edd8fa0315f4c",
+          "9c322109d82be75ee8cad479a6cd4ce3f569fc2513b532e4d46edd8fa0315f4c"
+        ]
+      }
+    }
+  ],
+  "summary": {
+    "geomean": 0.9093161538872259,
+    "sum_ratio": 0.9880380216206965,
+    "worst": 1.0016949551543115,
+    "both_seeds_win": 3,
+    "advance": true
+  }
+}
