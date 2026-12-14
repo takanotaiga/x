@@ -190,6 +190,11 @@ rejects that incorrect stock point and certifies an exact optimum for the
 wide-box example. It is not the default solver: coverage has substantial
 limits, including dense mixed problems, and no speed comparison was made.
 
+A separate [rational active-face experiment](experiments/certified-face/README.md)
+recovers exact primal-dual pairs on all 48 of those dense mixed cases and
+143 of 144 new planted mixed problems. It declined all 24 larger unplanted
+unconstrained cases. This adds verification work and is not a speed result.
+
 See [Maros–Mészáros](holdout/RESULTS-v7.md), [ordered OQP](oqp/RESULTS-v8.md)
 and [QPLIB](fresh/RESULTS-v9.md) for independent public comparisons,
 including [the v13 repeat](fresh/RESULTS-v13.md) with unchanged QPLIB
