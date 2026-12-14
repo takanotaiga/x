@@ -1,0 +1,141 @@
+{
+  "revision": "d008a00335bf8874109b031d53606e6dd9cb88e4",
+  "encoder_sha256": "5e3b7a49bc3fd511032bfb24171f94eea1d38cd0e9db8cf0842df2756f7fd4f1",
+  "ffmpeg": "ffmpeg version 7.1.6-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers",
+  "ffmpeg_sha256": "51ed6e2755d9e0a99607670e0783784be02bde417c933e7fc41ec5693b450983",
+  "ffprobe_sha256": "026397cbb06826b42acfaf121526b77b4b08645ef4dd394a43ac0d0b8233f5b1",
+  "encoder_args": [
+    "--preset",
+    "medium",
+    "--lossless",
+    "--gop",
+    "lp-g4d3t1",
+    "--period",
+    "0",
+    "--threads",
+    "0",
+    "--owf",
+    "0",
+    "--no-wpp",
+    "--input-format",
+    "P420",
+    "--input-bitdepth",
+    "8",
+    "--input-fps",
+    "30/1",
+    "--input-res",
+    "192x128",
+    "--frames",
+    "3",
+    "--no-psnr",
+    "--no-info",
+    "--hash",
+    "none",
+    "-i",
+    "input.yuv",
+    "-o",
+    "encoded.vvc"
+  ],
+  "decoder_args": [
+    "-nostdin",
+    "-hide_banner",
+    "-loglevel",
+    "error",
+    "-xerror",
+    "-threads",
+    "1",
+    "-err_detect",
+    "explode",
+    "-strict",
+    "experimental",
+    "-c:v",
+    "vvc",
+    "-f",
+    "vvc",
+    "-i",
+    "encoded.vvc",
+    "-map",
+    "0:v:0",
+    "-fps_mode",
+    "passthrough",
+    "-noautoscale",
+    "-pix_fmt",
+    "+yuv420p",
+    "-c:v",
+    "rawvideo",
+    "-threads",
+    "1",
+    "-f",
+    "rawvideo",
+    "decoded.yuv"
+  ],
+  "source": {
+    "length": 110592,
+    "sha256": "35b02796575b333a046eed4e79d575fb13d87bc59cd88b2737c179f3e0cd6ee4",
+    "frames": [
+      "d391ad629740ca6f0176cc9a73433ab60fa1fc47f17ed8f34215837e6fbea586",
+      "7840a8ae9acb9ca83b73541ab57f8b8e648051d2a8ec155712e7a0ecbd3ec503",
+      "3ad45111f9ed52c45d58111fcc0cfa7670feb4ad98b27a2c4fc968cd312ea982"
+    ]
+  },
+  "exact": false,
+  "encode": {
+    "exit": 0,
+    "elapsed_s": 0.1686
+  },
+  "encoder_pictures": [
+    {
+      "poc": 0,
+      "kind": "I",
+      "lists": [
+        [],
+        []
+      ]
+    },
+    {
+      "poc": 1,
+      "kind": "B",
+      "lists": [
+        [
+          0
+        ],
+        [
+          0
+        ]
+      ]
+    },
+    {
+      "poc": 2,
+      "kind": "B",
+      "lists": [
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ]
+    }
+  ],
+  "stream_sha256": "a0bfe15875879c057816ea73ba43425307ede6bd3e8e9a359c9084167edb4e97",
+  "decode": {
+    "exit": 183,
+    "elapsed_s": 0.5834
+  },
+  "probe": {
+    "exit": 0,
+    "elapsed_s": 0.0937
+  },
+  "trace": {
+    "exit": 0,
+    "elapsed_s": 0.0823
+  },
+  "decoded_pictures": [],
+  "decoded": {
+    "length": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "frames": []
+  }
+}
