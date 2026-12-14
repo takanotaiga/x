@@ -174,6 +174,11 @@ comparison that charges condensing or stage packing. Stock beats eligible
 OSQP medians in all 18 cells but beats the best eligible external median
 in only six, all for the fixed-Hessian arc.
 
+A [rejected diagonal-shadow experiment](experiments/diagonal-shadow/README.md)
+failed the two-size speed screen in all six nonseparable families. A separate
+bounded singular example passed its numerical residual checks but failed
+the objective audit. The production solver is unchanged.
+
 See [Maros–Mészáros](holdout/RESULTS-v7.md), [ordered OQP](oqp/RESULTS-v8.md)
 and [QPLIB](fresh/RESULTS-v9.md) for independent public comparisons,
 including [the v13 repeat](fresh/RESULTS-v13.md) with unchanged QPLIB
