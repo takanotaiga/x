@@ -1,0 +1,97 @@
+--- a/codec/xcodec.cpp
++++ b/codec/xcodec.cpp
+@@ -846,6 +846,14 @@
+     Writer* output;
+     Writer* check;
+-    bool bit(int ctx,bool) {return model.process(input,output,check,ctx,packed);}
++    double price=0;
++    bool bit(int ctx,bool) {
++        auto start=input.cursor;
++        auto before=input.range;
++        bool result=model.process(input,output,check,ctx,packed);
++        price+=8.*(input.cursor-start)+std::log2(double(before)/input.range);
++        return result;
++    }
+ };
++#include "relay.hpp"
+ 
+ double rd_lambda(int q16) { return 0.105 * double(q16) * q16; }
+@@ -1359,4 +1367,5 @@
+     // 16x16 luma transform. 4: 8x8 prediction + transform subdivision.
+     template<class IO> TileInfo write(IO& io,Motion m,int mode) const {
++        const relay::Mark record(io);
+         const int ctx=5600+type+3*min(3,near)+12*int(next!=nullptr);
+         if(prev && io.bit(ctx,mode<=0)) { m=merge.signal(io,-mode,next!=nullptr); mode=0; }
+@@ -1370,4 +1379,5 @@
+             else mode=2+int(io.bit(ctx+80+24*int(m.mode<5),mode==3));
+         }
++        const relay::Mark payload(io);
+         int total=0, activity=near;
+         for(int p=0;p<3;++p) {
+@@ -1399,4 +1409,6 @@
+             }
+         }
++        if constexpr(std::is_same_v<IO,Replay>)
++            relay::meter.inspect<16>(io,record,payload,cur,x,y,mode<2,int(std::bit_width(unsigned(total/3))));
+         return {m,int(std::bit_width(unsigned(total/3)))};
+     }
+@@ -1695,4 +1707,5 @@
+         int ctx=14000+st.type+3*int(st.near!=0)+6*int(next!=nullptr)+12*int(prev!=nullptr);
+         if(!io.bit(ctx,mode>0)) return separate(io,i,j);
++        const relay::Mark record(io);
+         int k=st.merge.find(m);
+         if(prev && io.bit(ctx+32,k>=0)) m=st.merge.signal(io,k,next!=nullptr);
+@@ -1700,4 +1713,5 @@
+         require(m.mode>=0,"invalid large mode");
+         bool skip=m.mode>=5 && io.bit(ctx+64,mode==1);
++        const relay::Mark payload(io);
+         int total=0,a=st.near;
+         for(int p=0;p<3;++p) {
+@@ -1717,4 +1731,6 @@
+             }
+         }
++        if constexpr(std::is_same_v<IO,Replay>)
++            relay::meter.inspect<32>(io,record,payload,cur,i*16,j*16,skip,int(std::bit_width(unsigned(total/12))));
+         for(int h=0;h<2;++h) for(int w=0;w<2;++w)
+             at(i+w,j+h)={m,int(std::bit_width(unsigned(total/12)))};
+@@ -1821,6 +1837,8 @@
+         super::Region groups{cur,src,prev,next,global,da,db,q16,cols,rows,forward,backward,{}};
+         groups.cells.resize(size_t(cols)*rows);
+-        for(int j=0;j<rows;j+=2) for(int i=0;i<cols;i+=2)
++        for(int j=0;j<rows;j+=2) for(int i=0;i<cols;i+=2) {
+             groups.code(io,i,j);
++            if constexpr(std::is_same_v<IO,Replay>) relay::meter.put(cur,i*16,j*16);
++        }
+         restoration::run(io,cur.p[0],src?&src->p[0]:nullptr,q16);
+         return;
+@@ -2944,4 +2962,5 @@
+             Reader coder(contexts,in,f.frame_bytes()*8+32768);
+             if(entropy) {
++                relay::meter.begin(t);
+                 entropy->picture(coder,cur,prev,next,da,db,step,scale,f.version>=13,
+                                  transcode?&out:nullptr);
+@@ -3061,5 +3080,6 @@
+         bool near = bounded_mix || (argc==8 && std::string_view(argv[1])=="encode-near");
+         bool enc = wide || compact || rd || mix || near || best || (argc==8 && std::string_view(argv[1])=="encode");
+-        bool dec = argc==4 && std::string_view(argv[1])=="decode";
++        bool meter = argc==5 && std::string_view(argv[1])=="meter";
++        bool dec = meter || (argc==4 && std::string_view(argv[1])=="decode");
+         if (!enc && !dec && !refine && !repack && !unpack) {
+             std::cerr << "xcodec encode INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES Q\n"
+@@ -3093,4 +3113,10 @@
+                 "input and output must differ");
+         std::ifstream raw;
++        if(meter) {
++            require(f.w==352 && f.h==288 && f.frames==9 && f.version==14,"meter expects GAL14 CIF");
++            require(!std::filesystem::exists(argv[3]) || !std::filesystem::equivalent(argv[3],argv[4]),
++                    "original and output must differ");
++            relay::meter.open(argv[4]);
++        }
+         if(refine) {
+             require(f.version==11,"refine requires a GAL11 base");
+@@ -3118,4 +3144,5 @@
+             Sequence<false>(f,in,out,false,&raw).run();
+         } else Sequence<false>(f,in,out).run();
++        if(meter) relay::meter.report();
+         return 0;
+     } catch (const std::exception& e) {
