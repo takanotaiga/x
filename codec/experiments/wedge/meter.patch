@@ -1,0 +1,93 @@
+--- a/codec/xcodec.cpp
++++ b/codec/xcodec.cpp
+@@ -839,4 +839,6 @@
+     }
+ };
++struct WedgeSpan {bool active; U64 bins; double bits;};
++inline WedgeSpan wedge_span{};
+ struct Replay {
+     static constexpr bool encoding=false;
+@@ -846,5 +848,14 @@
+     Writer* output;
+     Writer* check;
+-    bool bit(int ctx,bool) {return model.process(input,output,check,ctx,packed);}
++    bool bit(int ctx,bool) {
++        auto start=input.cursor;
++        auto before=input.range;
++        bool result=model.process(input,output,check,ctx,packed);
++        if(wedge_span.active) {
++            ++wedge_span.bins;
++            wedge_span.bits+=8.*(input.cursor-start)+std::log2(double(before)/input.range);
++        }
++        return result;
++    }
+ };
+ 
+@@ -1345,4 +1356,5 @@
+ }
+ 
++#include "meter.hpp"
+ struct BlockState {
+     Picture& cur;
+@@ -1382,4 +1394,8 @@
+             else projection<16>(b,dst,bx,by,prev,next,p,m);
+             if constexpr(std::is_same_v<IO,Replay>) io.model.projection(b.data(),n,16,m.mode,mode);
++            if constexpr(std::is_same_v<IO,Replay>)
++                if(io.packed && prev && next && !p && fine && m.mode>=5 &&
++                   (mode==2 || mode==3) && x+16<=dst.w && y+16<=dst.h)
++                    wedge::observe.open(io.input);
+             if(mode<2) {
+                 for(int j=0;j<n;++j) std::memcpy(dst.row(by+j)+bx,b.data()+16*j,n);
+@@ -1398,4 +1414,6 @@
+                 }
+             }
++            if constexpr(std::is_same_v<IO,Replay>) if(wedge_span.active)
++                wedge::observe.close(io.input,dst,*prev,*next,x,y,m,da,db,b.data(),16);
+         }
+         return {m,int(std::bit_width(unsigned(total/3)))};
+@@ -1709,6 +1727,12 @@
+             if(skip) {
+                 for(int r=0;r<n;++r) std::memcpy(dst.row(y+r)+x,b.data()+r*32,n);
+-            } else if(!p) total+=huge(io,dst,src?&src->p[p]:nullptr,b,x,y,m.mode<5,q16,a);
+-            else {
++            } else if(!p) {
++                if constexpr(std::is_same_v<IO,Replay>)
++                    if(io.packed && prev && next && m.mode>=5 && x+32<=dst.w && y+32<=dst.h)
++                        multiscale::wedge::observe.open(io.input);
++                total+=huge(io,dst,src?&src->p[p]:nullptr,b,x,y,m.mode<5,q16,a);
++                if constexpr(std::is_same_v<IO,Replay>) if(wedge_span.active)
++                    multiscale::wedge::observe.close(io.input,dst,*prev,*next,x,y,m,da,db,b.data(),32);
++            } else {
+                 Block c;
+                 for(int r=0;r<16;++r) std::memcpy(c.data()+r*16,b.data()+r*32,16);
+@@ -2944,4 +2968,5 @@
+             Reader coder(contexts,in,f.frame_bytes()*8+32768);
+             if(entropy) {
++                multiscale::wedge::observe.select(t,prev && next);
+                 entropy->picture(coder,cur,prev,next,da,db,step,scale,f.version>=13,
+                                  transcode?&out:nullptr);
+@@ -3061,5 +3086,6 @@
+         bool near = bounded_mix || (argc==8 && std::string_view(argv[1])=="encode-near");
+         bool enc = wide || compact || rd || mix || near || best || (argc==8 && std::string_view(argv[1])=="encode");
+-        bool dec = argc==4 && std::string_view(argv[1])=="decode";
++        bool meter = argc==5 && std::string_view(argv[1])=="meter";
++        bool dec = meter || (argc==4 && std::string_view(argv[1])=="decode");
+         if (!enc && !dec && !refine && !repack && !unpack) {
+             std::cerr << "xcodec encode INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES Q\n"
+@@ -3093,4 +3119,10 @@
+                 "input and output must differ");
+         std::ifstream raw;
++        if(meter) {
++            require(f.w==352 && f.h==288 && f.frames==9 && f.version==14,"meter expects GAL14 CIF");
++            require(!std::filesystem::exists(argv[3]) || !std::filesystem::equivalent(argv[3],argv[4]),
++                    "original and output must differ");
++            multiscale::wedge::observe.initialize(argv[4]);
++        }
+         if(refine) {
+             require(f.version==11,"refine requires a GAL11 base");
+@@ -3118,4 +3150,5 @@
+             Sequence<false>(f,in,out,false,&raw).run();
+         } else Sequence<false>(f,in,out).run();
++        if(meter) multiscale::wedge::observe.report();
+         return 0;
+     } catch (const std::exception& e) {
