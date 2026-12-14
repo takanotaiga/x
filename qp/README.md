@@ -185,6 +185,11 @@ ties stock on 64 primary cases and verifies 14/16 extreme-scale cases
 versus 0/16 for stock. It still refuses every hidden-equality and
 asymmetric long-chain case. No speed or production claim is made.
 
+A [graph initializer](experiments/graph-start/README.md) recovers 16/16
+of those asymmetric chains and verifies 36/36 new chain and tree cases.
+It requires supported difference rows, a second solve and, in 43 of
+those 52 cases, normalized stock fallback. No latency was measured.
+
 A [rejected diagonal-shadow experiment](experiments/diagonal-shadow/README.md)
 failed the two-size speed screen in all six nonseparable families. A separate
 bounded singular example passed its numerical residual checks but failed
