@@ -1,0 +1,121 @@
+--- a/codec/xcodec.cpp
++++ b/codec/xcodec.cpp
+@@ -12,4 +12,5 @@
+ #include <fstream>
+ #include <streambuf>
++#include <sstream>
+ #include <iostream>
+ #include <limits>
+@@ -634,4 +635,10 @@
+ // starts at zero for every stream; the decoder needs no side weights.
+ struct BoundaryModel {
++    using Changes=std::vector<std::pair<int,int>>;
++    Changes* changes=nullptr;
++    void update_weight(int k,int err) {
++        if(changes) changes->emplace_back(k,w[k]);
++        w[k]=clamp(w[k]+err,-4194304,4194304);
++    }
+     std::vector<int> w;
+     Models initial;
+@@ -659,6 +666,6 @@
+     }
+     int near=0,band=0,age=0,parents=0,mass=0,dc=0,density=0,polarity=0,direction=0,fn=0;
+-    std::int64_t above[32],left[32];
+-    int border[32],tilex=0,tiley=0,tile_n=0,origin=0,mask=0,sx=0,sy=0,coherence=0,category=0;
++    std::int64_t above[32]{},left[32]{};
++    int border[32]{},tilex=0,tiley=0,tile_n=0,origin=0,mask=0,sx=0,sy=0,coherence=0,category=0;
+     // An already reconstructed top/left edge is a proxy for the
+     // adjacent unknown samples. Transform its difference from the
+@@ -829,9 +836,9 @@
+         }
+         int err=int(prob)-(b?0:4096);
+-        for(auto k:ids) w[k]=clamp(w[k]+err,-4194304,4194304);
+-        if(spectral) for(auto k:extra) w[k]=clamp(w[k]+err,-4194304,4194304);
+-        for(auto k:geom) w[k]=clamp(w[k]+err,-4194304,4194304);
+-        if(signed_symbol) for(auto k:boundary) w[k]=clamp(w[k]+err,-4194304,4194304);
+-        if(freq>=0 && !signed_symbol) for(auto k:bias) w[k]=clamp(w[k]+err,-4194304,4194304);
++        for(auto k:ids) update_weight(k,err);
++        if(spectral) for(auto k:extra) update_weight(k,err);
++        for(auto k:geom) update_weight(k,err);
++        if(signed_symbol) for(auto k:boundary) update_weight(k,err);
++        if(freq>=0 && !signed_symbol) for(auto k:bias) update_weight(k,err);
+         initial.update(c,b);
+         bits=(bits<<1)|b;prev=tag;
+@@ -846,5 +853,12 @@
+     Writer* output;
+     Writer* check;
+-    bool bit(int ctx,bool) {return model.process(input,output,check,ctx,packed);}
++    double price=0;
++    bool bit(int ctx,bool) {
++        auto start=input.cursor;
++        auto before=input.range;
++        bool result=model.process(input,output,check,ctx,packed);
++        price+=8.*(input.cursor-start)+std::log2(double(before)/input.range);
++        return result;
++    }
+ };
+ 
+@@ -1179,4 +1193,6 @@
+ 
+ 
++#include "rays.hpp"
++
+ // Optional luma subdivision. Each 8x8 may refer to the reconstructed
+ // top/left subblock within its own 16x16 tile.
+@@ -1210,8 +1226,12 @@
+             }
+         }
++        const rays::Mark header(io);
+         selected=direction(io,parent,selected);
+         intra<8>(p,dst,x+i,y+j,selected);
++        if constexpr(std::is_same_v<IO,Replay>)
++            rays::meter.begin(io,header,dst,x+i,y+j,p,selected,q16,near,false);
+         if constexpr(std::is_same_v<IO,Replay>) io.model.projection(p.data(),8,16,selected,4);
+         int n=residual_code(io,dst,src,x+i,y+j,p.data(),true,0,q16,near);
++        if constexpr(std::is_same_v<IO,Replay>) rays::meter.finish(io,dst,x+i,y+j,n);
+         near=(near+min(7,int(std::bit_width(unsigned(n))))+1)/2;
+         count+=n;
+@@ -1289,8 +1309,12 @@
+             }
+         }
++        const rays::Mark header(io);
+         selected=child_vector(io,parent,selected,near,next!=nullptr,da,db);
+         predict_child(p,selected);
++        if constexpr(std::is_same_v<IO,Replay>)
++            rays::meter.begin(io,header,dst,bx,by,p,selected.mode,q16,near,true);
+         if constexpr(std::is_same_v<IO,Replay>) io.model.projection(p.data(),8,16,selected.mode,4);
+         int n=residual_code(io,dst,src,bx,by,p.data(),selected.mode<5,0,q16,near);
++        if constexpr(std::is_same_v<IO,Replay>) rays::meter.finish(io,dst,bx,by,n);
+         near=(near+min(7,int(std::bit_width(unsigned(n))))+1)/2;
+         total+=n;
+@@ -2944,4 +2968,5 @@
+             Reader coder(contexts,in,f.frame_bytes()*8+32768);
+             if(entropy) {
++                multiscale::rays::meter.select(t);
+                 entropy->picture(coder,cur,prev,next,da,db,step,scale,f.version>=13,
+                                  transcode?&out:nullptr);
+@@ -3061,5 +3086,6 @@
+         bool near = bounded_mix || (argc==8 && std::string_view(argv[1])=="encode-near");
+         bool enc = wide || compact || rd || mix || near || best || (argc==8 && std::string_view(argv[1])=="encode");
+-        bool dec = argc==4 && std::string_view(argv[1])=="decode";
++        bool meter = argc==5 && std::string_view(argv[1])=="meter";
++        bool dec = meter || (argc==4 && std::string_view(argv[1])=="decode");
+         if (!enc && !dec && !refine && !repack && !unpack) {
+             std::cerr << "xcodec encode INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES Q\n"
+@@ -3093,4 +3119,10 @@
+                 "input and output must differ");
+         std::ifstream raw;
++        if(meter) {
++            require(f.w==352 && f.h==288 && f.frames==9 && f.version==14,"meter expects GAL14 CIF");
++            require(!std::filesystem::exists(argv[3]) || !std::filesystem::equivalent(argv[3],argv[4]),
++                    "original and output must differ");
++            multiscale::rays::meter.open(argv[4]);
++        }
+         if(refine) {
+             require(f.version==11,"refine requires a GAL11 base");
+@@ -3118,4 +3150,5 @@
+             Sequence<false>(f,in,out,false,&raw).run();
+         } else Sequence<false>(f,in,out).run();
++        if(meter) multiscale::rays::meter.report();
+         return 0;
+     } catch (const std::exception& e) {
