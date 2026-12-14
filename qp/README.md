@@ -195,6 +195,10 @@ recovers exact primal-dual pairs on all 48 of those dense mixed cases and
 143 of 144 new planted mixed problems. It declined all 24 larger unplanted
 unconstrained cases. This adds verification work and is not a speed result.
 
+A [curvature certificate](experiments/certified-curvature/README.md) covers
+those 24 larger unconstrained SPD cases at bounded objective loss but not
+the mixed equalities. The timing measures verification reuse only.
+
 See [Maros–Mészáros](holdout/RESULTS-v7.md), [ordered OQP](oqp/RESULTS-v8.md)
 and [QPLIB](fresh/RESULTS-v9.md) for independent public comparisons,
 including [the v13 repeat](fresh/RESULTS-v13.md) with unchanged QPLIB
