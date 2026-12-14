@@ -1,0 +1,552 @@
+{
+  "seed": "0xf477b8590ffb7ca7",
+  "inputs": "5a93284ac0cde60d9fbfe4f24fde095e8ccf290f4c3059959b0dfb471e04d31e",
+  "records": {
+    "pairs": [
+      {
+        "n": 12,
+        "ready": 1,
+        "sweeps": 11,
+        "fallback": 1,
+        "status": [
+          "ok",
+          "network_refusal",
+          "ok"
+        ],
+        "gates": [
+          "ok",
+          "not_returned",
+          "ok"
+        ]
+      },
+      {
+        "n": 12,
+        "ready": 1,
+        "sweeps": 11,
+        "fallback": 1,
+        "status": [
+          "ok",
+          "network_refusal",
+          "ok"
+        ],
+        "gates": [
+          "ok",
+          "not_returned",
+          "ok"
+        ]
+      },
+      {
+        "n": 12,
+        "ready": 1,
+        "sweeps": 11,
+        "fallback": 1,
+        "status": [
+          "ok",
+          "network_refusal",
+          "ok"
+        ],
+        "gates": [
+          "ok",
+          "not_returned",
+          "ok"
+        ]
+      },
+      {
+        "n": 12,
+        "ready": 1,
+        "sweeps": 11,
+        "fallback": 1,
+        "status": [
+          "ok",
+          "network_refusal",
+          "ok"
+        ],
+        "gates": [
+          "ok",
+          "not_returned",
+          "ok"
+        ]
+      },
+      {
+        "n": 12,
+        "ready": 1,
+        "sweeps": 11,
+        "fallback": 1,
+        "status": [
+          "ok",
+          "network_refusal",
+          "ok"
+        ],
+        "gates": [
+          "ok",
+          "not_returned",
+          "ok"
+        ]
+      },
+      {
+        "n": 12,
+        "ready": 1,
+        "sweeps": 11,
+        "fallback": 1,
+        "status": [
+          "ok",
+          "network_refusal",
+          "ok"
+        ],
+        "gates": [
+          "ok",
+          "not_returned",
+          "ok"
+        ]
+      },
+      {
+        "n": 12,
+        "ready": 1,
+        "sweeps": 11,
+        "fallback": 0,
+        "status": [
+          "ok",
+          "ok",
+          "ok"
+        ],
+        "gates": [
+          "ok",
+          "ok",
+          "ok"
+        ]
+      },
+      {
+        "n": 12,
+        "ready": 1,
+        "sweeps": 11,
+        "fallback": 1,
+        "status": [
+          "ok",
+          "network_refusal",
+          "ok"
+        ],
+        "gates": [
+          "ok",
+          "not_returned",
+          "ok"
+        ]
+      },
+      {
+        "n": 24,
+        "ready": 1,
+        "sweeps": 11,
+        "fallback": 1,
+        "status": [
+          "ok",
+          "network_refusal",
+          "ok"
+        ],
+        "gates": [
+          "ok",
+          "not_returned",
+          "ok"
+        ]
+      },
+      {
+        "n": 24,
+        "ready": 1,
+        "sweeps": 11,
+        "fallback": 1,
+        "status": [
+          "ok",
+          "network_refusal",
+          "ok"
+        ],
+        "gates": [
+          "ok",
+          "not_returned",
+          "ok"
+        ]
+      },
+      {
+        "n": 24,
+        "ready": 1,
+        "sweeps": 11,
+        "fallback": 1,
+        "status": [
+          "ok",
+          "network_refusal",
+          "ok"
+        ],
+        "gates": [
+          "ok",
+          "not_returned",
+          "ok"
+        ]
+      },
+      {
+        "n": 24,
+        "ready": 1,
+        "sweeps": 11,
+        "fallback": 1,
+        "status": [
+          "ok",
+          "network_refusal",
+          "ok"
+        ],
+        "gates": [
+          "ok",
+          "not_returned",
+          "ok"
+        ]
+      },
+      {
+        "n": 24,
+        "ready": 1,
+        "sweeps": 11,
+        "fallback": 1,
+        "status": [
+          "ok",
+          "network_refusal",
+          "ok"
+        ],
+        "gates": [
+          "ok",
+          "not_returned",
+          "ok"
+        ]
+      },
+      {
+        "n": 24,
+        "ready": 1,
+        "sweeps": 11,
+        "fallback": 1,
+        "status": [
+          "ok",
+          "network_refusal",
+          "ok"
+        ],
+        "gates": [
+          "ok",
+          "not_returned",
+          "ok"
+        ]
+      },
+      {
+        "n": 24,
+        "ready": 1,
+        "sweeps": 11,
+        "fallback": 1,
+        "status": [
+          "ok",
+          "network_refusal",
+          "ok"
+        ],
+        "gates": [
+          "ok",
+          "not_returned",
+          "ok"
+        ]
+      },
+      {
+        "n": 24,
+        "ready": 1,
+        "sweeps": 11,
+        "fallback": 1,
+        "status": [
+          "ok",
+          "network_refusal",
+          "ok"
+        ],
+        "gates": [
+          "ok",
+          "not_returned",
+          "ok"
+        ]
+      }
+    ],
+    "chain": [
+      {
+        "n": 12,
+        "ready": 0,
+        "sweeps": 128,
+        "fallback": 0,
+        "status": [
+          "phase",
+          "no_witness",
+          "ok"
+        ],
+        "gates": [
+          "not_returned",
+          "not_returned",
+          "no_upper"
+        ]
+      },
+      {
+        "n": 12,
+        "ready": 0,
+        "sweeps": 128,
+        "fallback": 0,
+        "status": [
+          "phase",
+          "no_witness",
+          "ok"
+        ],
+        "gates": [
+          "not_returned",
+          "not_returned",
+          "ok"
+        ]
+      },
+      {
+        "n": 12,
+        "ready": 0,
+        "sweeps": 128,
+        "fallback": 0,
+        "status": [
+          "phase",
+          "no_witness",
+          "ok"
+        ],
+        "gates": [
+          "not_returned",
+          "not_returned",
+          "ok"
+        ]
+      },
+      {
+        "n": 12,
+        "ready": 0,
+        "sweeps": 128,
+        "fallback": 0,
+        "status": [
+          "phase",
+          "no_witness",
+          "ok"
+        ],
+        "gates": [
+          "not_returned",
+          "not_returned",
+          "no_upper"
+        ]
+      },
+      {
+        "n": 12,
+        "ready": 0,
+        "sweeps": 128,
+        "fallback": 0,
+        "status": [
+          "phase",
+          "no_witness",
+          "ok"
+        ],
+        "gates": [
+          "not_returned",
+          "not_returned",
+          "ok"
+        ]
+      },
+      {
+        "n": 12,
+        "ready": 0,
+        "sweeps": 128,
+        "fallback": 0,
+        "status": [
+          "phase",
+          "no_witness",
+          "ok"
+        ],
+        "gates": [
+          "not_returned",
+          "not_returned",
+          "no_upper"
+        ]
+      },
+      {
+        "n": 12,
+        "ready": 0,
+        "sweeps": 128,
+        "fallback": 0,
+        "status": [
+          "phase",
+          "no_witness",
+          "ok"
+        ],
+        "gates": [
+          "not_returned",
+          "not_returned",
+          "no_upper"
+        ]
+      },
+      {
+        "n": 12,
+        "ready": 0,
+        "sweeps": 128,
+        "fallback": 0,
+        "status": [
+          "phase",
+          "no_witness",
+          "ok"
+        ],
+        "gates": [
+          "not_returned",
+          "not_returned",
+          "ok"
+        ]
+      },
+      {
+        "n": 24,
+        "ready": 0,
+        "sweeps": 128,
+        "fallback": 0,
+        "status": [
+          "phase",
+          "no_witness",
+          "ok"
+        ],
+        "gates": [
+          "not_returned",
+          "not_returned",
+          "no_upper"
+        ]
+      },
+      {
+        "n": 24,
+        "ready": 0,
+        "sweeps": 128,
+        "fallback": 0,
+        "status": [
+          "phase",
+          "no_witness",
+          "ok"
+        ],
+        "gates": [
+          "not_returned",
+          "not_returned",
+          "no_upper"
+        ]
+      },
+      {
+        "n": 24,
+        "ready": 0,
+        "sweeps": 128,
+        "fallback": 0,
+        "status": [
+          "phase",
+          "no_witness",
+          "ok"
+        ],
+        "gates": [
+          "not_returned",
+          "not_returned",
+          "no_upper"
+        ]
+      },
+      {
+        "n": 24,
+        "ready": 0,
+        "sweeps": 128,
+        "fallback": 0,
+        "status": [
+          "phase",
+          "no_witness",
+          "ok"
+        ],
+        "gates": [
+          "not_returned",
+          "not_returned",
+          "no_upper"
+        ]
+      },
+      {
+        "n": 24,
+        "ready": 0,
+        "sweeps": 128,
+        "fallback": 0,
+        "status": [
+          "phase",
+          "no_witness",
+          "ok"
+        ],
+        "gates": [
+          "not_returned",
+          "not_returned",
+          "no_upper"
+        ]
+      },
+      {
+        "n": 24,
+        "ready": 0,
+        "sweeps": 128,
+        "fallback": 0,
+        "status": [
+          "phase",
+          "no_witness",
+          "ok"
+        ],
+        "gates": [
+          "not_returned",
+          "not_returned",
+          "no_upper"
+        ]
+      },
+      {
+        "n": 24,
+        "ready": 0,
+        "sweeps": 128,
+        "fallback": 0,
+        "status": [
+          "phase",
+          "no_witness",
+          "ok"
+        ],
+        "gates": [
+          "not_returned",
+          "not_returned",
+          "no_upper"
+        ]
+      },
+      {
+        "n": 24,
+        "ready": 0,
+        "sweeps": 128,
+        "fallback": 0,
+        "status": [
+          "phase",
+          "no_witness",
+          "ok"
+        ],
+        "gates": [
+          "not_returned",
+          "not_returned",
+          "ok"
+        ]
+      }
+    ]
+  },
+  "summary": {
+    "pairs": {
+      "verified": [
+        16,
+        1,
+        16
+      ],
+      "proposals": 16,
+      "ready": 16,
+      "passes": {
+        "11": 16
+      },
+      "fallback": 15,
+      "passed": true
+    },
+    "chain": {
+      "verified": [
+        0,
+        0,
+        5
+      ],
+      "proposals": 0,
+      "ready": 0,
+      "passes": {
+        "128": 16
+      },
+      "fallback": 0,
+      "passed": false
+    }
+  }
+}

@@ -1,0 +1,441 @@
+{
+  "seed": "0x9a56f91b370a354",
+  "python": "3.12.16",
+  "numpy": "2.3.5",
+  "inputs": "d94e3ef6003afd9e12e71aaec9818f113fec42cc36d489123fd111edc14d4809",
+  "cells": {
+    "ordinary": {
+      "methods": {
+        "quotient": {
+          "status": {
+            "ok": 16
+          },
+          "verified": 16,
+          "by_size": [
+            8,
+            8
+          ],
+          "returned": 16,
+          "exact": {
+            "ok": 16
+          },
+          "maxima": {
+            "primal": 1.3855583347321954e-13,
+            "normal": 3.5521232446805364e-13,
+            "complement": 1.9680740725089103e-14,
+            "stationarity": 2.601786521604056e-14,
+            "width": 1.9841764828206263e-14
+          }
+        },
+        "network": {
+          "status": {
+            "ok": 13,
+            "network_refusal": 3
+          },
+          "verified": 13,
+          "by_size": [
+            8,
+            5
+          ],
+          "returned": 13,
+          "exact": {
+            "ok": 13
+          },
+          "maxima": {
+            "primal": 1.4988010832439613e-15,
+            "normal": 1.4988010832439613e-15,
+            "complement": 4.889475490372489e-16,
+            "stationarity": 5.301169224490597e-16,
+            "width": 2.380799261665098e-16
+          }
+        },
+        "stock": {
+          "status": {
+            "ok": 16
+          },
+          "verified": 16,
+          "by_size": [
+            8,
+            8
+          ],
+          "returned": 16,
+          "exact": {
+            "ok": 16
+          },
+          "maxima": {
+            "primal": 3.3306690738754696e-16,
+            "normal": 1.13444820204478e-09,
+            "complement": 3.552120347675982e-11,
+            "stationarity": 1.9727535106573283e-11,
+            "width": 3.904370626104511e-12
+          }
+        }
+      },
+      "strict_witnesses": 16,
+      "max_sweeps": 1,
+      "normalized_stock_calls": 3,
+      "normalized_stock_verified": 3,
+      "stock_only": 0,
+      "rejected_lifts": {}
+    },
+    "scaled": {
+      "methods": {
+        "quotient": {
+          "status": {
+            "ok": 16
+          },
+          "verified": 16,
+          "by_size": [
+            8,
+            8
+          ],
+          "returned": 16,
+          "exact": {
+            "ok": 16
+          },
+          "maxima": {
+            "primal": 2.255546860396862e-10,
+            "normal": 2.255546860396862e-10,
+            "complement": 1.529220056923218e-14,
+            "stationarity": 3.576025541396178e-13,
+            "width": 1.3116962184535163e-14
+          }
+        },
+        "network": {
+          "status": {
+            "ok": 16
+          },
+          "verified": 16,
+          "by_size": [
+            8,
+            8
+          ],
+          "returned": 16,
+          "exact": {
+            "ok": 16
+          },
+          "maxima": {
+            "primal": 9.094947017729282e-12,
+            "normal": 9.094947017729282e-12,
+            "complement": 2.529598390868622e-16,
+            "stationarity": 1.110699195820522e-15,
+            "width": 2.5225564737118505e-16
+          }
+        },
+        "stock": {
+          "status": {
+            "ok": 16
+          },
+          "verified": 16,
+          "by_size": [
+            8,
+            8
+          ],
+          "returned": 16,
+          "exact": {
+            "ok": 16
+          },
+          "maxima": {
+            "primal": 1.0231815394945443e-12,
+            "normal": 1.5218120097415522e-09,
+            "complement": 7.60977208314121e-12,
+            "stationarity": 3.003512146493878e-13,
+            "width": 3.288989021072947e-12
+          }
+        }
+      },
+      "strict_witnesses": 16,
+      "max_sweeps": 1,
+      "normalized_stock_calls": 2,
+      "normalized_stock_verified": 2,
+      "stock_only": 0,
+      "rejected_lifts": {}
+    },
+    "linked": {
+      "methods": {
+        "quotient": {
+          "status": {
+            "ok": 16
+          },
+          "verified": 16,
+          "by_size": [
+            8,
+            8
+          ],
+          "returned": 16,
+          "exact": {
+            "ok": 16
+          },
+          "maxima": {
+            "primal": 1.382431946694851e-10,
+            "normal": 1.382431946694851e-10,
+            "complement": 1.7534080177228974e-14,
+            "stationarity": 3.0238735772145265e-13,
+            "width": 8.531708437376878e-15
+          }
+        },
+        "network": {
+          "status": {
+            "equality": 16
+          },
+          "verified": 0,
+          "by_size": [
+            0,
+            0
+          ],
+          "returned": 0,
+          "exact": {},
+          "maxima": {
+            "primal": null,
+            "normal": null,
+            "complement": null,
+            "stationarity": null,
+            "width": null
+          }
+        },
+        "stock": {
+          "status": {
+            "ok": 16
+          },
+          "verified": 16,
+          "by_size": [
+            8,
+            8
+          ],
+          "returned": 16,
+          "exact": {
+            "ok": 16
+          },
+          "maxima": {
+            "primal": 2.7284841053187847e-12,
+            "normal": 5.147223398134071e-10,
+            "complement": 5.0781738242441065e-12,
+            "stationarity": 2.6036839285437156e-12,
+            "width": 7.620569704720242e-13
+          }
+        }
+      },
+      "strict_witnesses": 16,
+      "max_sweeps": 1,
+      "normalized_stock_calls": 1,
+      "normalized_stock_verified": 1,
+      "stock_only": 0,
+      "rejected_lifts": {}
+    },
+    "stiff": {
+      "methods": {
+        "quotient": {
+          "status": {
+            "ok": 16
+          },
+          "verified": 16,
+          "by_size": [
+            8,
+            8
+          ],
+          "returned": 16,
+          "exact": {
+            "ok": 16
+          },
+          "maxima": {
+            "primal": 1.930238795466721e-07,
+            "normal": 2.0719016902148724e-07,
+            "complement": 4.30042368841425e-12,
+            "stationarity": 7.108354085285327e-14,
+            "width": 6.6393129012934164e-12
+          }
+        },
+        "network": {
+          "status": {
+            "equality": 16
+          },
+          "verified": 0,
+          "by_size": [
+            0,
+            0
+          ],
+          "returned": 0,
+          "exact": {},
+          "maxima": {
+            "primal": null,
+            "normal": null,
+            "complement": null,
+            "stationarity": null,
+            "width": null
+          }
+        },
+        "stock": {
+          "status": {
+            "ok": 16
+          },
+          "verified": 16,
+          "by_size": [
+            8,
+            8
+          ],
+          "returned": 16,
+          "exact": {
+            "ok": 16
+          },
+          "maxima": {
+            "primal": 8.185452315956354e-12,
+            "normal": 1.025910023599863e-09,
+            "complement": 8.430783457199213e-12,
+            "stationarity": 6.727339137947339e-12,
+            "width": 1.9272864395526615e-12
+          }
+        }
+      },
+      "strict_witnesses": 16,
+      "max_sweeps": 1,
+      "normalized_stock_calls": 5,
+      "normalized_stock_verified": 5,
+      "stock_only": 0,
+      "rejected_lifts": {}
+    },
+    "extreme": {
+      "methods": {
+        "quotient": {
+          "status": {
+            "ok": 14,
+            "original": 2
+          },
+          "verified": 14,
+          "by_size": [
+            7,
+            7
+          ],
+          "returned": 14,
+          "exact": {
+            "ok": 14
+          },
+          "maxima": {
+            "primal": 4.917383193969727e-07,
+            "normal": 4.917383193969727e-07,
+            "complement": 1.6296008499225998e-14,
+            "stationarity": 1.040968670861449e-13,
+            "width": 1.1923214438840426e-14
+          }
+        },
+        "network": {
+          "status": {
+            "equality": 16
+          },
+          "verified": 0,
+          "by_size": [
+            0,
+            0
+          ],
+          "returned": 0,
+          "exact": {},
+          "maxima": {
+            "primal": null,
+            "normal": null,
+            "complement": null,
+            "stationarity": null,
+            "width": null
+          }
+        },
+        "stock": {
+          "status": {
+            "stock_4": 11,
+            "stock_3": 5
+          },
+          "verified": 0,
+          "by_size": [
+            0,
+            0
+          ],
+          "returned": 0,
+          "exact": {},
+          "maxima": {
+            "primal": null,
+            "normal": null,
+            "complement": null,
+            "stationarity": null,
+            "width": null
+          }
+        }
+      },
+      "strict_witnesses": 16,
+      "max_sweeps": 1,
+      "normalized_stock_calls": 0,
+      "normalized_stock_verified": 0,
+      "stock_only": 0,
+      "rejected_lifts": {
+        "primal+normal": 2
+      }
+    },
+    "hidden": {
+      "methods": {
+        "quotient": {
+          "status": {
+            "phase": 16
+          },
+          "verified": 0,
+          "by_size": [
+            0,
+            0
+          ],
+          "returned": 0,
+          "exact": {},
+          "maxima": {
+            "primal": null,
+            "normal": null,
+            "complement": null,
+            "stationarity": null,
+            "width": null
+          }
+        },
+        "network": {
+          "status": {
+            "no_witness": 16
+          },
+          "verified": 0,
+          "by_size": [
+            0,
+            0
+          ],
+          "returned": 0,
+          "exact": {},
+          "maxima": {
+            "primal": null,
+            "normal": null,
+            "complement": null,
+            "stationarity": null,
+            "width": null
+          }
+        },
+        "stock": {
+          "status": {
+            "ok": 16
+          },
+          "verified": 1,
+          "by_size": [
+            0,
+            1
+          ],
+          "returned": 16,
+          "exact": {
+            "no_upper": 15,
+            "ok": 1
+          },
+          "maxima": {
+            "primal": 0.0,
+            "normal": 2.5225370607228905e-11,
+            "complement": 1.4130240998785904e-13,
+            "stationarity": 6.440704808383398e-15,
+            "width": 1.1670067366440782e-14
+          }
+        }
+      },
+      "strict_witnesses": 0,
+      "max_sweeps": 128,
+      "normalized_stock_calls": 0,
+      "normalized_stock_verified": 0,
+      "stock_only": 1,
+      "rejected_lifts": {}
+    }
+  },
+  "failures": []
+}

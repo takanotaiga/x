@@ -180,6 +180,11 @@ weighted edges and sparse rows with up to eight entries. On six synthetic
 verified native control by 2.49–10.14×. The solver requires a known
 interior witness and a strongly convex Hessian; it does not replace stock.
 
+A separate [cold robustness screen](experiments/quotient/README.md)
+ties stock on 64 primary cases and verifies 14/16 extreme-scale cases
+versus 0/16 for stock. It still refuses every hidden-equality and
+asymmetric long-chain case. No speed or production claim is made.
+
 A [rejected diagonal-shadow experiment](experiments/diagonal-shadow/README.md)
 failed the two-size speed screen in all six nonseparable families. A separate
 bounded singular example passed its numerical residual checks but failed
