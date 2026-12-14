@@ -1,0 +1,43 @@
+--- a/codec/xcodec.cpp
++++ b/codec/xcodec.cpp
+@@ -1052,8 +1052,6 @@
+ 
+ template<class IO>
+-int frequency(IO& io,Coeff& c,int base,int q16,int near,int limit) {
++int emit_frequency(IO& io,Coeff& c,int base,int q16,int near,int limit,int last) {
+     const int dcstep=max(12,(q16*7+4)/8);
+-    int last=-1;
+-    if constexpr(IO::encoding) last=quantize_rd(io.model,c,base,near,q16,dcstep);
+     int count = 0;
+     if constexpr(std::is_same_v<IO,Replay>) io.model.prefix(0,dcstep);
+@@ -1100,4 +1098,16 @@
+ }
+ 
++#include "frontier.hpp"
++
++template<class IO>
++int frequency(IO& io,Coeff& c,int base,int q16,int near,int limit) {
++    int last=-1;
++    if constexpr(IO::encoding) {
++        if(frontier::enabled) last=frontier::choose(io,c,base,near,q16,limit);
++        else last=quantize_rd(io.model,c,base,near,q16,max(12,(q16*7+4)/8));
++    }
++    return emit_frequency(io,c,base,q16,near,limit,last);
++}
++
+ template<class IO>
+ int residual_code(IO& io, Plane& dst, const Plane* src, int x, int y, const Byte* pred,
+@@ -3053,5 +3063,6 @@
+         bool unpack = argc==4 && std::string_view(argv[1])=="unpack";
+         bool refine = argc==5 && std::string_view(argv[1])=="refine";
+-        bool wide = argc==8 && std::string_view(argv[1])=="encode-super";
++        frontier::enabled = argc==8 && std::string_view(argv[1])=="encode-frontier";
++        bool wide = frontier::enabled || (argc==8 && std::string_view(argv[1])=="encode-super");
+         bool compact = argc==8 && std::string_view(argv[1])=="encode-compact";
+         bool rd = argc==8 && std::string_view(argv[1])=="encode-rd";
+@@ -3065,4 +3076,5 @@
+             std::cerr << "xcodec encode INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES Q\n"
+                          "xcodec encode-rd INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES Q\n"
++                         "xcodec encode-frontier INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES Q\n"
+                          "xcodec encode-super INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES Q\n"
+                          "xcodec encode-mix INPUT.yuv OUTPUT.x WIDTH HEIGHT FRAMES 0\n"
