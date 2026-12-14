@@ -196,6 +196,11 @@ the Graph-start format. Stock passes the four numerical checks on all
 26, but only 7 pass a stricter exact-feasibility and objective audit.
 Across all tested outputs, 14 of 26 have a strict pass. No speed claim.
 
+A subsequent [wide rational recovery](experiments/wide-face/README.md)
+certifies exact KKT pairs for 21/26 of the same public problems, including
+seven previously unresolved. It calls stock first, then pays for modular
+elimination and exact verification. No production or speed claim.
+
 A [rejected diagonal-shadow experiment](experiments/diagonal-shadow/README.md)
 failed the two-size speed screen in all six nonseparable families. A separate
 bounded singular example passed its numerical residual checks but failed
